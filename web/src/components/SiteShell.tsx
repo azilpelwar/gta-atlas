@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AppShell, type NavItem } from '@/components/ui';
 import { S } from '@/lib/strings';
+import { LangSwitch } from '@/components/LangSwitch';
 
 const NAV: NavItem[] = [
-  { to: '/', label: 'Map', icon: 'map' },
-  { to: '/areas', label: 'Areas', icon: 'table' },
-  { to: '/methodology', label: 'Methodology', icon: 'book' },
-  { to: '/sources', label: 'Sources', icon: 'database' },
+  { to: '/', label: S.nav.map, icon: 'map' },
+  { to: '/areas', label: S.nav.areas, icon: 'table' },
+  { to: '/methodology', label: S.nav.methodology, icon: 'book' },
+  { to: '/sources', label: S.nav.sources, icon: 'database' },
 ];
 
 /** Content pages: the kit's AppShell plus the footer links (FR-21). */
@@ -28,11 +29,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
       {children}
       <footer className="border-t border-ds-border bg-ds-card">
         <div className="mx-auto flex max-w-ds flex-wrap items-center justify-between gap-4 px-6 py-6 text-[13px] text-ds-muted">
-          <p>{S.app.name}: {S.app.tagline}. Not advice.</p>
+          <p>{S.app.name}: {S.app.tagline}. {S.nav.notAdvice}</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
             {(['about', 'methodology', 'sources', 'privacy', 'disclaimer', 'accessibility'] as const).map((k) => (
               <Link key={k} to={`/${k}`} className="hover:text-ds-text hover:underline">{S.footer[k]}</Link>
             ))}
+            <LangSwitch className="-my-2" />
           </nav>
         </div>
       </footer>

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import type { AreaIndexEntry, AreaRecord, Meta } from '@/api/types';
 import { Alert, Button, Icon, IconWell, Skeleton, SkeletonRows, type IconName } from '@/components/ui';
 import { useArea } from '@/hooks/api';
-import { CITY_LABEL, UNIT_LABEL, fmtDistance, fmtNumber } from '@/lib/format';
+import { CITY_LABEL, MAIN_UNITS, UNIT_LABEL, fmtDistance, fmtNumber } from '@/lib/format';
 import { computeMatch, pctFromRecord } from '@/lib/match';
 import { SECTIONS, SECTION_OF } from '@/lib/sections';
 import { fmt, S } from '@/lib/strings';
@@ -12,6 +12,7 @@ import { CostCalculator } from './CostCalculator';
 import { MetricRow } from './MetricRow';
 import { NearbyBlock } from './NearbyBlock';
 import { ReportForm } from './ReportForm';
+import { t } from '@/lib/i18n';
 
 function Section({ id, title, icon, children, defaultOpen = true }: { id: string; title: string; icon: IconName; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -63,7 +64,7 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
             <h2 id="panel-title" className="mt-1 text-[24px] font-medium leading-tight tracking-tight text-ds-text">{name || <Skeleton className="h-7 w-48" />}</h2>
             {rec && (
               <p className="mt-1 text-[13px] text-ds-muted">
-                {rec.population !== null && <span className="tabular-nums">{fmtNumber(rec.population)} residents</span>}
+                {rec.population !== null && <span className="tabular-nums">{fmtNumber(rec.population)} {t('residents', 'habitants')}</span>}
                 {rec.parent && (
                   <>
                     {' · in '}
@@ -88,8 +89,8 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
               <>
                 <p className="text-4xl font-medium tabular-nums tracking-tight text-ds-text">{match.score}</p>
                 <div className="text-[13px] leading-snug">
-                  <p className="font-medium text-ds-text">Match / 100</p>
-                  <p className="text-ds-muted">Ranked within {CITY_LABEL[city]}</p>
+                  <p className="font-medium text-ds-text">{t('Match / 100', 'Correspondance / 100')}</p>
+                  <p className="text-ds-muted">{t('Ranked within', 'Classé à')} {CITY_LABEL[city]}</p>
                   {match.used < match.chosen && <p className="text-ds-muted">{fmt(S.panel.partialMatch, { used: match.used, chosen: match.chosen })}</p>}
                 </div>
               </>
@@ -102,9 +103,9 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
             <Icon name={inCompare ? 'check' : 'add'} size={16} /> {inCompare ? S.panel.inCompare : S.panel.compare}
           </Button>
           <Button variant="secondary" size="sm" onClick={onShare}><Icon name="share" size={16} /> {S.panel.share}</Button>
-          {rec && (unit === 'tor_nbhd' || unit === 'mis_area') && (
+          {rec && unit && MAIN_UNITS.includes(unit) && (
             <Link to={`/${city}/${rec.slug}`} className="inline-flex items-center gap-1.5 rounded-ds px-3 py-1.5 text-sm font-medium text-ds-muted hover:bg-ds-canvas hover:text-ds-text">
-              <Icon name="link" size={16} /> Page
+              <Icon name="link" size={16} /> {t('Page', 'Page')}
             </Link>
           )}
         </div>
@@ -118,7 +119,7 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
             </Alert>
           </div>
         )}
-        {q.isPending && <div className="space-y-4 px-5"><SkeletonRows rows={6} label="Loading area" /></div>}
+        {q.isPending && <div className="space-y-4 px-5"><SkeletonRows rows={6} label={t('Loading area', 'Chargement du secteur')} /></div>}
         {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} precisionOf={precisionOf} onReport={() => setReporting(true)} />}
       </div>
       {rec && <ReportForm area={rec} open={reporting} onClose={() => setReporting(false)} />}
@@ -151,7 +152,7 @@ function PanelBody({ meta, rec, pin, sourceName, precisionOf, onReport }: {
       {SECTIONS.map((sec) => {
         const ms = sec.metrics.filter((m) => rec.metrics[m]);
         const bs = (sec.breakdowns ?? []).filter((b) => rec.breakdowns[b]);
-        const reason = ms.length === 0 && bs.length === 0 ? (sec.id === 'safety' && city === 'mississauga' ? 'Mississauga crime is published by police division only.' : 'No published data for this area yet.') : null;
+        const reason = ms.length === 0 && bs.length === 0 ? (sec.id === 'safety' && city === 'durham' ? t('Durham Regional Police crime data is not loaded yet.', 'Les données de criminalité de la police régionale de Durham ne sont pas encore chargées.') : t('No published data for this area yet.', 'Aucune donnée publiée pour ce secteur pour le moment.')) : null;
         return (
           <Section key={sec.id} id={sec.id} title={sec.title} icon={sec.icon} defaultOpen={sec.id !== 'people'}>
             {reason ? (
@@ -182,7 +183,7 @@ function PanelBody({ meta, rec, pin, sourceName, precisionOf, onReport }: {
         );
       })}
       {more.length > 0 && (
-        <Section id="more" title="More" icon="chart" defaultOpen={false}>
+        <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={false}>
           <div className="divide-y divide-ds-border">
             {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} sourceName={sourceName.get(rec.metrics[m]!.source)} />)}
           </div>

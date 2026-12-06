@@ -65,6 +65,20 @@ describe('GET /nearby', () => {
     expect(b.near_border).toMatchObject({ id: 'tor_nbhd_070', distance_m: expect.any(Number) });
   });
 
+  it('counts active Toronto development applications within 1 km, and gives null outside Toronto (P2-5)', async () => {
+    const tor = (await near('lat=43.70&lng=-79.33')).json();
+    expect(typeof tor.dev_apps_1km).toBe('number');
+    expect(tor.dev_apps_1km).toBeGreaterThanOrEqual(0);
+    const mis = (await near('lat=43.61&lng=-79.74')).json(); // Meadowvale in the fixture data
+    expect(mis.city).toBe('mississauga');
+    expect(mis.dev_apps_1km).toBeNull();
+  });
+
+  it('accepts points in Durham Region now that it is covered (Phase 2 coverage box)', async () => {
+    const res = await near('lat=43.90&lng=-78.85');
+    expect(res.statusCode).toBe(200);
+  });
+
   it('returns 400 OUT_OF_COVERAGE outside the GTA box', async () => {
     for (const q of ['lat=45&lng=-79.3', 'lat=43.7&lng=-81', 'lat=0&lng=0']) {
       const res = await near(q);

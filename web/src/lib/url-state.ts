@@ -2,6 +2,7 @@
  * Map state in the URL (FR-19, SPEC.md §15 "URL state"), versioned with v=1. Unknown or invalid params are
  * dropped and reported so the UI can show a toast (E-26). No address ever goes in the URL; L13 never appears.
  */
+import { LANG } from '@/lib/i18n';
 export interface MapState {
   center: [number, number] | null; // lng, lat
   zoom: number | null;
@@ -15,8 +16,8 @@ export interface MapState {
 
 export const EMPTY_STATE: MapState = { center: null, zoom: null, layer: null, overlays: [], priorities: {}, area: null, compare: [], pin: null };
 
-const AREA_ID = /^(tor_nbhd_\d{3}|mis_area_[a-z0-9-]{1,60}|ct_\d{7}\.\d{2}|peel_div_\d{2})$/;
-const KNOWN = new Set(['v', 'c', 'layer', 'ov', 'p', 'a', 'cmp', 'pin']);
+const AREA_ID = /^(tor_nbhd_\d{3}|mis_area_[a-z0-9-]{1,60}|ct_area_\d{7}\.\d{2}|ct_\d{7}\.\d{2}|peel_div_\d{2})$/;
+const KNOWN = new Set(['v', 'c', 'layer', 'ov', 'p', 'a', 'cmp', 'pin', 'lang']);
 
 export interface Known {
   layers: Set<string>;
@@ -34,7 +35,7 @@ export function parseState(params: URLSearchParams, known: Known): { state: MapS
   const c = params.get('c');
   if (c) {
     const [lng, lat, z] = c.split(',').map(Number);
-    if ([lng, lat, z].every((x) => Number.isFinite(x)) && lat! > 43 && lat! < 44.5 && lng! > -80.5 && lng! < -78.5 && z! >= 7 && z! <= 16) {
+    if ([lng, lat, z].every((x) => Number.isFinite(x)) && lat! > 43 && lat! < 44.9 && lng! > -80.5 && lng! < -77.9 && z! >= 7 && z! <= 16) {
       s.center = [lng!, lat!];
       s.zoom = z!;
     } else dropped.push('c');
@@ -73,7 +74,7 @@ export function parseState(params: URLSearchParams, known: Known): { state: MapS
   const pin = params.get('pin');
   if (pin) {
     const [lat, lng] = pin.split(',').map(Number);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && lat! > 43.4 && lat! < 44.1 && lng! > -80.1 && lng! < -78.9) s.pin = { lat: lat!, lng: lng! };
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat! > 43.4 && lat! < 44.5 && lng! > -80.1 && lng! < -78.6) s.pin = { lat: lat!, lng: lng! };
     else dropped.push('pin');
   }
   return { state: s, dropped: [...new Set(dropped)] };
@@ -91,5 +92,7 @@ export function serializeState(s: MapState): URLSearchParams {
   if (s.compare.length) p.set('cmp', s.compare.join(','));
   // A pin is a rounded point (≈100 m), never an address.
   if (s.pin) p.set('pin', `${s.pin.lat.toFixed(3)},${s.pin.lng.toFixed(3)}`);
+  // Share links keep the language (P2-6).
+  if (LANG !== 'en') p.set('lang', LANG);
   return p;
 }

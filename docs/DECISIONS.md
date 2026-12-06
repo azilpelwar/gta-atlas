@@ -220,3 +220,84 @@ the per-IP limit).
 the web container is declared with `REAL_IP_FROM` (nginx `set_real_ip_from`), so visitors keep their own buckets.
 **Trade-off.** A process on the server itself can still reach 127.0.0.1:3000 with a forged header (Docker's port
 proxy makes it look like a private address). That needs shell access to the server, at which point limits are moot.
+
+## D-132 Phase 2 cities use census tracts as their areas (`ct_area`)
+**Context.** Brampton and Durham Region publish no neighbourhood boundaries with census data (docs/specs/PHASE-2.md §3.1).
+**Decision.** A new unit `ct_area` (ids `ct_area_<CTUID>`) is the main area of Brampton and Durham: shown at every
+zoom, searchable, with area pages at `/brampton/{slug}` and `/durham/{slug}`, ranked within its city, and compared
+with neighbourhoods and character areas (compare level `area`). Names join the municipality (Durham only), the
+community within 4 km if different, the Brampton secondary plan, and the tract number:
+"Oshawa · Taunton · tract 0016.08", "Springdale · tract 0576.93". Migration `003_phase2_cities.sql` widens the
+`areas.unit` and `areas.city` checks.
+**Trade-off.** Tract names are less familiar than neighbourhood names; the tract number keeps them unique.
+
+## D-133 Census by tract from the StatCan census profile API
+**Context.** www12/www150 return 403 and the geography services time out from the build environment (B-1).
+`api.statcan.gc.ca/census-recensement/profile/sdmx` answers.
+**Decision.** Source `statcan_ct` (format `statcan_sdmx`) fetches characteristics in batches of 8 for all tracts of the
+Toronto (535) and Oshawa (532) CMAs, ~1.5–3 minutes per build. Node's fetch sends `accept-language: *`, which this API
+answers with HTTP 500; the fetcher sends `accept-language: en`. Empty `OBS_VALUE` is stored as suppressed, never 0.
+**Trade-off.** One more remote dependency at build time; on failure the last good file is used (stale, E-09).
+
+## D-134 Peel safety by census tract
+**Context.** Mississauga crime was police-division only in Phase 1 (2 units, not scored). The Region of Peel's
+Neighbourhood Information Tool publishes a 2021 crime rate per person for each Peel census tract.
+**Decision.** `peel_crime_ct` feeds L01 for Brampton tracts and Mississauga tracts (rate × 1000 per 1,000 residents)
+and Mississauga character areas (population-weighted mean of the tracts whose interior point falls inside).
+The caveat says it is not directly comparable with Toronto Police data. Durham crime is Not available.
+**Trade-off.** 2021 only, one year; Peel does not publish the counts behind the rate.
+
+## D-135 Parks outside Toronto and Mississauga come from OpenStreetMap
+**Context.** The first live Phase 2 build gave every Brampton and Durham area 0 ha of parks: only the two cities'
+park files were used once any city file loaded.
+**Decision.** City park polygons are used inside the cities whose file loaded; OpenStreetMap parks everywhere else.
+Those metric rows name `osm` as their source.
+**Trade-off.** OpenStreetMap park mapping is less complete than a city inventory.
+
+## D-136 No single property tax rate for Durham Region
+**Context.** Durham's total residential rate differs by lower-tier municipality (8 rates).
+**Decision.** Brampton uses the 2026 Peel rate (1.253381%, Peel's published table). Durham shows no estimate and says
+the rate varies by municipality. `rates.yaml` `property_tax.brampton` and `.durham` are optional.
+**Trade-off.** Durham users get no property tax estimate until per-municipality rates are added.
+
+## D-137 Which development applications are "active"
+**Context.** The City of Toronto file has 26,700 applications back to 2008, mostly closed (docs/specs/PHASE-2.md §3.4).
+**Decision.** Active = status is not `Closed` or `Refused`, and submitted in the last 5 years: about 4,900 rows, which
+are about 1,800 applications (one point per application number; several rows share one). X/Y are NAD27 / MTM zone 10 (EPSG:2019, checked against City Hall at
+100 Queen St W) and are transformed in PostGIS. Staff contact columns in the file are never read. The overlay is
+Toronto only; `dev_apps_1km` is Not available elsewhere and `/nearby` returns `null` outside Toronto.
+**Trade-off.** Some old appeals that are still technically open drop out after 5 years.
+
+## D-138 French through `?lang=fr`, one language per page load
+**Context.** SPEC.md §3 asks for French; docs/specs/PHASE-2.md P2-6.
+**Decision.** `web/src/strings.fr.json` mirrors the English file (a test checks keys and `{placeholders}`).
+`config/layers.fr.yaml` holds layer, overlay, chip, metric and breakdown labels; `/meta` returns them under
+`i18n.fr` (the spec draft said `layers[].fr`; one block keeps `/meta` smaller and lets the loader refuse a half
+translation). The language comes from `?lang=`, then `localStorage`, else English. The EN/FR switch reloads the
+page with the same URL state, so module-level formats (`fr-CA`: `450 000 $`, `12,5 %`) agree. Share links keep
+`lang=fr`. Pre-rendered area pages and source names stay English.
+**Trade-off.** Switching language reloads the page.
+
+## D-139 OpenStreetMap distances only inside the OSM file's extent
+**Context.** The Overpass box was widened east and north for Durham, but Overpass was down during the build, so
+the last good file (Toronto and Peel box) was reused and Durham's east got distances to points tens of km away.
+**Decision.** Rows from `osm` for areas whose centre is outside the loaded OSM file's extent become Not available.
+They fill in on the first build with a fresh OSM file (the 04:52 build on 2026-12-06 fetched the wider box, so
+Durham is covered in v20261206-12).
+**Trade-off.** None beyond the temporary gap.
+
+## D-140 CSV line endings are normalised before parsing
+**Context.** The City of Toronto datastore dump ends its header with CRLF and every other row with LF; csv-parse takes
+the record delimiter from the first line and read the file as one row.
+**Decision.** `readCsv` converts CRLF and CR to LF first. A test covers the mixed file.
+**Trade-off.** A CR inside a quoted field becomes LF.
+
+## D-141 Mississauga character areas take missing census values from their tracts
+**Context.** The City of Mississauga's census file has no income, and 18 character areas (mostly employment lands)
+have no rows at all, so Income read "No data" for all of Mississauga in Phase 1. Phase 2 loads StatCan values for
+Mississauga's 147 tracts.
+**Decision.** Where a character-area census metric is Not available, it is filled from the tracts whose interior
+point falls inside the area: counts are summed, everything else is a population-weighted mean of the tract values.
+The row names `statcan_ct`. Values the City publishes are never replaced. Income is now available for 41 of 57 areas.
+**Trade-off.** A weighted mean of tract medians approximates the area median; a tract whose interior point falls
+in an employment area is counted wholly there.

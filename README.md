@@ -1,6 +1,7 @@
 # GTA Atlas
 
-A free, no-login map for comparing neighbourhoods in Toronto and Mississauga using public government data: safety,
+A free, no-login map for comparing neighbourhoods in Toronto, Mississauga, Brampton and Durham Region using public
+government data, in English and French: safety,
 schools, transit, housing costs, families, parks, noise, flood risk and more. Pick what matters to you and the map
 colours every area by how well it matches, ranked within each city. Served at atlas.zilpelwar.com.
 
@@ -13,6 +14,12 @@ colours every area by how well it matches, ranked within each city. Served at at
 | All areas | Phone |
 |---|---|
 | ![All areas](docs/screenshots/areas.png) | ![Phone](docs/screenshots/mobile.png) |
+
+Phase 2 (CR-1):
+
+| Brampton and Durham Region | Durham tract panel | Development applications | French |
+|---|---|---|---|
+| ![Four cities](docs/screenshots/p2-four-cities.png) | ![Durham](docs/screenshots/p2-durham-panel.png) | ![Development applications](docs/screenshots/p2-dev-apps.png) | ![French](docs/screenshots/p2-french.png) |
 
 ## Quick start
 
@@ -41,7 +48,7 @@ curl -s "localhost:3000/nearby?lat=43.67&lng=-79.40" | jq '.area.name, .schools.
 | API | `src/` | Fastify 5 + zod, Postgres 16 + PostGIS. Read-only except `POST /reports`. See [docs/API.md](docs/API.md). |
 | Web | `web/` | React 19 + Vite + Tailwind (harness design system), MapLibre with PMTiles. Served by nginx with a strict CSP. |
 | Pipeline | `pipeline/` | Fetch → validate → stage → SQL transforms → vector tiles, area JSON, pre-rendered area pages → staged version → approve. |
-| Config | `config/` | `sources.yaml` (every dataset, URL, licence), `layers.yaml` (24 layers), `census.yaml`, `rates.yaml`, `schedule.cron`. |
+| Config | `config/` | `sources.yaml` (every dataset, URL, licence), `layers.yaml` (24 layers), `layers.fr.yaml` (French labels), `census.yaml`, `rates.yaml`, `schedule.cron`. |
 
 ## Data pipeline
 
@@ -60,11 +67,14 @@ last good file and its layer is marked stale; a source that has never loaded sho
 (docs/DECISIONS.md D-127). Host cron lines for the refresh schedule are in `config/schedule.cron`.
 
 **Real data loaded so far:** Toronto neighbourhood boundaries and 2021 profiles (158), Mississauga character areas
-(57) and the City's 2021 census by character area (39 match; employment areas have no census rows), TPS major
-crime and KSI collisions, Ontario school EQAO results, Toronto and Mississauga parks, OpenStreetMap amenities.
-**Not loaded yet** (no reachable file; they show "Not available"): StatCan census tracts (403 from cloud hosts),
-Peel crime, hospitals, child care, GTFS, Metrolinx, airport noise contours, TRCA/CVC flood maps, CMHC rents,
-building permits, broadband, heat and tree canopy. See docs/auto/BLOCKERS.md for what each needs.
+(57) and the City's 2021 census by character area (39 match; employment areas have no census rows), Peel and Durham
+census tracts with 2021 census values from the StatCan census profile API (Brampton 122, Durham 143, Mississauga 147),
+Peel 2021 crime rate by tract, Brampton secondary plans and Durham municipalities and communities (for tract names),
+TPS major crime and KSI collisions, City of Toronto development applications, Ontario school EQAO results, Toronto
+and Mississauga parks, OpenStreetMap amenities and parks.
+**Not loaded yet** (no reachable file; they show "Not available"): Toronto census tract polygons, Durham crime,
+hospitals, child care, GTFS, Metrolinx, airport noise contours, TRCA/CVC flood maps, CMHC rents, building permits,
+broadband, heat and tree canopy. See docs/auto/BLOCKERS.md for what each needs.
 
 ## Tests and checks
 
@@ -102,12 +112,16 @@ pushes SHA-tagged images to GHCR on merge to main and deploys to staging if `STA
 ## Docs
 
 [API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) ·
-[Screens](docs/SCREENS.md) · [Red team](docs/REDTEAM.md) · [Plan](docs/PLAN.md) · [Changelog](CHANGELOG.md)
+[Screens](docs/SCREENS.md) · [Red team](docs/REDTEAM.md) · [Plan](docs/PLAN.md) · [Changelog](CHANGELOG.md) ·
+[Phase 2 spec](docs/specs/PHASE-2.md) · [Change requests](docs/CHANGE-REQUESTS.md)
 
 ## Known limitations
 
 - Several layers have no live source yet (list above); they stay in the dock and read "Not available".
-- Mississauga crime is by Peel police division only, and Peel numbers need manual entry each year.
+- Peel crime by tract is 2021 only and not directly comparable with Toronto Police data; Durham has no crime layer.
+- York Region and Halton Region are not covered yet (no reachable census tract polygons).
+- Durham Region has no property tax estimate (rates differ by municipality).
+- Pre-rendered area pages and source names stay English in French mode.
 - Density uses each area's boundary area, so waterfront areas read slightly low (D-129).
 - Rate limits are per process, in memory.
 - Overpass (OpenStreetMap) mirrors are often overloaded; the pipeline then reuses the last good OSM extract.

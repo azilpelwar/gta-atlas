@@ -3,6 +3,7 @@ import type { Queryable } from '../../db/pool.js';
 import { getLive } from '../meta/live.js';
 import { GeocoderUnavailable, type GeoCandidate, type Geocoder } from './geocoder.js';
 import type { SearchResponse, SearchResult } from './schema.js';
+import { MAIN_UNITS, areaKindLabel } from '../../lib/cities.js';
 
 const MAX = 6;
 const PO_BOX = /\b(p\.?\s*o\.?\s*box|post\s+office\s+box|postal\s+box|c\.?p\.?\s+\d+|rr\s*#?\s*\d+)\b/i;
@@ -21,18 +22,16 @@ function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-const UNIT_LABEL: Record<string, string> = { tor_nbhd: 'Toronto neighbourhood', mis_area: 'Mississauga area' };
-
 export async function search(db: Queryable, geocoder: Geocoder, q: string, cacheTtlHours: number): Promise<SearchResponse> {
   const live = await getLive(db);
   const areas = await db.query<{ id: string; name: string; unit: string; city: SearchResult['city']; lat: number; lng: number }>(
     `SELECT id, name, unit, city, ST_Y(centroid) AS lat, ST_X(centroid) AS lng FROM areas
-      WHERE version = $1 AND unit IN ('tor_nbhd', 'mis_area') AND lower(name) LIKE '%' || $2 || '%'
+      WHERE version = $1 AND unit = ANY($3::text[]) AND lower(name) LIKE '%' || $2 || '%'
       ORDER BY (lower(name) LIKE $2 || '%') DESC, length(name), name LIMIT ${MAX}`,
-    [live.version, escapeLike(q.toLowerCase())],
+    [live.version, escapeLike(q.toLowerCase()), [...MAIN_UNITS]],
   );
   const results: SearchResult[] = areas.rows.map((a) => ({
-    type: 'area', label: a.name, sublabel: UNIT_LABEL[a.unit] ?? a.unit, area_id: a.id, city: a.city,
+    type: 'area', label: a.name, sublabel: areaKindLabel(a.unit, a.city), area_id: a.id, city: a.city,
     lat: round5(a.lat), lng: round5(a.lng), approximate: false,
   }));
 
@@ -49,12 +48,12 @@ export async function search(db: Queryable, geocoder: Geocoder, q: string, cache
     throw err;
   }
   if (candidates.length > 0) {
-    // Keep only points inside Toronto or Mississauga, and attach the containing area (FR-03).
+    // Keep only points inside a covered city, and attach the containing area (FR-03).
     const located = await db.query<{ i: number; area_id: string; city: SearchResult['city'] }>(
       `SELECT c.i, a.id AS area_id, a.city
          FROM unnest($2::float8[], $3::float8[]) WITH ORDINALITY AS c(lng, lat, i)
-         JOIN areas a ON a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area') AND ST_Contains(a.geom, ST_SetSRID(ST_MakePoint(c.lng, c.lat), 4326))`,
-      [live.version, candidates.map((c) => c.lng), candidates.map((c) => c.lat)],
+         JOIN areas a ON a.version = $1 AND a.unit = ANY($4::text[]) AND ST_Contains(a.geom, ST_SetSRID(ST_MakePoint(c.lng, c.lat), 4326))`,
+      [live.version, candidates.map((c) => c.lng), candidates.map((c) => c.lat), [...MAIN_UNITS]],
     );
     const at = new Map(located.rows.map((r) => [Number(r.i) - 1, r]));
     const seen = new Set<string>();

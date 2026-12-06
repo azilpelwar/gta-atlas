@@ -1,0 +1,80 @@
+# French labels for the map (docs/specs/PHASE-2.md P2-6). Merged into /meta as i18n.fr by pipeline/meta.ts.
+# Units keep their leading symbol ($, %, m, °C) because the web app formats values from it.
+# Data values, place names and source names stay as published.
+layers:
+  l01: { name: Sécurité, legend_label: "Crimes majeurs pour 1 000 habitants", tooltip_label: Crimes majeurs, value_unit: "pour 1 000 habitants, moyenne sur 3 ans", caveat: "Crimes déclarés à la police. Les secteurs commerciaux achalandés ont des taux élevés parce que les visiteurs ne sont pas comptés comme habitants. Mississauga et Brampton utilisent le chiffre de Peel pour chaque secteur de recensement (Région de Peel, 2021), qui n'est pas directement comparable aux données de la police de Toronto. Durham : non disponible." }
+  l02: { name: Sécurité routière, legend_label: "Collisions graves impliquant piétons et cyclistes pour 1 000 habitants", tooltip_label: Collisions graves, value_unit: "pour 1 000 habitants, total sur 5 ans", caveat: "Données policières seulement; les études montrent qu'environ la moitié des blessures y figurent. Toronto seulement." }
+  l03: { name: Écoles, legend_label: "Élèves atteignant ou dépassant la norme provinciale (moy. 3e/6e année)", tooltip_label: Moyenne OQRE, value_unit: "% atteignant la norme", caveat: "Les résultats aux tests ne sont qu'une mesure d'une école. Les petites écoles peuvent avoir des résultats masqués. L'année des données est indiquée." }
+  l04: { name: Accès au transport en commun, legend_label: "Distance jusqu'à la station de transport rapide la plus proche", tooltip_label: Transport rapide, value_unit: "m jusqu'au transport rapide", caveat: "Estimation de la distance à vol d'oiseau." }
+  l06: { name: Densité, legend_label: "Habitants par km²", tooltip_label: Densité, value_unit: "habitants par km²", caveat: "Recensement de 2021." }
+  l07: { name: Familles, legend_label: Ménages avec enfants, tooltip_label: Ménages avec enfants, value_unit: "% des ménages", caveat: "" }
+  l08: { name: Revenu, legend_label: "Revenu médian des ménages après impôt", tooltip_label: Revenu médian des ménages, value_unit: "$ revenu médian des ménages après impôt", caveat: "Revenus de 2020, déclarés au recensement de 2021." }
+  l09: { name: Valeur des logements, legend_label: "Valeur médiane estimée par les propriétaires", tooltip_label: Valeur estimée par les propriétaires, value_unit: "$ valeur estimée par les propriétaires", caveat: "Ce que les propriétaires estimaient en 2021, pas les prix de vente actuels." }
+  l10: { name: Type de logement, legend_label: Maisons individuelles, tooltip_label: Maisons individuelles, value_unit: "% des logements", caveat: "" }
+  l11: { name: Propriétaires et locataires, legend_label: Ménages propriétaires, tooltip_label: Propriétaires, value_unit: "% des ménages", caveat: "" }
+  l12: { name: Abordabilité, legend_label: "Ménages consacrant 30 % ou plus de leur revenu au logement", tooltip_label: "30 % ou plus au logement", value_unit: "% des ménages", caveat: "Recensement de 2021." }
+  l14: { name: Loyers, legend_label: "Loyer moyen des logements locatifs construits à cette fin", tooltip_label: Loyer moyen, value_unit: "$ par mois", caveat: "Appartements locatifs construits à cette fin seulement; exclut les condos et les sous-sols loués. Affiché par zone de la SCHL." }
+  l15: { name: Hôpitaux, legend_label: "Distance jusqu'à l'hôpital le plus proche", tooltip_label: Hôpital le plus proche, value_unit: "m jusqu'à l'hôpital le plus proche", caveat: "Les cliniques sans rendez-vous proviennent d'OpenStreetMap et peuvent être incomplètes." }
+  l16: { name: Épiceries, legend_label: "Distance jusqu'à l'épicerie la plus proche", tooltip_label: Épicerie la plus proche, value_unit: "m jusqu'à l'épicerie la plus proche", caveat: "Cartographie communautaire; peut omettre de petits commerces." }
+  l17: { name: Parcs, legend_label: "Superficie de parcs pour 1 000 habitants", tooltip_label: Superficie de parcs, value_unit: "ha pour 1 000 habitants", caveat: "" }
+  l18: { name: Bibliothèques et centres communautaires, legend_label: "Distance jusqu'à la bibliothèque la plus proche", tooltip_label: Bibliothèque la plus proche, value_unit: "m jusqu'à la bibliothèque la plus proche", caveat: "" }
+  l19: { name: Commodités du quotidien, legend_label: "Besoins quotidiens à environ 10 minutes de marche", tooltip_label: Besoins quotidiens à proximité, value_unit: "besoins quotidiens à moins de 800 m", caveat: "Notre propre décompte simple, pas le Walk Score®." }
+  l20: { name: Accès autoroutier, legend_label: "Distance à vol d'oiseau jusqu'à la bretelle d'autoroute la plus proche", tooltip_label: Bretelle la plus proche, value_unit: "m jusqu'à la bretelle la plus proche", caveat: "Distance à vol d'oiseau; pas un temps de trajet en voiture." }
+  l21: { name: Exposition au bruit, legend_label: "Indice d'exposition au bruit", tooltip_label: Exposition au bruit, value_unit: "indice d'exposition 0–100", caveat: "Approximatif. Les zones de bruit aéroportuaire sont des courbes de planification; le bruit réel varie selon l'usage des pistes et les trajectoires de vol." }
+  l23: { name: Services de garde, legend_label: "Centres de garde agréés à moins de 1 km", tooltip_label: Centres de garde à proximité, value_unit: "centres agréés à moins de 1 km", caveat: "Centres agréés seulement; n'indique pas les listes d'attente ni les places libres." }
+  l24: { name: Construction récente, legend_label: "Nouveaux logements avec permis de construire, 5 dernières années", tooltip_label: Nouveaux logements autorisés, value_unit: "nouveaux logements autorisés, 5 dernières années", caveat: "Un permis n'est pas un bâtiment terminé; certains projets sont retardés." }
+  l25: { name: Risque d'inondation, legend_label: "Part du territoire en plaine inondable réglementaire", tooltip_label: En plaine inondable, value_unit: "% du territoire en plaine inondable", caveat: "D'après les cartes officielles des plaines inondables pour une tempête grave (ouragan Hazel ou crue centennale, selon le plus élevé). Ne couvre pas les inondations de sous-sol causées par les égouts. Vérifiez auprès de l'office de protection de la nature avant d'acheter." }
+  l26: { name: Exposition à la chaleur, legend_label: "Température de surface en été par rapport à la moyenne de la ville", tooltip_label: Température de surface vs ville, value_unit: "°C vs moyenne de la ville (surface)", caveat: "Température de la surface du sol mesurée par satellite, pas la température de l'air. Montre quels secteurs sont plus chauds les jours d'été." }
+overlays:
+  l05: { name: Transport en commun futur, caveat: "Les tracés prévus peuvent changer." }
+  noise: { name: Zones de bruit aéroportuaire, caveat: "Courbes de planification (NEF 25+). Le bruit réel varie selon l'usage des pistes et les trajectoires de vol." }
+  roads_rail: { name: Autoroutes et voies ferrées, caveat: "Bandes de 150 m et 300 m autour des autoroutes et des voies ferrées actives." }
+  flood: { name: Risque d'inondation, caveat: "Plaine inondable réglementaire. Les zones hachurées n'ont pas de carte d'inondation disponible." }
+  dev_apps: { name: Demandes d'aménagement, caveat: "Demandes actives de la Ville de Toronto (ni fermées ni refusées, déposées au cours des 5 dernières années). Une demande n'est pas une approbation. Toronto seulement." }
+chips:
+  schools: Écoles
+  safety: Sécurité
+  transit: Transport en commun
+  affordability: Abordabilité
+  family: Pour les familles
+  quiet: Rues plus calmes
+# Panel metrics that are not a layer's main metric, and census metrics.
+metrics:
+  population: { label: Population, unit: habitants }
+  pop_change_pct: { label: Variation de la population depuis 2016, unit: "%" }
+  median_age: { label: Âge médian, unit: ans }
+  income_avg: { label: Revenu moyen des ménages, unit: "$" }
+  low_income_pct: { label: Part à faible revenu, unit: "% des habitants" }
+  unemployment_rate: { label: Taux de chômage, unit: "%" }
+  crime_count_3yr: { label: Crimes majeurs (nombre), unit: "incidents, 3 ans" }
+  crime_count_year: { label: Crimes majeurs (nombre), unit: "incidents, 1 an" }
+  ksi_count_5yr: { label: Collisions graves (nombre), unit: "personnes, 5 ans" }
+  frequent_stops_500m: { label: Arrêts à service fréquent à moins de 500 m, unit: arrêts }
+  health_count_2km: { label: Centres de santé et cliniques à moins de 2 km, unit: lieux }
+  grocery_count_1km: { label: Épiceries à moins de 1 km, unit: commerces }
+  community_dist_m: { label: Centre communautaire le plus proche, unit: m }
+  park_500m_share: { label: Territoire à moins de 500 m d'un parc, unit: "% du secteur" }
+  childcare_spaces_per_100: { label: Places en garde agréée, unit: "pour 100 enfants de 0 à 4 ans" }
+  major_permits_1km: { label: Grands permis de construire à moins de 1 km, unit: "permis, 5 ans" }
+  dev_apps_1km: { label: Demandes d'aménagement actives à moins de 1 km, unit: demandes }
+  nef_share: { label: Secteur en zone de bruit aéroportuaire (NEF 25+), unit: "% du secteur" }
+  highway_dist_m: { label: Autoroute la plus proche, unit: m }
+  rail_dist_m: { label: Voie ferrée active la plus proche, unit: m }
+  canopy_pct: { label: Couvert forestier, unit: "% du secteur" }
+  internet_50_10_pct: { label: Segments de route avec 50/10 Mbit/s, unit: "%" }
+breakdowns:
+  age_bands: { label: Âge, unit: "% des habitants" }
+  household_types: { label: Types de ménages, unit: "% des ménages" }
+  household_size: { label: Taille des ménages, unit: "% des ménages" }
+  income_brackets: { label: Revenu des ménages (après impôt), unit: "% des ménages" }
+  occupations: { label: Professions, unit: "% des travailleurs" }
+  industries: { label: Industries, unit: "% des travailleurs" }
+  education: { label: Plus haut certificat, diplôme ou grade, unit: "% des 25 à 64 ans" }
+  dwelling_type: { label: Type de logement, unit: "% des logements" }
+  tenure: { label: Propriétaires et locataires, unit: "% des ménages" }
+  dwelling_age: { label: Âge des logements, unit: "% des logements" }
+  languages_home: { label: Langues parlées le plus souvent à la maison, unit: "% des habitants" }
+  mother_tongue: { label: Langue maternelle, unit: "% des habitants" }
+  immigration: { label: Statut d'immigrant, unit: "% des habitants" }
+  visible_minority: { label: Groupes de minorités visibles, unit: "% des habitants" }
+  ethnic_origins: { label: Principales origines ethniques ou culturelles, unit: "% des habitants" }

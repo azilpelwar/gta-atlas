@@ -12,6 +12,7 @@ import { latLngToCell, cellToBoundary } from 'h3-js';
 import type { PipelineConfig } from '../config.js';
 import { PmtilesWriter } from './pmtiles-writer.js';
 import { classBreaks, classOf } from '../scoring.js';
+import { CITIES, MAIN_UNITS } from '../../src/lib/cities.js';
 
 type Q = pg.ClientBase;
 
@@ -107,7 +108,7 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
         max(CASE WHEN m.metric_id = '${metric}' THEN m.pct_city END)::int AS p_${id}`,
     )
     .join(',');
-  for (const unit of ['tor_nbhd', 'mis_area', 'ct', 'peel_div']) {
+  for (const unit of ['tor_nbhd', 'mis_area', 'ct_area', 'ct', 'peel_div']) {
     await db.query(`DROP TABLE IF EXISTS stg.tl_${unit}`);
     await db.query(
       `CREATE UNLOGGED TABLE stg.tl_${unit} AS
@@ -185,6 +186,7 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
     [
       { name: 'tor_nbhd', table: 'stg.tl_tor_nbhd', minZoom: 8, maxZoom: 14 },
       { name: 'mis_area', table: 'stg.tl_mis_area', minZoom: 8, maxZoom: 14 },
+      { name: 'ct_area', table: 'stg.tl_ct_area', minZoom: 8, maxZoom: 14 },
       { name: 'peel_div', table: 'stg.tl_peel_div', minZoom: 8, maxZoom: 14 },
       { name: 'ct', table: 'stg.tl_ct', minZoom: 10, maxZoom: 14 },
       { name: 'hex', table: 'stg.tl_hex', minZoom: 12, maxZoom: 14 },
@@ -219,7 +221,17 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
               ST_Union(ST_Buffer(o.geom::geography, 300)::geometry) FROM overlays o WHERE o.version = $1 AND o.type IN ('highway','rail') GROUP BY o.type
        UNION ALL
        SELECT 'band150:' || o.type, o.type || '_band_150', 'Within 150 m of a ' || CASE WHEN o.type = 'highway' THEN 'highway' ELSE 'rail line' END,
-              ST_Union(ST_Buffer(o.geom::geography, 150)::geometry) FROM overlays o WHERE o.version = $1 AND o.type IN ('highway','rail') GROUP BY o.type)
+              ST_Union(ST_Buffer(o.geom::geography, 150)::geometry) FROM overlays o WHERE o.version = $1 AND o.type IN ('highway','rail') GROUP BY o.type
+       UNION ALL
+       -- Phase 2 P2-5: active development applications as points; label = "type · address · status" for the tooltip.
+       SELECT p.id, 'dev_app',
+              concat_ws(' · ',
+                CASE p.attrs->>'app_type' WHEN 'OZ' THEN 'Rezoning or official plan' WHEN 'SA' THEN 'Site plan' WHEN 'CD' THEN 'Condominium'
+                  WHEN 'SB' THEN 'Subdivision' WHEN 'PL' THEN 'Part lot control' ELSE 'Application' END,
+                nullif(initcap(trim(concat_ws(' ', p.attrs->>'num', p.attrs->>'street', p.attrs->>'stype', nullif(trim(p.attrs->>'sdir'), '')))), ''),
+                nullif(trim(p.attrs->>'status'), '')),
+              p.geom
+         FROM pois p WHERE p.version = $1 AND p.type = 'dev_app')
      SELECT row_number() OVER (ORDER BY id)::int AS fid, id, type, label, ST_Transform(geom, 3857) AS geom FROM src`,
     [v],
   );
@@ -231,14 +243,14 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
     `CREATE UNLOGGED TABLE stg.tl_heat AS
      WITH cell AS (
        SELECT g.value, g.geom, a.city FROM stg.grid g
-         JOIN areas a ON a.version = $1 AND a.unit IN ('tor_nbhd','mis_area') AND ST_Contains(a.geom, ST_Centroid(g.geom))),
+         JOIN areas a ON a.version = $1 AND a.unit = ANY($2::text[]) AND ST_Contains(a.geom, ST_Centroid(g.geom))),
      mean AS (SELECT city, avg(value) AS m FROM cell GROUP BY city)
      SELECT row_number() OVER (ORDER BY ST_XMin(c.geom), ST_YMin(c.geom))::int AS fid, c.city, round((c.value - mean.m)::numeric, 1)::float8 AS d,
             ST_Transform(c.geom, 3857) AS geom
        FROM cell c JOIN mean ON mean.city = c.city`,
-    [v],
+    [v, [...MAIN_UNITS]],
   );
-  for (const city of ['toronto', 'mississauga']) {
+  for (const city of CITIES) {
     const r = await db.query<{ d: number }>(`SELECT d FROM stg.tl_heat WHERE city = $1`, [city]);
     const breaks = classBreaks(r.rows.map((x) => x.d), cfg.layers.scoring.winsor_low, cfg.layers.scoring.winsor_high);
     if (breaks) {

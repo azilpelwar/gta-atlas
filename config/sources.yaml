@@ -164,6 +164,183 @@ sources:
     fixture: null
     live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/2021_Census_ESRI/FeatureServer/0/query?where=Geog_Cat%3D%27Neighbourhood%27+AND+GEN%3D%27All%27&outFields=*&returnGeometry=false&f=json
 
+  # ---- Phase 2 (docs/specs/PHASE-2.md) ----
+  - id: statcan_ct
+    name: Census Profile 2021 by census tract (Statistics Canada census profile API)
+    publisher: Statistics Canada
+    licence: Statistics Canada Open Licence
+    page: https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm
+    attribution: "Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an endorsement by Statistics Canada of this product."
+    format: statcan_sdmx
+    role: census
+    unit: ct
+    refresh: census
+    # Toronto CMA (535) covers Peel and west Durham; Oshawa CMA (532) covers east Durham.
+    ct_prefixes: ["535", "532"]
+    census_units: [ct, ct_area]
+    census_keys:
+      pop_total: "1"
+      pop_2016: "2"
+      land_area_km2: "7"
+      age_0_4: "10"
+      age_5_9: "11"
+      age_10_14: "12"
+      age_15_19: "14"
+      age_20_24: "15"
+      age_25_29: "16"
+      age_30_34: "17"
+      age_35_39: "18"
+      age_40_44: "19"
+      age_45_49: "20"
+      age_50_54: "21"
+      age_55_59: "22"
+      age_60_64: "23"
+      age_65_69: "25"
+      age_70_74: "26"
+      age_75_79: "27"
+      age_80_84: "28"
+      age_85p: "29"
+      median_age: "40"
+      dwellings_total: "41"
+      dwelling_detached: "42"
+      dwelling_semi: "43"
+      dwelling_row: "44"
+      dwelling_apt_lt5: "46"
+      dwelling_apt_5p: "47"
+      hh_total: "50"
+      hhsize_1: "51"
+      hhsize_2: "52"
+      hhsize_3: "53"
+      hhsize_4: "54"
+      hhsize_5p: "55"
+      hhtype_couple_kids: "103"
+      hhtype_couple_nokids: "104"
+      hhtype_one_parent: "105"
+      hhtype_one_person: "110"
+      hhtype_other: "106 + 107 + 108 + 109"
+      hh_with_children: "103 + 105"
+      income_median_aftertax: "230"
+      income_avg: "238"
+      low_income_pct: "331"
+      owner_hh: "1401"
+      renter_hh: "1402"
+      dwelling_value_median: "1474"
+      shelter_30_pct: "1453 / 1451 * 100"
+      unemployment_rate: "2230"
+      non_immigrant: "1514"
+      immigrant: "1515"
+      non_permanent_resident: "1523"
+    min_rows: 10000
+    fixture: null
+    live: https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,DF_CT
+
+  - id: peel_ct_bram
+    name: Census tracts 2021, Brampton (Region of Peel Neighbourhood Information Tool)
+    publisher: Region of Peel
+    licence: Statistics Canada Open Licence (as published by the Region of Peel)
+    page: https://www.arcgis.com/home/item.html?id=98e2d744ffcf4923b235e3c5a96418ed
+    format: geojson
+    role: boundary
+    unit: ct_area
+    city: brampton
+    refresh: census
+    fields: { code: CTUID, name: CTNAME }
+    filter: { CSDNAME: [Brampton] }
+    min_rows: 50
+    fixture: null
+    live: https://services6.arcgis.com/ONZht79c8QWuX759/arcgis/rest/services/Neighbourhood_Information_Tool_2021/FeatureServer/0/query?where=CSDNAME%3D%27Brampton%27&outFields=CTUID,CTNAME,CSDNAME&outSR=4326&f=geojson
+
+  - id: peel_ct_mis
+    name: Census tracts 2021, Mississauga (Region of Peel Neighbourhood Information Tool)
+    publisher: Region of Peel
+    licence: Statistics Canada Open Licence (as published by the Region of Peel)
+    page: https://www.arcgis.com/home/item.html?id=98e2d744ffcf4923b235e3c5a96418ed
+    format: geojson
+    role: boundary
+    unit: ct
+    city: by_location
+    refresh: census
+    fields: { code: CTUID, name: CTNAME }
+    filter: { CSDNAME: [Mississauga] }
+    min_rows: 50
+    fixture: null
+    live: https://services6.arcgis.com/ONZht79c8QWuX759/arcgis/rest/services/Neighbourhood_Information_Tool_2021/FeatureServer/0/query?where=CSDNAME%3D%27Mississauga%27&outFields=CTUID,CTNAME,CSDNAME&outSR=4326&f=geojson
+
+  - id: peel_crime_ct
+    name: Crime rate by census tract (Region of Peel Neighbourhood Information Tool 2021)
+    publisher: Region of Peel (Peel Regional Police data)
+    licence: Statistics Canada Open Licence (as published by the Region of Peel)
+    page: https://www.arcgis.com/home/item.html?id=98e2d744ffcf4923b235e3c5a96418ed
+    format: geojson
+    role: zones
+    zone_unit: ct_rate
+    refresh: yearly
+    period: "2021"
+    fields: { code: CTUID, name: CTNAME, value: CrimeRate, pop: Population_2021 }
+    filter: { CSDNAME: [Brampton, Mississauga] }
+    min_rows: 50
+    fixture: null
+    live: https://services6.arcgis.com/ONZht79c8QWuX759/arcgis/rest/services/Neighbourhood_Information_Tool_2021/FeatureServer/0/query?where=CSDNAME+IN+%28%27Brampton%27%2C%27Mississauga%27%29&outFields=CTUID,CTNAME,CSDNAME,CrimeRate,Population_2021&outSR=4326&f=geojson
+
+  - id: bram_spa
+    name: Official Plan Schedule G, secondary plan areas (area names)
+    publisher: City of Brampton
+    licence: City of Brampton open data terms (verify before launch)
+    page: https://geohub.brampton.ca/
+    format: geojson
+    role: boundary
+    unit: label_area
+    city: brampton
+    refresh: yearly
+    fields: { code: SPA_NUMBER, name: SPA_NAME }
+    min_rows: 10
+    fixture: null
+    live: https://services3.arcgis.com/rl7ACuZkiFsmDA2g/arcgis/rest/services/Planning_Official_Plan/FeatureServer/0/query?where=1%3D1&outFields=SPA_NAME,SPA_NUMBER&outSR=4326&f=geojson
+
+  - id: dur_ct
+    name: 2021 Census, Durham Region census tracts
+    publisher: Region of Durham
+    licence: Region of Durham Open Data Licence (verify before launch)
+    page: https://opendata.durham.ca/
+    format: geojson
+    role: boundary
+    unit: ct_area
+    city: durham
+    refresh: census
+    fields: { code: CTUID, name: CTNAME }
+    min_rows: 100
+    fixture: null
+    live: https://maps.durham.ca/arcgis/rest/services/Open_Data/Durham_OpenData/MapServer/85/query?where=1%3D1&outFields=CTUID,CTNAME&outSR=4326&f=geojson
+
+  - id: dur_muni
+    name: Durham Region municipal boundaries (area names)
+    publisher: Region of Durham
+    licence: Region of Durham Open Data Licence (verify before launch)
+    page: https://opendata.durham.ca/
+    format: geojson
+    role: boundary
+    unit: muni
+    city: durham
+    refresh: yearly
+    fields: { code: OBJECTID, name: LABEL_NAME }
+    min_rows: 5
+    fixture: null
+    live: https://maps.durham.ca/arcgis/rest/services/Open_Data/Durham_OpenData/MapServer/1/query?where=1%3D1&outFields=OBJECTID,NAME,LABEL_NAME&outSR=4326&f=geojson
+
+  - id: dur_comm
+    name: Durham communities (area names)
+    publisher: Region of Durham
+    licence: Region of Durham Open Data Licence (verify before launch)
+    page: https://opendata.durham.ca/
+    format: geojson
+    role: pois
+    poi_type: community
+    refresh: yearly
+    fields: { id: OBJECTID, name: NAME, municipality: MUNICIPALITY, kind: COMMUNITY_TYPE }
+    min_rows: 10
+    fixture: null
+    live: https://maps.durham.ca/arcgis/rest/services/Open_Data/Durham_OpenData/MapServer/5/query?where=1%3D1&outFields=OBJECTID,NAME,MUNICIPALITY,COMMUNITY_TYPE&outSR=4326&f=geojson
+
   - id: tps_mci
     name: Major Crime Indicators
     publisher: Toronto Police Service
@@ -419,6 +596,26 @@ sources:
     min_rows: 10
     fixture: fixtures/tor_permits.csv
     live: null
+
+  - id: tor_devapps
+    name: Development applications
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/development-applications/
+    format: csv
+    role: pois
+    poi_type: dev_app
+    refresh: weekly
+    # Active = not closed or refused, submitted in the last 5 years (docs/DECISIONS.md D-137). Staff contact
+    # columns in the file are never read. X/Y are NAD27 / MTM zone 10 (checked against City Hall, 100 Queen St W).
+    exclude: { STATUS: [Closed, Refused] }
+    recent: { field: DATE_SUBMITTED, years: 5 }
+    xy_srid: 2019
+    fields: { id: "APPLICATION#", name: STREET_NAME, num: STREET_NUM, street: STREET_NAME, stype: STREET_TYPE, sdir: STREET_DIRECTION, app_type: APPLICATION_TYPE, status: STATUS, submitted: DATE_SUBMITTED, url: APPLICATION_URL, description: DESCRIPTION, lng: X, lat: Y }
+    min_rows: 10
+    max_change: 0.5
+    fixture: fixtures/tor_devapps.csv
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/8907d8ed-c515-4ce9-b674-9f8c6eefcf0d
 
   - id: mis_permits
     name: Issued building permits

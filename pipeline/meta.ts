@@ -3,6 +3,7 @@ import type pg from 'pg';
 import type { PipelineConfig } from './config.js';
 import type { ScoreSummary } from './transforms.js';
 import type { MetricCatalogue } from '../src/modules/areas/record.js';
+import { CITIES, CITY_LABEL, MAIN_UNITS } from '../src/lib/cities.js';
 
 export interface SourceStatus {
   id: string;
@@ -26,6 +27,7 @@ const EXTRA_METRICS: Record<string, { label: string; unit: string; direction: 'h
   park_500m_share: { label: 'Land within 500 m of a park', unit: '% of area', direction: 'higher_better' },
   childcare_spaces_per_100: { label: 'Licensed child care spaces', unit: 'per 100 children aged 0–4', direction: 'higher_better' },
   major_permits_1km: { label: 'Major building permits within 1 km', unit: 'permits, 5 years', direction: 'neutral' },
+  dev_apps_1km: { label: 'Active development applications within 1 km', unit: 'applications', direction: 'neutral' },
   nef_share: { label: 'Area inside an airport noise zone (NEF 25+)', unit: '% of area', direction: 'lower_better' },
   highway_dist_m: { label: 'Nearest highway', unit: 'm', direction: 'neutral' },
   rail_dist_m: { label: 'Nearest active rail line', unit: 'm', direction: 'neutral' },
@@ -53,9 +55,21 @@ export async function buildMeta(
   const statusOf = new Map(sourceStatus.map((s) => [s.id, s]));
   const stale = (ids: string[]) => ids.some((id) => statusOf.get(id)?.status === 'stale');
   const index = await db.query<{ id: string; unit: string; city: string; name: string; slug: string }>(
-    `SELECT id, unit, city, name, slug FROM areas WHERE version = $1 AND unit IN ('tor_nbhd', 'mis_area') ORDER BY city, name`,
-    [v],
+    `SELECT id, unit, city, name, slug FROM areas WHERE version = $1 AND unit = ANY($2::text[]) ORDER BY city, name`,
+    [v, [...MAIN_UNITS]],
   );
+  // Cities with main areas in this version, in display order, with their bounding box (for the city picker).
+  const ext = await db.query<{ city: string; x1: number; y1: number; x2: number; y2: number }>(
+    `SELECT city, ST_XMin(e) AS x1, ST_YMin(e) AS y1, ST_XMax(e) AS x2, ST_YMax(e) AS y2
+       FROM (SELECT city, ST_Extent(geom)::geometry AS e FROM areas WHERE version = $1 AND unit = ANY($2::text[]) GROUP BY city) t`,
+    [v, [...MAIN_UNITS]],
+  );
+  const extOf = new Map(ext.rows.map((r) => [r.city, r]));
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  const cities = CITIES.filter((c) => extOf.has(c)).map((c) => {
+    const e = extOf.get(c)!;
+    return { id: c, label: CITY_LABEL[c], bbox: [round(e.x1), round(e.y1), round(e.x2), round(e.y2)] };
+  });
   const layers = cfg.layers.layers
     .filter((l) => l.enabled)
     .map((l) => ({
@@ -68,10 +82,9 @@ export async function buildMeta(
       scale: l.ramp === 'heat' ? 'diverging' : 'sequential',
       ramp: l.ramp,
       // Configured units that actually have data in this version (e.g. no census tracts until StatCan is loaded).
-      units: {
-        toronto: l.units.toronto.filter((u) => u === 'hex' || u === 'cmhc_zone' || scores.unitsWithData[l.id]?.toronto?.includes(u)),
-        mississauga: l.units.mississauga.filter((u) => u === 'cmhc_zone' || scores.unitsWithData[l.id]?.mississauga?.includes(u)),
-      },
+      units: Object.fromEntries(
+        CITIES.map((c) => [c, l.units[c].filter((u) => u === 'hex' || u === 'cmhc_zone' || scores.unitsWithData[l.id]?.[c]?.includes(u))]),
+      ),
       legend_label: l.legend_label,
       tooltip_label: l.tooltip_label,
       value_unit: l.value_unit,
@@ -81,7 +94,7 @@ export async function buildMeta(
       phase: 1,
       year: scores.years[l.id] ?? '',
       classes: scores.classes[l.id] ?? {},
-      scored: scores.scored[l.id] ?? { toronto: false, mississauga: false },
+      scored: scores.scored[l.id] ?? Object.fromEntries(CITIES.map((c) => [c, false])),
       stale: stale(l.sources),
     }));
   const sources = cfg.sources
@@ -120,11 +133,14 @@ export async function buildMeta(
     overlays: cfg.layers.overlays.filter((o) => o.enabled).map((o) => ({ ...o, stale: stale(o.sources) })),
     chips: cfg.layers.chips,
     sources,
+    cities,
     areas_index: index.rows,
     rates: cfg.rates,
     zoom: cfg.layers.zoom,
     scoring: cfg.layers.scoring,
-    coverage_box: { min_lat: 43.4, max_lat: 44.1, min_lng: -80.1, max_lng: -78.9 },
+    coverage_box: { min_lat: 43.4, max_lat: 44.5, min_lng: -80.1, max_lng: -78.6 },
     catalogue: metricCatalogue(cfg),
+    // French labels for layers, overlays, chips, panel metrics and breakdowns; the web app swaps them in for ?lang=fr.
+    i18n: cfg.fr ? { fr: cfg.fr } : {},
   };
 }

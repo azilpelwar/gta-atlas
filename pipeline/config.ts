@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-const unitEnum = z.enum(['tor_nbhd', 'mis_area', 'ct', 'peel_div', 'hex', 'cmhc_zone']);
+const unitEnum = z.enum(['tor_nbhd', 'mis_area', 'ct_area', 'ct', 'peel_div', 'hex', 'cmhc_zone', 'label_area', 'muni']);
 const direction = z.enum(['higher_better', 'lower_better', 'neutral']);
 
 export const layerSchema = z.object({
@@ -18,7 +18,7 @@ export const layerSchema = z.object({
   legend_label: z.string(),
   tooltip_label: z.string(),
   precision: z.number().int().min(0).max(3),
-  units: z.object({ toronto: z.array(unitEnum), mississauga: z.array(unitEnum) }),
+  units: z.object({ toronto: z.array(unitEnum), mississauga: z.array(unitEnum), brampton: z.array(unitEnum).default([]), durham: z.array(unitEnum).default([]) }),
   caveat: z.string(),
   sources: z.array(z.string()),
   enabled: z.boolean().default(true),
@@ -66,19 +66,26 @@ export const sourceSchema = z
     licence: z.string(),
     page: z.string(),
     attribution: z.string().optional(),
-    format: z.enum(['geojson', 'csv', 'xlsx_profile', 'census_csv', 'arcgis_census', 'overpass', 'geotiff']),
+    format: z.enum(['geojson', 'csv', 'xlsx_profile', 'census_csv', 'arcgis_census', 'statcan_sdmx', 'overpass', 'geotiff']),
     role: z.enum(['boundary', 'census', 'incidents', 'pois', 'parks', 'overlays', 'zones', 'grid', 'osm', 'coverage']),
     refresh: z.string(),
     unit: unitEnum.optional(),
-    city: z.enum(['toronto', 'mississauga', 'by_location']).optional(),
-    zone_unit: z.enum(['peel_div', 'cmhc_zone', 'area']).optional(),
+    city: z.enum(['toronto', 'mississauga', 'brampton', 'durham', 'by_location']).optional(),
+    zone_unit: z.enum(['peel_div', 'cmhc_zone', 'area', 'ct_rate']).optional(),
     kind: z.enum(['crime', 'ksi']).optional(),
     poi_type: z.string().optional(),
     overlay_type: z.string().optional(),
     fields: z.record(z.string(), z.string()).default({}),
     filter: z.record(z.string(), z.array(z.string())).optional(),
+    exclude: z.record(z.string(), z.array(z.string())).optional(),
+    recent: z.object({ field: z.string(), years: z.number().int().min(1).max(50) }).optional(),
+    // Point coordinates are projected in this SRID (e.g. 2019 = NAD27 / MTM zone 10, used by City of Toronto).
+    xy_srid: z.number().int().optional(),
     // arcgis_census: census key -> column, sum of columns ("A + B") or share ("A / B * 100").
     census_keys: z.record(z.string(), z.string()).optional(),
+    // statcan_sdmx: keep tracts whose CTUID starts with one of these CMA codes, and emit rows for these units.
+    ct_prefixes: z.array(z.string().regex(/^\d{3}$/)).optional(),
+    census_units: z.array(z.enum(['ct', 'ct_area'])).optional(),
     group_by_name: z.boolean().optional(),
     boundary_version: z.string().optional(),
     years: z.union([z.number(), z.string()]).optional(),
@@ -148,14 +155,28 @@ const ratesSchema = z.object({
   property_tax: z.object({
     toronto: z.object({ year: z.number(), residential_rate: z.number(), source: z.string() }),
     mississauga: z.object({ year: z.number(), residential_rate: z.number(), source: z.string() }),
+    brampton: z.object({ year: z.number(), residential_rate: z.number(), source: z.string() }).optional(),
+    durham: z.object({ year: z.number(), residential_rate: z.number(), source: z.string() }).optional(),
   }),
   limits: z.object({ min_price: z.number(), max_price: z.number() }),
   trreb_link: z.object({ label: z.string(), url: z.string() }),
 });
 export type RatesConfig = z.infer<typeof ratesSchema>;
 
+const label = z.object({ label: z.string().min(1).max(200), unit: z.string().max(120) });
+const frenchSchema = z.object({
+  layers: z.record(z.string(), z.object({ name: z.string().min(1), legend_label: z.string(), tooltip_label: z.string(), value_unit: z.string(), caveat: z.string() })),
+  overlays: z.record(z.string(), z.object({ name: z.string().min(1), caveat: z.string() })),
+  chips: z.record(z.string(), z.string().min(1)),
+  metrics: z.record(z.string(), label),
+  breakdowns: z.record(z.string(), label),
+});
+export type FrenchLabels = z.infer<typeof frenchSchema>;
+
 export interface PipelineConfig {
   layers: LayersFile;
+  /** French labels (config/layers.fr.yaml, Phase 2 P2-6); null when the file is absent. */
+  fr: FrenchLabels | null;
   sources: SourceConfig[];
   sourceDefaults: { max_change: number; timeout_ms: number };
   census: CensusConfig;
@@ -167,12 +188,25 @@ async function readYaml(file: string): Promise<unknown> {
 }
 
 export async function loadPipelineConfig(dir: string): Promise<PipelineConfig> {
-  const [layers, sources, census, rates] = await Promise.all([
+  const [layers, sources, census, rates, fr] = await Promise.all([
     readYaml(path.join(dir, 'layers.yaml')).then((v) => layersFileSchema.parse(v)),
     readYaml(path.join(dir, 'sources.yaml')).then((v) => sourcesFileSchema.parse(v)),
     readYaml(path.join(dir, 'census.yaml')).then((v) => censusFileSchema.parse(v)),
     readYaml(path.join(dir, 'rates.yaml')).then((v) => ratesSchema.parse(v)),
+    readYaml(path.join(dir, 'layers.fr.yaml')).then((v) => frenchSchema.parse(v), (err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return null;
+      throw err;
+    }),
   ]);
+  // Every layer, overlay and chip needs a French label once the French file exists (no half-translated UI).
+  if (fr) {
+    const missing = [
+      ...layers.layers.filter((l) => !fr.layers[l.id]).map((l) => `layer ${l.id}`),
+      ...layers.overlays.filter((o) => !fr.overlays[o.id]).map((o) => `overlay ${o.id}`),
+      ...layers.chips.filter((c) => !fr.chips[c.id]).map((c) => `chip ${c.id}`),
+    ];
+    if (missing.length) throw new Error(`config/layers.fr.yaml is missing ${missing.join(', ')}`);
+  }
   // Rule (SPEC.md §5, AC-14): no Languages-and-origins item may be configured as a map layer.
   for (const l of layers.layers) {
     if (/lang|origin|vismin|minority|ethnic|religion|immigra/i.test(l.metric)) {
@@ -184,5 +218,5 @@ export async function loadPipelineConfig(dir: string): Promise<PipelineConfig> {
     if (ids.has(s.id)) throw new Error(`duplicate source id ${s.id}`);
     ids.add(s.id);
   }
-  return { layers, sources: sources.sources, sourceDefaults: sources.defaults, census, rates };
+  return { layers, fr, sources: sources.sources, sourceDefaults: sources.defaults, census, rates };
 }

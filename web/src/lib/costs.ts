@@ -19,9 +19,10 @@ export interface CostResult {
   ontarioRebate: number;
   torontoRebate: number | null;
   totalLtt: number;
-  propertyTax: number;
-  propertyTaxYear: number;
-  propertyTaxRate: number;
+  /** null where the city has no single published rate (Durham Region varies by municipality). */
+  propertyTax: number | null;
+  propertyTaxYear: number | null;
+  propertyTaxRate: number | null;
 }
 
 export function estimateCosts(rates: Rates, city: City, price: number, firstTimeBuyer: boolean, assessed?: number): CostResult {
@@ -36,8 +37,8 @@ export function estimateCosts(rates: Rates, city: City, price: number, firstTime
     ontarioRebate,
     torontoRebate,
     totalLtt: ontarioLtt - ontarioRebate + (torontoMltt ?? 0) - (torontoRebate ?? 0),
-    propertyTax: Math.round((assessed ?? price) * pt.residential_rate),
-    propertyTaxYear: pt.year,
-    propertyTaxRate: pt.residential_rate,
+    propertyTax: pt ? Math.round((assessed ?? price) * pt.residential_rate) : null,
+    propertyTaxYear: pt?.year ?? null,
+    propertyTaxRate: pt?.residential_rate ?? null,
   };
 }

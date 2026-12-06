@@ -4,6 +4,7 @@ import { useCompare } from '@/hooks/api';
 import { CITY_LABEL, UNIT_LABEL, fmtBetterThan, fmtShort } from '@/lib/format';
 import { SECTIONS } from '@/lib/sections';
 import { fmt, S } from '@/lib/strings';
+import { t } from '@/lib/i18n';
 
 /**
  * FR-13: side-by-side table, one row per metric with unit and year in the row label, the better value marked with
@@ -21,9 +22,9 @@ export function CompareView({ meta, ids, onRemove, onClose, onOpen }: { meta: Me
         </div>
         <div className="overflow-auto">
           {ids.length === 0 ? (
-            <div className="p-6"><EmptyState title={S.compare.empty} description="Open an area and press + Compare." /></div>
+            <div className="p-6"><EmptyState title={S.compare.empty} description={t('Open an area and press + Compare.', 'Ouvrez un secteur et appuyez sur + Comparer.')} /></div>
           ) : q.isPending ? (
-            <div className="p-6"><SkeletonRows rows={8} label="Loading comparison" /></div>
+            <div className="p-6"><SkeletonRows rows={8} label={t('Loading comparison', 'Chargement de la comparaison')} /></div>
           ) : q.isError ? (
             <div className="p-6"><Alert tone="error">{q.error.message} <Button variant="secondary" size="sm" onClick={() => q.refetch()}>{S.panel.retry}</Button></Alert></div>
           ) : (
@@ -45,7 +46,7 @@ function CompareTable({ areas, mixed, directions, onRemove, onOpen }: { areas: A
         <caption className="sr-only">Comparison of {areas.map((a) => a.name).join(', ')}</caption>
         <thead>
           <tr className="border-b border-ds-border bg-ds-canvas">
-            <th scope="col" className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-ds-muted">Measure</th>
+            <th scope="col" className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-ds-muted">{t('Measure', 'Mesure')}</th>
             {areas.map((a) => (
               <th key={a.id} scope="col" className="px-4 py-3 text-right align-bottom">
                 <button type="button" onClick={() => onOpen(a.id)} className="block w-full text-right text-[15px] font-medium normal-case tracking-tight text-ds-text hover:underline">{a.name}</button>
@@ -76,7 +77,7 @@ function CompareTable({ areas, mixed, directions, onRemove, onOpen }: { areas: A
                   const isBest = unique && vals[i] === best;
                   return (
                     <td key={a.id} className={`px-4 py-3 text-right tabular-nums ${isBest ? 'font-medium text-ds-text' : 'text-ds-text'}`}>
-                      {mm ? (vals[i] === null ? <span className="text-ds-muted">{mm.status === 'suppressed' ? 'Hidden' : '—'}</span> : fmtShort(vals[i]!, mm.unit)) : <span className="text-ds-muted">—</span>}
+                      {mm ? (vals[i] === null ? <span className="text-ds-muted">{mm.status === 'suppressed' ? t('Hidden', 'Masqué') : '—'}</span> : fmtShort(vals[i]!, mm.unit)) : <span className="text-ds-muted">—</span>}
                       {isBest && <span className="ml-1.5 rounded-ds-sm border border-ds-accent-border bg-ds-accent-soft px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-ds-accent-text">{S.compare.better}</span>}
                       {!mixed && mm?.pct_city !== null && mm?.pct_city !== undefined && vals[i] !== null && <span className="block text-[12px] font-normal text-ds-muted">{fmtBetterThan(mm.pct_city)}</span>}
                     </td>

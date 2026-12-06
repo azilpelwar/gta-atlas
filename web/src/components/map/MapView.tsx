@@ -18,7 +18,8 @@ const BASEMAP: Record<ThemeName, string> = {
   light: import.meta.env.VITE_BASEMAP_LIGHT || 'https://tiles.openfreemap.org/styles/positron',
   dark: import.meta.env.VITE_BASEMAP_DARK || 'https://tiles.openfreemap.org/styles/dark',
 };
-export const GTA_BOUNDS: [number, number, number, number] = [-79.82, 43.47, -79.11, 43.86];
+// Toronto, Mississauga and Brampton fill the first view; Durham Region sits just east of it (Phase 2).
+export const GTA_BOUNDS: [number, number, number, number] = [-79.88, 43.47, -78.85, 43.92];
 const MOBILE_VIEW = { center: [-79.48, 43.64] as [number, number], zoom: 9.4 };
 
 function blankStyle(theme: ThemeName): StyleSpecification {
@@ -61,6 +62,8 @@ export function MapView(props: MapViewProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [styleReady, setStyleReady] = useState(0);
+  // Development application under the pointer (overlay points carry a one-line label; Phase 2 P2-5).
+  const [pointTip, setPointTip] = useState<{ label: string; x: number; y: number } | null>(null);
   const hoverRef = useRef<{ source: string; sourceLayer: string; id: string | number } | null>(null);
   const pinMarker = useRef<maplibregl.Marker | null>(null);
   // True between a style's load event and the next setStyle (isStyleLoaded() also waits for tiles).
@@ -82,7 +85,7 @@ export function MapView(props: MapViewProps) {
         zoom: p.initialView?.zoom ?? (narrow ? MOBILE_VIEW.zoom : undefined),
         minZoom: 7,
         maxZoom: 16,
-        maxBounds: [-81.2, 43.0, -78.4, 44.5],
+        maxBounds: [-81.2, 43.0, -77.9, 44.9],
         attributionControl: { compact: true },
         fadeDuration: p.reducedMotion ? 0 : 200,
       });
@@ -118,6 +121,15 @@ export function MapView(props: MapViewProps) {
       if (hoverRef.current) map.setFeatureState(hoverRef.current, { hover: true });
     };
     map.on('mousemove', (e) => {
+      const dev = map.getLayer('ov-devapps') ? map.queryRenderedFeatures(e.point, { layers: ['ov-devapps'] })[0] : undefined;
+      if (dev) {
+        if (hoverRef.current) setHover(null);
+        propsRef.current.onHover(null);
+        map.getCanvas().style.cursor = 'default';
+        setPointTip({ label: String(dev.properties.label ?? ''), x: e.point.x, y: e.point.y });
+        return;
+      }
+      setPointTip(null);
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
       if (!f) {
@@ -134,6 +146,7 @@ export function MapView(props: MapViewProps) {
       propsRef.current.onHover({ id: String(pr.id), name: String(pr.name), unit: String(pr.unit ?? f.sourceLayer), city: String(pr.city), props: { ...pr, ...(dataF?.properties ?? {}) }, x: e.point.x, y: e.point.y });
     });
     map.on('mouseout', () => {
+      setPointTip(null);
       setHover(null);
       propsRef.current.onHover(null);
     });
@@ -214,7 +227,12 @@ export function MapView(props: MapViewProps) {
 
   return (
     <div className="absolute inset-0">
-      <div ref={container} className="h-full w-full" role="application" aria-label="Map of Toronto and Mississauga. Use arrow keys to pan and plus or minus to zoom." />
+      <div ref={container} className="h-full w-full" role="application" aria-label="Map of Toronto, Mississauga, Brampton and Durham Region. Use arrow keys to pan and plus or minus to zoom." />
+      {pointTip && (
+        <div role="tooltip" className="map-float pointer-events-none absolute z-30 max-w-[280px] px-3 py-2 text-[13px] leading-snug text-ds-text" style={{ left: Math.min(pointTip.x + 14, window.innerWidth - 290), top: pointTip.y + 14 }}>
+          {pointTip.label}
+        </div>
+      )}
     </div>
   );
 }

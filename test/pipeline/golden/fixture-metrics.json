@@ -41,6 +41,12 @@
   "class": null,
   "status": "not_available"
  },
+ "ct_5350004.00|dev_apps_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
  "ct_5350004.00|eqao_avg": {
   "value": 66.8,
   "pct_city": 23.8,
@@ -286,6 +292,12 @@
   "pct_city": 55.6,
   "class": 2,
   "status": "ok"
+ },
+ "mis_area_meadowvale|dev_apps_1km": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
  },
  "mis_area_meadowvale|eqao_avg": {
   "value": 70.3,
@@ -551,6 +563,12 @@
   "class": 2,
   "status": "ok"
  },
+ "tor_nbhd_070|dev_apps_1km": {
+  "value": 1,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
  "tor_nbhd_070|eqao_avg": {
   "value": 77.3,
   "pct_city": 100,
@@ -807,6 +825,12 @@
   "value": 2.99,
   "pct_city": null,
   "class": 1,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|dev_apps_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
   "status": "low_confidence"
  },
  "tor_nbhd_168|eqao_avg": {

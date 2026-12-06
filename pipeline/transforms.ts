@@ -5,8 +5,11 @@
 import type pg from 'pg';
 import type { PipelineConfig } from './config.js';
 import { classBreaks, classOf, percentiles } from './scoring.js';
+import { emptyByCity } from '../src/lib/cities.js';
 
-export const DISPLAY_UNITS = ['tor_nbhd', 'mis_area', 'ct'] as const;
+export const DISPLAY_UNITS = ['tor_nbhd', 'mis_area', 'ct_area', 'ct'] as const;
+/** Units that are a city's main areas (map at city zoom, search, area pages, compare level "area"). */
+export const MAIN_UNITS = ['tor_nbhd', 'mis_area', 'ct_area'] as const;
 
 export interface SourceYears {
   [sourceId: string]: string;
@@ -24,6 +27,32 @@ export async function buildAreas(db: Q, v: string): Promise<void> {
        FROM (SELECT *, CASE WHEN unit = 'tor_nbhd' THEN 'tor_nbhd_' || lpad(code, 3, '0') ELSE 'mis_area_' || slug END AS k
                FROM stg.boundaries WHERE unit IN ('tor_nbhd', 'mis_area')) b
       GROUP BY k, unit, city`,
+    [v],
+  );
+  // Tract areas (Phase 2, D-132): cities with no official neighbourhoods use 2021 census tracts as their areas,
+  // named by the Brampton secondary plan they sit in, or by Durham municipality and nearest community.
+  await db.query(
+    `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version)
+     SELECT $1, 'ct_area_' || t.code, 'ct_area', t.city, t.name,
+            trim(both '-' from regexp_replace(lower(t.name), '[^a-z0-9]+', '-', 'g')), NULL, NULL, t.geom, t.pt, t.boundary_version
+       FROM (
+         SELECT DISTINCT ON (b.code) b.code, b.city, b.boundary_version,
+                ST_Multi(ST_CollectionExtract(ST_MakeValid(b.geom), 3)) AS geom, ST_PointOnSurface(b.geom) AS pt,
+                concat_ws(' · ',
+                  nullif(regexp_replace(m.name, '^(City|Town|Township|Municipality) of ', ''), ''),
+                  CASE WHEN c.name IS NOT NULL AND c.name <> regexp_replace(coalesce(m.name, ''), '^(City|Town|Township|Municipality) of ', '') THEN c.name END,
+                  replace(replace(replace(initcap(trim(l.name)), ' Of ', ' of '), ' And ', ' and '), ' The ', ' the '),
+                  'tract ' || coalesce(nullif(b.name, ''), b.code)) AS name
+           FROM stg.boundaries b
+           LEFT JOIN LATERAL (SELECT name FROM stg.boundaries x WHERE x.unit = 'label_area' AND x.city = b.city
+                               AND ST_Contains(x.geom, ST_PointOnSurface(b.geom)) LIMIT 1) l ON true
+           LEFT JOIN LATERAL (SELECT name FROM stg.boundaries x WHERE x.unit = 'muni' AND x.city = b.city
+                               AND ST_Contains(x.geom, ST_PointOnSurface(b.geom)) LIMIT 1) m ON true
+           LEFT JOIN LATERAL (SELECT p.name FROM stg.pois p WHERE p.type = 'community'
+                               AND ST_DWithin(p.geom::geography, ST_PointOnSurface(b.geom)::geography, 4000)
+                               ORDER BY p.geom::geography <-> ST_PointOnSurface(b.geom)::geography LIMIT 1) c ON true
+          WHERE b.unit = 'ct_area'
+          ORDER BY b.code) t`,
     [v],
   );
   // Census tracts: city and parent area come from where the tract's interior point falls (E-04: one parent).
@@ -111,7 +140,7 @@ export async function buildPoisAndOverlays(db: Q, v: string, cfg: PipelineConfig
   await db.query(
     `INSERT INTO overlays (version, id, type, label, source_id, geom)
      SELECT $1, 'flood_unavailable:' || c.id, 'flood_unavailable', 'Flood map not available here', c.source_id,
-            ST_CollectionExtract(ST_Intersection(c.geom, (SELECT ST_Union(geom) FROM areas WHERE version = $1 AND unit IN ('tor_nbhd','mis_area'))), 3)
+            ST_CollectionExtract(ST_Intersection(c.geom, (SELECT ST_Union(geom) FROM areas WHERE version = $1 AND unit IN ('tor_nbhd','mis_area','ct_area'))), 3)
        FROM stg.coverage c
       WHERE NOT c.available
         AND NOT EXISTS (SELECT 1 FROM stg.overlays o WHERE o.type = 'flood' AND ST_Intersects(o.geom, c.geom) AND o.source_id <> 'trca_flood')`,
@@ -153,7 +182,7 @@ async function metricFromQuery(db: Q, v: string, metric: string, year: string, s
   return res.rowCount ?? 0;
 }
 
-const DU = `a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area', 'ct')`;
+const DU = `a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area', 'ct_area', 'ct')`;
 
 export async function buildCensusMetrics(db: Q, v: string, cfg: PipelineConfig): Promise<void> {
   const sources = await db.query<{ area_id: string; source_id: string }>(`SELECT DISTINCT ON (area_id) area_id, source_id FROM stg.census ORDER BY area_id, source_id`);
@@ -232,6 +261,32 @@ export async function buildCensusMetrics(db: Q, v: string, cfg: PipelineConfig):
   }
 }
 
+/**
+ * Mississauga character areas: census metrics the City's file lacks (income, low income, unemployment, age, ...)
+ * are filled from the StatCan tracts whose interior point falls inside the area, weighted by tract population
+ * (D-141). A weighted mean of tract medians approximates the area median; the row names `statcan_ct`.
+ */
+export async function fillAreasFromTracts(db: Q, v: string): Promise<void> {
+  await db.query(
+    `WITH t AS (
+       SELECT c.parent_id AS area_id, m.metric_id, m.value, coalesce(c.population, 0) AS w, m.year
+         FROM areas c JOIN area_metrics m ON m.version = c.version AND m.area_id = c.id
+        WHERE c.version = $1 AND c.unit = 'ct' AND c.parent_id LIKE 'mis_area_%' AND m.value IS NOT NULL
+          AND m.source_id = 'statcan_ct' AND m.status IN ('ok', 'low_confidence')),
+     agg AS (
+       SELECT area_id, metric_id, max(year) AS year,
+              CASE WHEN metric_id = 'population' THEN sum(value)
+                   ELSE sum(value * w) / nullif(sum(w), 0) END AS value
+         FROM t GROUP BY area_id, metric_id HAVING sum(w) > 0)
+     UPDATE area_metrics m
+        SET value = round(agg.value::numeric, 1)::float8, status = 'ok', source_id = 'statcan_ct', year = agg.year
+       FROM agg
+      WHERE m.version = $1 AND m.area_id = agg.area_id AND m.metric_id = agg.metric_id
+        AND m.value IS NULL AND m.status = 'not_available'`,
+    [v],
+  );
+}
+
 export async function buildSafetyMetrics(db: Q, v: string, cfg: PipelineConfig): Promise<{ crimeYears: string; ksiYears: string }> {
   const lowEvents = cfg.layers.scoring.low_conf_events;
   const span = async (kind: string, n: number) => {
@@ -284,6 +339,25 @@ export async function buildSafetyMetrics(db: Q, v: string, cfg: PipelineConfig):
     const pop = x.population ?? 0;
     rows.push({ area_id: x.area_id, metric_id: 'crime_rate', value: pop > 0 && x.value !== null ? Math.round(((x.value / pop) * 1000) * 100) / 100 : null, status: pop > 0 && x.value !== null ? 'ok' : 'not_available', year: x.year, source_id: 'peel_crime' });
     rows.push({ area_id: x.area_id, metric_id: 'crime_count_year', value: x.value, status: x.value === null ? 'not_available' : 'ok', year: x.year, source_id: 'peel_crime' });
+  }
+  // Peel crime by census tract (Phase 2, P2-4): Region of Peel's rate per resident, shown per 1,000. Brampton and
+  // Mississauga tracts take their own tract's value; a Mississauga character area takes the population-weighted
+  // mean of the tracts whose interior point falls inside it.
+  const peelYear = cfg.sources.find((s) => s.id === 'peel_crime_ct')?.period ?? '';
+  const peelCt = await db.query<{ area_id: string; value: number | null }>(
+    `SELECT a.id AS area_id, round((z.value * 1000)::numeric, 2)::float8 AS value
+       FROM areas a JOIN stg.zones z ON z.zone_unit = 'ct_rate' AND a.id IN ('ct_area_' || z.code, 'ct_' || z.code)
+      WHERE a.version = $1 AND a.unit IN ('ct_area', 'ct')
+     UNION ALL
+     SELECT a.id, round((sum(z.value * 1000 * (z.attrs->>'pop')::float8) / nullif(sum((z.attrs->>'pop')::float8), 0))::numeric, 2)::float8
+       FROM areas a JOIN stg.zones z ON z.zone_unit = 'ct_rate' AND z.value IS NOT NULL AND (z.attrs->>'pop')::float8 > 0
+                                    AND ST_Contains(a.geom, ST_PointOnSurface(z.geom))
+      WHERE a.version = $1 AND a.unit = 'mis_area'
+      GROUP BY a.id`,
+    [v],
+  );
+  for (const x of peelCt.rows) {
+    rows.push({ area_id: x.area_id, metric_id: 'crime_rate', value: x.value, status: x.value === null ? 'not_available' : 'ok', year: peelYear, source_id: 'peel_crime_ct' });
   }
   await insertMetrics(db, v, rows);
   return { crimeYears, ksiYears };
@@ -366,17 +440,34 @@ export async function buildAccessMetrics(db: Q, v: string, cfg: PipelineConfig):
         FROM areas a WHERE ${DU}`, [pmax - 4]);
   }
 
-  // L17 Parks: city park polygons where the city's file loaded, else OpenStreetMap parks. The parks are unioned
+  // Phase 2 P2-5: active Toronto development applications within 1 km of the area centre. Toronto areas only;
+  // other cities get "not available" (the City of Toronto file is the only source).
+  const devApps = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM pois WHERE version = $1 AND type = 'dev_app'`, [v]);
+  if ((devApps.rows[0]?.n ?? 0) > 0) {
+    const dy = await db.query<{ y: string | null }>(`SELECT max(substring(attrs->>'submitted' from '\\d{4}')) AS y FROM pois WHERE version = $1 AND type = 'dev_app'`, [v]);
+    await metricFromQuery(db, v, 'dev_apps_1km', dy.rows[0]?.y ?? '', 'tor_devapps', `
+      SELECT a.id AS area_id,
+             CASE WHEN a.city = 'toronto' THEN
+               (SELECT count(*) FROM pois p WHERE p.version = $1 AND p.type = 'dev_app' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000))::float8
+             END AS value
+        FROM areas a WHERE ${DU}`);
+  }
+
+  // L17 Parks: city park polygons inside the cities whose park file loaded (Toronto, Mississauga), OpenStreetMap
+  // parks everywhere else (Brampton and Durham in Phase 2, or any city whose file failed). The parks are unioned
   // once (in UTM 17N metres) and cut into small indexed pieces, so each area only intersects nearby pieces;
   // a per-area union of thousands of park polygons took tens of minutes on the real data.
   await db.query(`DROP TABLE IF EXISTS park_src, park_cover`);
   await db.query(`
     CREATE TEMP TABLE park_src AS
-    WITH src AS (SELECT p.geom, CASE WHEN p.source_id IN ('tor_parks','mis_parks') THEN 'city' ELSE 'osm' END AS kind FROM stg.parks p),
-         has_city AS (SELECT EXISTS (SELECT 1 FROM src WHERE kind = 'city') AS yes),
+    WITH src AS (SELECT p.geom, CASE WHEN p.source_id IN ('tor_parks','mis_parks') THEN 'city' ELSE 'osm' END AS kind,
+                        CASE p.source_id WHEN 'tor_parks' THEN 'toronto' WHEN 'mis_parks' THEN 'mississauga' END AS city FROM stg.parks p),
+         city_cover AS (SELECT ST_Union(ST_SimplifyPreserveTopology(a.geom, 0.0005)) AS g FROM areas a
+                         WHERE a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area') AND a.city IN (SELECT city FROM src WHERE kind = 'city')),
          u AS (SELECT ST_Union(ST_MakeValid(ST_SimplifyPreserveTopology(ST_Transform(s.geom, 26917), 2))) AS g
-                 FROM src s, has_city h WHERE s.kind = 'city' OR NOT h.yes)
-    SELECT sd.g FROM u, LATERAL ST_Dump(u.g) d, LATERAL ST_Subdivide(d.geom, 256) AS sd(g)`);
+                 FROM src s, city_cover c
+                WHERE s.kind = 'city' OR c.g IS NULL OR NOT ST_Intersects(c.g, ST_PointOnSurface(s.geom)))
+    SELECT sd.g FROM u, LATERAL ST_Dump(u.g) d, LATERAL ST_Subdivide(d.geom, 256) AS sd(g)`, [v]);
   await db.query(`CREATE INDEX ON park_src USING gist (g)`);
   await db.query(`
     CREATE TEMP TABLE park_cover AS
@@ -392,6 +483,13 @@ export async function buildAccessMetrics(db: Q, v: string, cfg: PipelineConfig):
   await metricFromQuery(db, v, 'park_500m_share', year('tor_parks'), 'tor_parks', `
     SELECT a.id AS area_id, round((${inArea('park_cover')} / nullif(ST_Area(a.ag), 0) * 100)::numeric, 1)::float8 AS value
       FROM ${areasM}`);
+  // Outside Toronto and Mississauga the parks come from OpenStreetMap, so say so on those rows.
+  await db.query(
+    `UPDATE area_metrics m SET source_id = 'osm' FROM areas a
+      WHERE m.version = $1 AND a.version = $1 AND a.id = m.area_id AND m.metric_id IN ('park_ha_per_1000', 'park_500m_share')
+        AND a.city NOT IN (SELECT DISTINCT CASE source_id WHEN 'tor_parks' THEN 'toronto' WHEN 'mis_parks' THEN 'mississauga' END FROM stg.parks WHERE source_id IN ('tor_parks','mis_parks'))`,
+    [v],
+  );
   await db.query(`DROP TABLE IF EXISTS park_src, park_cover`);
 }
 
@@ -435,7 +533,7 @@ export async function buildEnvironmentMetrics(db: Q, v: string, cfg: PipelineCon
   await metricFromQuery(db, v, 'heat_delta_c', heatYears, 'landsat_lst', `
     WITH cell AS (SELECT value, ST_Centroid(geom) AS c FROM stg.grid),
     city AS (SELECT a.city, avg(cell.value) AS mean FROM areas a JOIN cell ON ST_Contains(a.geom, cell.c)
-              WHERE a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area') GROUP BY a.city)
+              WHERE a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area', 'ct_area') GROUP BY a.city)
     SELECT a.id AS area_id, round((avg(cell.value) - min(city.mean))::numeric, 1)::float8 AS value
       FROM areas a JOIN city ON city.city = a.city LEFT JOIN cell ON ST_Contains(a.geom, cell.c)
      WHERE ${DU} GROUP BY a.id`);
@@ -467,7 +565,7 @@ export async function fillMissing(db: Q, v: string, cfg: PipelineConfig): Promis
        SELECT $1, a.id, $2, NULL, 'not_available', '', $3 FROM areas a
         WHERE a.version = $1 AND (a.unit = ANY($4::text[]) OR (a.unit = 'peel_div' AND $2 = 'crime_rate'))
        ON CONFLICT DO NOTHING`,
-      [v, l.metric, l.sources[0] ?? 'unknown', ['tor_nbhd', 'mis_area', 'ct']],
+      [v, l.metric, l.sources[0] ?? 'unknown', [...DISPLAY_UNITS]],
     );
   }
 }
@@ -484,13 +582,28 @@ export async function blankMissingSourceMetrics(db: Q, v: string, missing: strin
   );
 }
 
+/**
+ * OpenStreetMap is queried for one bounding box. When the last good file predates a wider box (e.g. Durham's
+ * eastern municipalities added in Phase 2), areas outside the file's extent would get distances to points far away;
+ * those rows become not_available until a fresh OSM file covers them.
+ */
+export async function blankOutsideOsmExtent(db: Q, v: string): Promise<void> {
+  await db.query(
+    `UPDATE area_metrics m SET value = NULL, status = 'not_available'
+       FROM areas a, (SELECT ST_SetSRID(ST_Expand(ST_Extent(geom)::geometry, 0.01), 4326) AS e FROM pois WHERE version = $1 AND source_id = 'osm') x
+      WHERE m.version = $1 AND a.version = $1 AND a.id = m.area_id AND m.source_id = 'osm' AND m.status <> 'not_available'
+        AND x.e IS NOT NULL AND NOT ST_Contains(x.e, a.centroid)`,
+    [v],
+  );
+}
+
 /** §6 Low confidence: areas under 500 residents are flagged on every metric (shown hatched, excluded from breaks). */
 export async function markLowConfidence(db: Q, v: string, cfg: PipelineConfig): Promise<void> {
   await db.query(
     `UPDATE area_metrics m SET status = 'low_confidence'
        FROM areas a
       WHERE m.version = $1 AND a.version = $1 AND a.id = m.area_id AND m.status = 'ok'
-        AND a.unit IN ('tor_nbhd', 'mis_area', 'ct') AND coalesce(a.population, 0) < $2
+        AND a.unit IN ('tor_nbhd', 'mis_area', 'ct_area', 'ct') AND coalesce(a.population, 0) < $2
         AND m.metric_id NOT IN ('crime_count_3yr', 'ksi_count_5yr', 'population')`,
     [v, cfg.layers.scoring.low_conf_population],
   );
@@ -512,9 +625,9 @@ export async function scoreLayers(db: Q, v: string, cfg: PipelineConfig): Promis
   const summary: ScoreSummary = { classes: {}, scored: {}, unitsWithData: {}, years: {} };
   const { min_units_per_city, winsor_low, winsor_high } = cfg.layers.scoring;
   for (const l of cfg.layers.layers) {
-    summary.classes[l.id] = { toronto: {}, mississauga: {} };
-    summary.scored[l.id] = { toronto: false, mississauga: false };
-    summary.unitsWithData[l.id] = { toronto: [], mississauga: [] };
+    summary.classes[l.id] = emptyByCity(() => ({}));
+    summary.scored[l.id] = emptyByCity(() => false);
+    summary.unitsWithData[l.id] = emptyByCity(() => [] as string[]);
     const res = await db.query<{ area_id: string; unit: string; city: string; value: number | null; status: string; year: string }>(
       `SELECT m.area_id, a.unit, a.city, m.value, m.status, m.year FROM area_metrics m JOIN areas a ON a.version = m.version AND a.id = m.area_id
         WHERE m.version = $1 AND m.metric_id = $2`,
@@ -535,7 +648,7 @@ export async function scoreLayers(db: Q, v: string, cfg: PipelineConfig): Promis
       if (ok.length > 0 && !summary.unitsWithData[l.id]![city]!.includes(unit)) summary.unitsWithData[l.id]![city]!.push(unit);
       const breaks = classBreaks(ok.map((r) => r.value), winsor_low, winsor_high);
       summary.classes[l.id]![city]![unit] = breaks;
-      const isDisplay = unit === 'tor_nbhd' || unit === 'mis_area' || unit === 'peel_div';
+      const isDisplay = unit === 'tor_nbhd' || unit === 'mis_area' || unit === 'ct_area' || unit === 'peel_div';
       // §6 Too few units: fewer than 10 units with data in a city → no percentiles, so the layer can't feed My match.
       const scoredHere = ok.length >= min_units_per_city;
       if (isDisplay && scoredHere) summary.scored[l.id]![city] = true;

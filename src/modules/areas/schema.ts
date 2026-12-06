@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Area id pattern (docs/DECISIONS.md D-106). */
-export const AREA_ID_RE = /^(tor_nbhd_\d{3}|mis_area_[a-z0-9-]{1,60}|ct_\d{7}\.\d{2}|peel_div_\d{2})$/;
+export const AREA_ID_RE = /^(tor_nbhd_\d{3}|mis_area_[a-z0-9-]{1,60}|ct_area_\d{7}\.\d{2}|ct_\d{7}\.\d{2}|peel_div_\d{2})$/;
 
 export const areaId = z.string().max(80).regex(AREA_ID_RE, 'Not a valid area id');
 
@@ -22,5 +22,5 @@ export const compareQuery = z.object({
 });
 
 export function unitOf(id: string): string {
-  return id.startsWith('tor_nbhd_') ? 'tor_nbhd' : id.startsWith('mis_area_') ? 'mis_area' : id.startsWith('ct_') ? 'ct' : 'peel_div';
+  return id.startsWith('tor_nbhd_') ? 'tor_nbhd' : id.startsWith('mis_area_') ? 'mis_area' : id.startsWith('ct_area_') ? 'ct_area' : id.startsWith('ct_') ? 'ct' : 'peel_div';
 }

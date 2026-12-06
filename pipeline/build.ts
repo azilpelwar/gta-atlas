@@ -20,6 +20,8 @@ import {
   fillMissing,
   markLowConfidence,
   blankMissingSourceMetrics,
+  blankOutsideOsmExtent,
+  fillAreasFromTracts,
   scoreLayers,
 } from './transforms.js';
 import { buildMeta, metricCatalogue, type SourceStatus } from './meta.js';
@@ -64,10 +66,37 @@ export interface BuildResult {
 
 const ROLE_ORDER = ['boundary', 'census', 'incidents', 'pois', 'parks', 'osm', 'overlays', 'coverage', 'zones', 'grid'];
 
+/**
+ * StatCan census profile API: one request per batch of characteristics, for every tract in Canada (the API has no
+ * geography filter that works on CT prefixes), written as one CSV. `live` is the dataflow base URL.
+ */
+function statcanFetcher(source: SourceConfig, base: string, ctx: FetchContext) {
+  return async (dest: string): Promise<string> => {
+    // Characteristic ids are the numbers in each spec, after dropping a share's trailing "* 100" multiplier.
+    const ids = [...new Set(Object.values(source.census_keys ?? {}).flatMap((spec) => spec.replace(/\*\s*100\s*$/, '').match(/\d+/g) ?? []))].sort((a, b) => Number(a) - Number(b));
+    const parts: string[] = [];
+    for (let i = 0; i < ids.length; i += 8) {
+      const url = `${base.replace(/\/$/, '')}/A5..1.${ids.slice(i, i + 8).join('+')}.1`;
+      const res = await (ctx.fetchImpl ?? fetch)(url, {
+        // Node's fetch sends accept-language: *, which this API rejects with HTTP 500; ask for English.
+        headers: { accept: 'application/vnd.sdmx.data+csv;version=1.0.0', 'accept-language': 'en', 'user-agent': `GTA-Atlas-pipeline/1.0${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}` },
+        signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 180_000)),
+      });
+      if (!res.ok) throw new Error(`StatCan API HTTP ${res.status}`);
+      const text = await res.text();
+      parts.push(parts.length === 0 ? text.trimEnd() : text.slice(text.indexOf('\n') + 1).trimEnd());
+    }
+    await writeFile(dest, parts.join('\n') + '\n');
+    return base;
+  };
+}
+
 async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: FetchContext): Promise<{ parsed: Parsed | null; status: SourceStatus }> {
   const maxChange = source.max_change ?? cfg.sourceDefaults.max_change;
   const fetchLive =
-    ctx.mode === 'live' && source.live === 'overpass'
+    ctx.mode === 'live' && source.format === 'statcan_sdmx' && source.live
+      ? statcanFetcher(source, source.live, ctx)
+      : ctx.mode === 'live' && source.live === 'overpass'
       ? async (dest: string) => {
           // OVERPASS_URL may list several endpoints (comma-separated); public mirrors are tried in order.
           const endpoints = (process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter').split(',').map((e) => e.trim()).filter(Boolean);
@@ -203,6 +232,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     await buildAreas(db, version);
     await buildPoisAndOverlays(db, version, cfg);
     await buildCensusMetrics(db, version, cfg);
+    await fillAreasFromTracts(db, version);
     const periods = await buildSafetyMetrics(db, version, cfg);
     await buildAccessMetrics(db, version, cfg);
     await buildEnvironmentMetrics(db, version, cfg);
@@ -212,6 +242,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     // (e.g. "0% in a flood plain"), so it becomes not_available instead (D-127).
     const missingSources = statuses.filter((s) => s.status === 'missing').map((s) => s.id);
     if (missingSources.length) await blankMissingSourceMetrics(db, version, missingSources);
+    await blankOutsideOsmExtent(db, version);
     // Layers whose source is stale are marked so the legend can say "Last updated {date}" (E-09).
     const staleSources = statuses.filter((s) => s.status === 'stale').map((s) => s.id);
     if (staleSources.length) {

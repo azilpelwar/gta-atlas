@@ -40,11 +40,11 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
   const pt = `ST_SetSRID(ST_MakePoint($2, $3), 4326)`;
   const params = [v, lng, lat];
 
-  const [areaRes, ctRes, schoolRes, singles, flood, noise, internet] = await Promise.all([
+  const [areaRes, ctRes, schoolRes, singles, flood, noise, internet, devApps] = await Promise.all([
     db.query<{ id: string; name: string; unit: string; city: string }>(
-      `SELECT id, name, unit, city FROM areas WHERE version = $1 AND unit IN ('tor_nbhd','mis_area') AND ST_Contains(geom, ${pt}) ORDER BY id LIMIT 1`, params),
+      `SELECT id, name, unit, city FROM areas WHERE version = $1 AND unit IN ('tor_nbhd','mis_area','ct_area') AND ST_Contains(geom, ${pt}) ORDER BY id LIMIT 1`, params),
     db.query<{ id: string; name: string }>(
-      `SELECT id, name FROM areas WHERE version = $1 AND unit = 'ct' AND ST_Contains(geom, ${pt}) ORDER BY id LIMIT 1`, params),
+      `SELECT id, name FROM areas WHERE version = $1 AND unit IN ('ct','ct_area') AND ST_Contains(geom, ${pt}) ORDER BY unit = 'ct' DESC, id LIMIT 1`, params),
     db.query<School & { level: string }>(
       `SELECT * FROM (
          SELECT id, name, coalesce(attrs->>'board', '') AS board, coalesce(attrs->>'board_type', '') AS board_type, attrs->>'level' AS level,
@@ -75,6 +75,9 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
       `SELECT name AS technology, attrs->>'max_down' AS max_down, attrs->>'meets' AS meets, attrs->>'year' AS year
          FROM pois WHERE version = $1 AND type = 'broadband' AND ST_DWithin(geom::geography, ${pt}::geography, 500)
         ORDER BY geom <-> ${pt}, id LIMIT 1`, params),
+    // Phase 2 P2-5: active City of Toronto development applications within 1 km.
+    db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM pois WHERE version = $1 AND type = 'dev_app' AND ST_DWithin(geom::geography, ${pt}::geography, 1000)`, params),
   ]);
 
   const area = areaRes.rows[0] ?? null;
@@ -123,6 +126,8 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
       label: n.airport ? `Inside an airport noise zone (${n.airport})` : null },
     internet: i ? { technology: i.technology, max_down_mbps: i.max_down === null ? null : Number(i.max_down),
       meets_50_10: i.meets === '1' || i.meets === 'true', year: i.year } : null,
+    // Toronto only (the City of Toronto file is the only source); null elsewhere.
+    dev_apps_1km: area?.city === 'toronto' ? (devApps.rows[0]?.n ?? 0) : null,
     board_lookup_note: 'Confirm your designated school with the board',
   };
 }

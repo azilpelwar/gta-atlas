@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { City } from '../../lib/cities.js';
 
 export const searchQuery = z.object({
   q: z
@@ -14,7 +15,7 @@ export interface SearchResult {
   label: string;
   sublabel: string;
   area_id: string | null;
-  city: 'toronto' | 'mississauga';
+  city: City;
   lat: number;
   lng: number;
   approximate: boolean;

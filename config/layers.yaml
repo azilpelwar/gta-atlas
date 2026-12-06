@@ -21,9 +21,9 @@ layers:
     legend_label: Major crimes per 1,000 residents
     tooltip_label: Major crimes
     precision: 1
-    units: { toronto: [tor_nbhd, hex], mississauga: [peel_div] }
-    caveat: "Police-reported crime. Busy commercial areas have high rates because visitors are not counted as residents. Mississauga is shown by police division only."
-    sources: [tps_mci, peel_crime]
+    units: { toronto: [tor_nbhd, hex], mississauga: [mis_area, ct], brampton: [ct_area], durham: [] }
+    caveat: "Police-reported crime. Busy commercial areas have high rates because visitors are not counted as residents. Mississauga and Brampton use Peel's figure for each census tract (Region of Peel, 2021), which is not directly comparable with Toronto Police data. Durham: not available."
+    sources: [tps_mci, peel_crime_ct]
   - id: l02
     name: Road safety
     icon: road
@@ -35,7 +35,7 @@ layers:
     legend_label: Serious pedestrian and cyclist collisions per 1,000 residents
     tooltip_label: Serious collisions
     precision: 2
-    units: { toronto: [tor_nbhd, hex], mississauga: [] }
+    units: { toronto: [tor_nbhd, hex], mississauga: [], brampton: [], durham: [] }
     caveat: "Police-reported only; studies show about half of injuries reach police data. Toronto only."
     sources: [tps_ksi]
   - id: l03
@@ -49,7 +49,7 @@ layers:
     legend_label: Students at or above the provincial standard (avg. Grade 3/6)
     tooltip_label: EQAO average
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Test results are one measure of a school. Small schools may have hidden results. Data year shown."
     sources: [ont_schools]
   - id: l04
@@ -63,7 +63,7 @@ layers:
     legend_label: Distance to the nearest rapid transit station
     tooltip_label: Rapid transit
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Straight-line walking distance estimate."
     sources: [gtfs_ttc, gtfs_miway, gtfs_go]
   - id: l06
@@ -77,7 +77,7 @@ layers:
     legend_label: Residents per km²
     tooltip_label: Density
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "2021 Census."
     sources: [census]
   - id: l07
@@ -91,7 +91,7 @@ layers:
     legend_label: Households with children
     tooltip_label: Households with children
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: ""
     sources: [census]
   - id: l08
@@ -105,7 +105,7 @@ layers:
     legend_label: Median after-tax household income
     tooltip_label: Median household income
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "2020 incomes, reported in the 2021 Census."
     sources: [census]
   - id: l09
@@ -119,7 +119,7 @@ layers:
     legend_label: Median owner-estimated dwelling value
     tooltip_label: Owner-estimated value
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "What owners estimated in 2021, not current sale prices."
     sources: [census]
   - id: l10
@@ -133,7 +133,7 @@ layers:
     legend_label: Detached houses
     tooltip_label: Detached houses
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: ""
     sources: [census]
   - id: l11
@@ -147,7 +147,7 @@ layers:
     legend_label: Owner households
     tooltip_label: Owners
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: ""
     sources: [census]
   - id: l12
@@ -161,7 +161,7 @@ layers:
     legend_label: Households spending 30%+ of income on shelter
     tooltip_label: Spending 30%+ on shelter
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "2021 Census."
     sources: [census]
   - id: l14
@@ -175,7 +175,7 @@ layers:
     legend_label: Average purpose-built rent
     tooltip_label: Average rent
     precision: 0
-    units: { toronto: [cmhc_zone], mississauga: [cmhc_zone] }
+    units: { toronto: [cmhc_zone], mississauga: [cmhc_zone], brampton: [], durham: [] }
     caveat: "Purpose-built rental apartments only; excludes condo and basement rentals. Shown by CMHC zone."
     sources: [cmhc_rents]
   - id: l15
@@ -189,7 +189,7 @@ layers:
     legend_label: Distance to the nearest hospital
     tooltip_label: Nearest hospital
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Walk-in clinics come from OpenStreetMap and may be incomplete."
     sources: [ont_hospitals, osm]
   - id: l16
@@ -203,7 +203,7 @@ layers:
     legend_label: Distance to the nearest grocery store
     tooltip_label: Nearest grocery
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Community-mapped; may miss small stores."
     sources: [osm]
   - id: l17
@@ -217,7 +217,7 @@ layers:
     legend_label: Park area per 1,000 residents
     tooltip_label: Park area
     precision: 1
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: ""
     sources: [tor_parks, mis_parks, osm]
   - id: l18
@@ -231,7 +231,7 @@ layers:
     legend_label: Distance to the nearest library
     tooltip_label: Nearest library
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: ""
     sources: [osm]
   - id: l19
@@ -245,7 +245,7 @@ layers:
     legend_label: Daily needs within about a 10-minute walk
     tooltip_label: Daily needs nearby
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Our own simple count, not Walk Score®."
     sources: [osm]
   - id: l20
@@ -259,7 +259,7 @@ layers:
     legend_label: Straight-line distance to the nearest highway on-ramp
     tooltip_label: Nearest on-ramp
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Straight-line distance; not a drive time."
     sources: [osm]
   - id: l21
@@ -273,7 +273,7 @@ layers:
     legend_label: Noise exposure index
     tooltip_label: Noise exposure
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Approximate. Airport noise zones are planning contours; actual noise varies with runway use and flight paths."
     sources: [pearson_nef, billy_bishop_nef, osm]
   - id: l23
@@ -287,7 +287,7 @@ layers:
     legend_label: Licensed child care centres within 1 km
     tooltip_label: Child care centres nearby
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Licensed centres only; doesn't show waitlists or vacancies."
     sources: [ont_childcare]
   - id: l24
@@ -301,7 +301,7 @@ layers:
     legend_label: New residential units with building permits, last 5 years
     tooltip_label: New homes permitted
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "A permit isn't a finished building; some projects stall."
     sources: [tor_permits, mis_permits]
   - id: l25
@@ -315,7 +315,7 @@ layers:
     legend_label: Share of land inside the regulatory flood plain
     tooltip_label: In flood plain
     precision: 0
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Based on official flood plain maps for a severe storm (Hurricane Hazel or 100-year, whichever is larger). Doesn't cover basement flooding from sewers. Confirm with the conservation authority before buying."
     sources: [trca_flood, cvc_flood]
   - id: l26
@@ -329,7 +329,7 @@ layers:
     legend_label: Summer surface temperature compared with the city average
     tooltip_label: Surface temperature vs city
     precision: 1
-    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct] }
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Ground surface temperature from satellites, not air temperature. Shows which areas run hotter on summer days."
     sources: [landsat_lst]
 
@@ -358,6 +358,12 @@ overlays:
     types: [flood, flood_unavailable]
     caveat: "Regulatory flood plain. Hatched areas have no flood map available here."
     sources: [trca_flood, cvc_flood]
+  - id: dev_apps
+    name: Development applications
+    icon: crane
+    types: [dev_app]
+    caveat: "Active City of Toronto applications (not closed or refused, submitted in the last 5 years). An application isn't an approval. Toronto only."
+    sources: [tor_devapps]
 
 # §6 Priority chips. Weights inside a chip are relative.
 chips:

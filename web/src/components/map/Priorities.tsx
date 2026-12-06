@@ -2,17 +2,19 @@ import type { ChipMeta, Meta } from '@/api/types';
 import { Button, Icon } from '@/components/ui';
 import { layerIcon } from '@/lib/layer-icons';
 import { S } from '@/lib/strings';
+import { CITY_LABEL } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 /** Chips that cannot be scored in a city (fewer than 10 units there), with the reason (SPEC.md §6 Too few units). */
 export function notScoredNotes(meta: Meta, chip: ChipMeta): string[] {
   const layers = new Map(meta.layers.map((l) => [l.id, l]));
   const notes: string[] = [];
-  for (const city of ['toronto', 'mississauga'] as const) {
+  for (const city of meta.cities?.map((c) => c.id) ?? (['toronto', 'mississauga'] as const)) {
     const usable = chip.inputs.some((i) => layers.get(i.layer)?.scored[city]);
     if (!usable) {
       const units = chip.inputs.flatMap((i) => layers.get(i.layer)?.units[city] ?? []);
       const reason = units.includes('peel_div') ? 'data only by police division' : units.length === 0 ? 'no data for this city' : 'too few areas to rank';
-      notes.push(`${chip.name} not scored in ${city === 'toronto' ? 'Toronto' : 'Mississauga'}: ${reason}`);
+      notes.push(`${chip.name} not scored in ${CITY_LABEL[city]}: ${reason}`);
     }
   }
   return notes;
@@ -108,7 +110,7 @@ export function PrioritiesPanel({ meta, priorities, onWeight, onAdd, onClear, on
       </ul>
       {others.length > 0 && (
         <div className="mt-4 border-t border-ds-border pt-3">
-          <p className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">Add</p>
+          <p className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">{t('Add', 'Ajouter')}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {others.map((c) => (
               <button key={c.id} type="button" onClick={() => onAdd(c.id)} className="flex items-center gap-1 rounded-full border border-ds-border px-2.5 py-1 text-[12px] font-medium text-ds-muted hover:border-ds-border-strong hover:text-ds-text">

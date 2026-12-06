@@ -1,16 +1,17 @@
-import type { Metric } from '@/api/types';
+import type { City, Metric } from '@/api/types';
 import { CITY_LABEL, fmtBetterThan, fmtValue } from '@/lib/format';
 import { fmt, S } from '@/lib/strings';
+import { t } from '@/lib/i18n';
 
 /** One metric: value with units, city median, a within-city position bar, year and source (FR-10). */
-export function MetricRow({ m, city, precision, sourceName }: { m: Metric; city: 'toronto' | 'mississauga'; precision?: number; sourceName?: string }) {
+export function MetricRow({ m, city, precision, sourceName }: { m: Metric; city: City; precision?: number; sourceName?: string }) {
   const hidden = m.status === 'suppressed' || m.status === 'not_available';
   return (
     <div className="py-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[14px] text-ds-muted">{m.label}</span>
         <span className={`text-right text-[15px] font-medium tabular-nums ${hidden ? 'text-ds-muted' : 'text-ds-text'}`}>
-          {hidden ? (m.status === 'suppressed' ? 'Hidden' : 'Not available') : fmtValue(m.value, m.unit, precision)}
+          {hidden ? (m.status === 'suppressed' ? t('Hidden', 'Masqué') : t('Not available', 'Non disponible')) : fmtValue(m.value, m.unit, precision)}
         </span>
       </div>
       {m.pct_city !== null && !hidden && (

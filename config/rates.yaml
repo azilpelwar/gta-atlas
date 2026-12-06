@@ -38,6 +38,11 @@ property_tax:
     year: 2026
     residential_rate: 0.01087901
     source: https://peelregion.ca/sites/default/files/2026-08/Peel-Region-total-2026-tax-rates.pdf
+  brampton:
+    year: 2026
+    residential_rate: 0.01253381
+    source: https://peelregion.ca/sites/default/files/2026-08/Peel-Region-total-2026-tax-rates.pdf
+  # Durham Region: the total rate differs by lower-tier municipality, so no single rate (docs/DECISIONS.md D-136).
 limits:
   min_price: 1
   max_price: 50000000

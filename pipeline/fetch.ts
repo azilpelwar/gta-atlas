@@ -119,8 +119,8 @@ export async function discoverCkan(spec: string, ctx: FetchContext, label: strin
     assertOk(res, 'CKAN');
     return res.json();
   })) as { result?: { resources?: { url: string; format: string; name: string; last_modified?: string; created?: string }[] } };
-  // English resources only: Ontario publishes each table twice (…_en.xlsx and …_fr.xlsx).
-  const french = (r: { name: string; url: string }) => /(^|[_\-\s])(fr|french|français)([_\-.\s]|$)/i.test(`${r.name} ${r.url.split('/').pop() ?? ''}`);
+  // English resources only: Ontario publishes each table twice (…_en.xlsx and …_fr.xlsx, sometimes …_fr84.csv).
+  const french = (r: { name: string; url: string }) => /(^|[_\-\s])(fr|french|français)\d*([_\-.\s]|$)/i.test(`${r.name} ${r.url.split('/').pop() ?? ''}`);
   const resources = (body.result?.resources ?? []).filter((r) => /csv|xlsx/i.test(r.format) && !french(r) && (!match || match.test(r.name)));
   resources.sort((a, b) => String(b.last_modified ?? b.created ?? '').localeCompare(String(a.last_modified ?? a.created ?? '')));
   const newest = resources[0];

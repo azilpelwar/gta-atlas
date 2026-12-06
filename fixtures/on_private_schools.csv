@@ -1,0 +1,32 @@
+id,name,level,program,ossd,address,city,postal_code,website,lat,lng
+880000-L5B1A1-100,High Park North Montessori,elementary,Site based only,no,100 Fixture Ave,Toronto,L5B 1A1,https://private-school-0.example.ca/,43.722655,-79.464375
+880002-L5B1A1-102,Annex Private School,elementary and secondary,Site based only,yes,102 Fixture Ave,Toronto,L5B 1A1,https://private-school-2.example.ca/,43.732432,-79.415706
+880003-L5B1A1-103,Annex Montessori,elementary,Site based only,no,103 Fixture Ave,Toronto,L5B 1A1,,43.739214,-79.434538
+880004-L5B1A1-104,Rosedale-Moore Park Academy,secondary,Site based only,yes,104 Fixture Ave,Toronto,L5B 1A1,https://private-school-4.example.ca/,43.745697,-79.377685
+880006-L5B1A1-106,Danforth Montessori,elementary,Site based only,no,106 Fixture Ave,Toronto,L5B 1A1,https://private-school-6.example.ca/,43.750798,-79.347494
+880007-L5B1A1-107,Danforth Academy,secondary,Site based only,yes,107 Fixture Ave,Toronto,L5B 1A1,,43.755666,-79.313759
+880008-L5B1A1-108,South Parkdale Private School,elementary and secondary,Site based only,yes,108 Fixture Ave,Toronto,L5B 1A1,https://private-school-8.example.ca/,43.706744,-79.479169
+880010-L5B1A1-110,Kensington-Chinatown Academy,secondary,Site based only,yes,110 Fixture Ave,Toronto,L5B 1A1,https://private-school-10.example.ca/,43.702553,-79.42718
+880011-L5B1A1-111,Kensington-Chinatown Private School,elementary and secondary,Site based only,yes,111 Fixture Ave,Toronto,L5B 1A1,,43.710849,-79.418098
+880012-L5B1A1-112,Moss Park Montessori,elementary,Site based only,no,112 Fixture Ave,Toronto,L5B 1A1,https://private-school-12.example.ca/,43.69233,-79.364379
+880014-L5B1A1-114,South Riverdale Private School,elementary and secondary,Site based only,yes,114 Fixture Ave,Toronto,L5B 1A1,https://private-school-14.example.ca/,43.686838,-79.327649
+880015-L5B1A1-115,South Riverdale Montessori,elementary,Site based only,no,115 Fixture Ave,Toronto,L5B 1A1,,43.70941,-79.305938
+880016-L5B1A1-116,Mimico-Queensway Academy,secondary,Site based only,yes,116 Fixture Ave,Toronto,L5B 1A1,https://private-school-16.example.ca/,43.674642,-79.45826
+880018-L5B1A1-118,Harbourfront-CityPlace Montessori,elementary,Site based only,no,118 Fixture Ave,Toronto,L5B 1A1,https://private-school-18.example.ca/,43.67094,-79.429079
+880019-L5B1A1-119,Harbourfront-CityPlace Academy,secondary,Site based only,yes,119 Fixture Ave,Toronto,L5B 1A1,,43.655451,-79.432741
+880020-L5B1A1-120,Blake-Jones Private School,elementary and secondary,Site based only,yes,120 Fixture Ave,Toronto,L5B 1A1,https://private-school-20.example.ca/,43.643162,-79.32495
+880022-L5B1A1-122,Meadowvale Academy,secondary,Site based only,yes,122 Fixture Ave,Mississauga,L5B 1A1,https://private-school-22.example.ca/,43.602956,-79.749768
+880023-L5B1A1-123,Meadowvale Private School,elementary and secondary,Site based only,yes,123 Fixture Ave,Mississauga,L5B 1A1,,43.605325,-79.750393
+880024-L5B1A1-124,Churchill Meadows Montessori,elementary,Site based only,no,124 Fixture Ave,Mississauga,L5B 1A1,https://private-school-24.example.ca/,43.60315,-79.706061
+880026-L5B1A1-126,Streetsville Private School,elementary and secondary,Site based only,yes,126 Fixture Ave,Mississauga,L5B 1A1,https://private-school-26.example.ca/,43.601025,-79.646204
+880027-L5B1A1-127,Streetsville Montessori,elementary,Site based only,no,127 Fixture Ave,Mississauga,L5B 1A1,,43.591831,-79.66131
+880028-L5B1A1-128,City Centre Academy,secondary,Site based only,yes,128 Fixture Ave,Mississauga,L5B 1A1,https://private-school-28.example.ca/,43.603535,-79.634754
+880030-L5B1A1-130,Malton Montessori,elementary,Site based only,no,130 Fixture Ave,Mississauga,L5B 1A1,https://private-school-30.example.ca/,43.589151,-79.569463
+880031-L5B1A1-131,Malton Academy,secondary,Site based only,yes,131 Fixture Ave,Mississauga,L5B 1A1,,43.624075,-79.585918
+880032-L5B1A1-132,Erin Mills Private School,elementary and secondary,Site based only,yes,132 Fixture Ave,Mississauga,L5B 1A1,https://private-school-32.example.ca/,43.538038,-79.756715
+880034-L5B1A1-134,Lisgar Academy,secondary,Site based only,yes,134 Fixture Ave,Mississauga,L5B 1A1,https://private-school-34.example.ca/,43.539086,-79.705724
+880035-L5B1A1-135,Lisgar Private School,elementary and secondary,Site based only,yes,135 Fixture Ave,Mississauga,L5B 1A1,,43.57427,-79.696345
+880036-L5B1A1-136,Cooksville Montessori,elementary,Site based only,no,136 Fixture Ave,Mississauga,L5B 1A1,https://private-school-36.example.ca/,43.569368,-79.665651
+880038-L5B1A1-138,Mineola Private School,elementary and secondary,Site based only,yes,138 Fixture Ave,Mississauga,L5B 1A1,https://private-school-38.example.ca/,43.522926,-79.635525
+880039-L5B1A1-139,Mineola Montessori,elementary,Site based only,no,139 Fixture Ave,Mississauga,L5B 1A1,,43.526071,-79.606759
+880040-L5B1A1-140,Port Credit Academy,secondary,Site based only,yes,140 Fixture Ave,Mississauga,L5B 1A1,https://private-school-40.example.ca/,43.568589,-79.568388

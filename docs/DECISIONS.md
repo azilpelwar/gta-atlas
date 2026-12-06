@@ -600,3 +600,24 @@ added (D-122).
 **Trade-off.** Hub item URLs change if an agency republishes a dataset under a new item id; the weekly fetch report
 does not check `page:` links.
 
+
+## D-180 Private schools from Ontario's lists; fees by link, not by number
+**Context.** The Schools layer and the address panel showed publicly funded schools only. Ankur asked for private
+schools too, with fee ranges where available. The project uses official government data only.
+**Decision.** New source `on_private_schools` (POI type `private_school`): Ontario's Private School Location List
+(XLSX, with latitude and longitude, refreshed quarterly) joined by School Number to the Private school contact
+information table (website, OSSD credits). Only sites inside the GTA box are kept; online-only schools (the coordinate
+is an office) and summer-only schools are left out. A site's id is School Number + postal code + street number, so a
+school with several campuses keeps each one. Websites are kept only as plain http(s) addresses (no credentials,
+ports, emails or IPs), and the UI checks the scheme again before making a link. On the map, private schools are
+hollow rings on the Schools layer with a "Private school" hover label; the `/nearby` response gains
+`private_schools` (up to 3 within 3 km) and the panel lists them under their own heading with no EQAO line. Private
+schools never enter the EQAO average (that metric reads `type = 'school'` only). CKAN discovery now also treats
+`…_fr84.csv` as French, because this package names its French CSV that way.
+**Fees.** No government source publishes private school tuition or fees (checked data.ontario.ca: the location list,
+the contact list and "Public and private schools in Ontario", which is under review and has no fee field). The only
+figures are each school's own website or survey averages (Cardus), which are not per school. Ankur chose (2026-12-06)
+to link each school's website for fees rather than scrape fee numbers.
+**Trade-off.** Ontario's list is what schools declare in their Notice of Intention; the Ministry does not inspect or
+endorse private elementary schools, and the panel says so only implicitly ("no EQAO results"). Some schools list no
+website, and some websites will move: the link says "Website for fees" and "No website listed" when there is none.

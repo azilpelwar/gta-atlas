@@ -195,6 +195,15 @@ export interface School extends Place {
   board_lookup_url: string | null;
 }
 
+/** A private school near the point (D-180): no EQAO results, and Ontario publishes no fees. */
+export interface PrivateSchool extends Place {
+  level: string;
+  program: string;
+  offers_ossd: boolean | null;
+  /** The school's own website (https), where fees are posted; null when Ontario's list has none. */
+  website: string | null;
+}
+
 export interface NearbyResponse {
   point: { lat: number; lng: number };
   covered: boolean;
@@ -203,6 +212,8 @@ export interface NearbyResponse {
   ct: { id: string; name: string } | null;
   near_border: { id: string; name: string; distance_m: number } | null;
   schools: { elementary: School[]; secondary: School[] };
+  /** Up to 3 private schools within 3 km, closest first. */
+  private_schools: PrivateSchool[];
   hospital: Place | null;
   grocery: Place | null;
   park: Place | null;

@@ -45,6 +45,8 @@ const meta = await (await fetch(`${BASE}/meta`)).json();
 ctx.meta = meta;
 ctx.tor = meta.areas_index.find((a) => a.unit === 'tor_nbhd');
 ctx.mis = meta.areas_index.find((a) => a.unit === 'mis_area');
+// Phase 2 cities (absent from fixture builds): area pages are served for every city in the index (FR-18).
+ctx.others = ['brampton', 'durham'].map((c) => meta.areas_index.find((a) => a.city === c)).filter(Boolean);
 
 for (const area of pick) {
   const mod = await import(`./probes/${area}.mjs`);

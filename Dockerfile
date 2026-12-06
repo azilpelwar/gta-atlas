@@ -21,6 +21,8 @@ COPY --from=build /app/dist ./dist
 COPY package.json ./
 COPY migrations ./migrations
 COPY config ./config
+# The spec-check publication gate (D-172) reads the panel sections the web app shows.
+COPY web/src/lib/sections.ts ./web/src/lib/sections.ts
 COPY fixtures ./fixtures
 RUN mkdir -p /data /raw && chown -R node:node /data /raw
 USER node

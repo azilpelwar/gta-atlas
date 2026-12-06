@@ -3,8 +3,22 @@ import type { City, LayerMeta, Meta } from '@/api/types';
 import { Icon } from '@/components/ui';
 import { MAP_NEUTRAL, rampFor, type ThemeName } from '@/design/tokens';
 import { fmtShort, CITY_LABEL, UNIT_LABEL } from '@/lib/format';
-import { S } from '@/lib/strings';
+import { fmt, S } from '@/lib/strings';
 import { t } from '@/lib/i18n';
+
+/** Why a layer has no colours in a city in this build (D-173), or null when the build does not say. */
+function whyEmpty(l: LayerMeta, city: City): string | null {
+  switch (l.availability?.[city]) {
+    case 'no_source':
+      return fmt(S.legend.noSource, { city: CITY_LABEL[city] });
+    case 'not_loaded':
+      return S.legend.notLoaded;
+    case 'not_offered':
+      return fmt(S.legend.notOffered, { city: CITY_LABEL[city] });
+    default:
+      return null;
+  }
+}
 
 /** FR-06: 5 classes with value ranges per city, "Ranked within each city", year, caveat, no data and low confidence. */
 export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { meta: Meta; active: LayerMeta | 'match'; theme: ThemeName; zoom: number; overlays: string[]; tableHref: string }) {
@@ -57,7 +71,10 @@ export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { met
                   ))}
                 </div>
               ) : (
-                <p className="mt-0.5 text-[12px] text-ds-muted">{S.legend.noData}{!active.scored[city] && unit ? ' for ranking (fewer than 10 areas)' : ''}</p>
+                <p className="mt-0.5 text-[12px] text-ds-muted">{whyEmpty(active, city) ?? `${S.legend.noData}${!active.scored[city] && unit ? ' for ranking (fewer than 10 areas)' : ''}`}</p>
+              )}
+              {breaks && active.availability?.[city] === 'partial' && (
+                <p className="mt-0.5 text-[12px] text-ds-muted">{fmt(S.legend.partial, { city: CITY_LABEL[city] })}</p>
               )}
             </div>
           );

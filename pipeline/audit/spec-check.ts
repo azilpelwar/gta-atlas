@@ -14,16 +14,31 @@ import { parse } from 'yaml';
 import { loadPipelineConfig } from '../config.js';
 import { CITIES, CITY_LABEL, MAIN_UNITS, type City } from '../../src/lib/cities.js';
 
-interface Expectations {
+export interface AcceptedGap {
+  /** Metric, breakdown or overlay/point type id, as in the report's Item column. */
+  key: string;
+  /** City ids, or `all` for overlays and points. */
+  cities: string[];
+  /** The decision or blocker that accepts the gap: D-nnn (docs/DECISIONS.md), B-n (docs/auto/BLOCKERS.md), AC-nn. */
+  ref: string;
+  why: string;
+}
+
+export interface Expectations {
   min_coverage: number;
+  accepted?: AcceptedGap[];
   scope: Record<string, { cities: string[]; why: string }>;
   overlays: Record<string, { min: number; why: string }>;
   points: Record<string, { min: number; why: string }>;
 }
 
-interface Gap {
+export interface Gap {
   kind: string;
   item: string;
+  /** Metric, breakdown or overlay/point type id (what `accepted` entries match). */
+  key: string;
+  /** City id, or `all`. */
+  cityId: string;
   city: string;
   found: string;
   sources: string;
@@ -43,9 +58,13 @@ async function panelItems(repo: string): Promise<{ metrics: string[]; breakdowns
 
 const pct = (n: number, d: number) => (d === 0 ? '—' : `${Math.round((n / d) * 100)}%`);
 
-export async function specCheck(db: pg.ClientBase, repo: string, version?: string): Promise<{ markdown: string; gaps: Gap[]; version: string }> {
+export async function loadExpectations(repo: string): Promise<Expectations> {
+  return parse(await readFile(path.join(repo, 'config/spec-check.yaml'), 'utf8')) as Expectations;
+}
+
+export async function specCheck(db: pg.ClientBase, repo: string, version?: string, expectations?: Expectations): Promise<{ markdown: string; gaps: Gap[]; version: string }> {
   const cfg = await loadPipelineConfig(path.join(repo, 'config'));
-  const exp = parse(await readFile(path.join(repo, 'config/spec-check.yaml'), 'utf8')) as Expectations;
+  const exp = expectations ?? (await loadExpectations(repo));
   const v =
     version ??
     (await db.query<{ version: string }>(`SELECT version FROM data_versions WHERE status = 'live'`)).rows[0]?.version;
@@ -93,12 +112,13 @@ export async function specCheck(db: pg.ClientBase, repo: string, version?: strin
   const gaps: Gap[] = [];
   const rows: string[] = [];
   const check = (kind: string, item: string, key: string, cities: readonly string[], srcIds: string[]) => {
+    const id = key.replace(/^breakdown:/, '');
     const cells = CITIES.map((c) => {
       const total = totals.get(c) ?? 0;
       const n = have.get(`${key}|${c}`) ?? 0;
       if (!cities.includes(c)) return n > 0 ? `${pct(n, total)} (extra)` : 'n/a';
       const ok = total > 0 && n / total >= exp.min_coverage;
-      if (!ok) gaps.push({ kind, item, city: CITY_LABEL[c as City], found: `${n} of ${total} areas`, sources: srcState(srcIds) });
+      if (!ok) gaps.push({ kind, item, key: id, cityId: c, city: CITY_LABEL[c as City], found: `${n} of ${total} areas`, sources: srcState(srcIds) });
       return `${ok ? '✅' : '❌'} ${pct(n, total)}`;
     });
     rows.push(`| ${kind} | ${item} | ${cells.join(' | ')} |`);
@@ -130,7 +150,7 @@ export async function specCheck(db: pg.ClientBase, repo: string, version?: strin
       const n = await counted(table, type);
       const srcs = [...new Set([...cfg.layers.overlays.filter((o) => o.types.includes(type)).flatMap((o) => o.sources), ...cfg.sources.filter((s) => s.poi_type === type).map((s) => s.id)])];
       const ok = n >= e.min;
-      if (!ok) gaps.push({ kind, item: type, city: 'all', found: `${n} rows (min ${e.min})`, sources: srcState(srcs) });
+      if (!ok) gaps.push({ kind, item: type, key: type, cityId: 'all', city: 'all', found: `${n} rows (min ${e.min})`, sources: srcState(srcs) });
       thingRows.push(`| ${kind} | ${type} | ${ok ? '✅' : '❌'} ${n} | ${e.why} |`);
     }
   }

@@ -110,6 +110,15 @@ with areas in this version, in display order, with `[west, south, east, north]` 
 French labels from `config/layers.fr.yaml` (D-138); `overlays` includes `dev_apps` (active Toronto development
 applications, points in `overlays.pmtiles` with `type: "dev_app"` and a one-line `label`).
 
+Availability (additive, D-173; absent in versions built before it, which clients treat as unknown):
+
+- `layers[].availability[city]`: `ok` (values for ≥ 90% of populated areas), `partial` (some areas only, e.g. flood
+  maps cover part of Durham Region), `no_source` (no source in this build covers the city), `not_loaded` (the source
+  covers it but has no data in this build), `not_offered` (the spec does not promise the layer there).
+  `{ "l24": { "toronto": "ok", "mississauga": "ok", "brampton": "ok", "durham": "no_source" } }`
+- `overlays[].rows`: features of the overlay in this build (hatched "no flood map" areas not counted). `0` means
+  the overlay has no data; the map says so instead of drawing nothing.
+
 ---
 
 ## GET /areas/:id
@@ -157,6 +166,11 @@ human place names (D-158), so the code is shown as secondary text.
 `pct_city` is the within-city percentile oriented so 100 is best for the layer's direction (null for neutral
 layers and for cities where the layer is not scored). `value` is null whenever `status` is `suppressed` or
 `not_available`; it is never 0 in place of a hidden value (E-07).
+
+`nearby_permits` (up to 5, largest first) follows the rules of the recent-construction metrics (L24, D-174): only
+permits within 1 km of the area centre, issued in the period given by `metrics.major_permits_1km.year`, from the
+area's own city's permit files, each permit number once. It is empty when the city has no permit source
+(`major_permits_1km.value` is null). `major_permits_1km` counts the permits in that same set with 10 or more new homes.
 
 ---
 

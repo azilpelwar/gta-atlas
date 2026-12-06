@@ -31,7 +31,11 @@ export interface LayerMeta {
   scored: Record<City, boolean>;
   stale: boolean;
   labels?: string[];
+  /** Per city in this build (D-173). Absent in versions built before it. */
+  availability?: Partial<Record<City, LayerAvailability>>;
 }
+
+export type LayerAvailability = 'ok' | 'partial' | 'no_source' | 'not_loaded' | 'not_offered';
 
 export interface OverlayMeta {
   id: string;
@@ -42,6 +46,8 @@ export interface OverlayMeta {
   sources: string[];
   enabled: boolean;
   stale: boolean;
+  /** Features of this overlay in this build (D-173); 0 means the overlay has no data. Absent in older versions. */
+  rows?: number;
 }
 
 export interface ChipMeta {

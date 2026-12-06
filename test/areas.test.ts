@@ -121,3 +121,44 @@ describe('GET /areas?ids=', () => {
     expect(res.statusCode).toBe(404);
   });
 });
+
+describe('GET /areas/:id nearby permits (SPEC.md §5 L24, D-174)', () => {
+  it('lists only permits from the recent-construction period and the area\'s own city, largest first', async () => {
+    const res = await app.inject({ method: 'GET', url: '/areas/tor_nbhd_085' });
+    expect(res.statusCode).toBe(200);
+    const rec = res.json();
+    const period = rec.metrics.major_permits_1km.year as string;
+    const [from, to] = period.split('-').map(Number);
+    const addresses = rec.nearby_permits.map((p: { address: string }) => p.address);
+    // Regression fixture: an old 900-home permit (2015) and an in-period 2-home permit (2025) beside the centre.
+    expect(addresses).not.toContain('1 Old Tower Rd');
+    expect(addresses).toContain('2 Small Infill Rd');
+    for (const p of rec.nearby_permits) {
+      expect(p.year).toBeGreaterThanOrEqual(from!);
+      expect(p.year).toBeLessThanOrEqual(to!);
+    }
+    const units = rec.nearby_permits.map((p: { units: number | null }) => p.units ?? 0);
+    expect(units).toEqual([...units].sort((a, b) => b - a));
+    // The major-permit count uses the same rules: every listed permit with 10+ homes is one of the counted ones.
+    expect(rec.nearby_permits.filter((p: { units: number | null }) => (p.units ?? 0) >= 10).length).toBeLessThanOrEqual(rec.metrics.major_permits_1km.value);
+  });
+});
+
+describe('GET /areas/:id nearby permits across a city line', () => {
+  it('never lists another city\'s permit, even within 1 km', async () => {
+    const { pool } = await import('../src/db/pool.js');
+    const a = (await app.inject({ method: 'GET', url: '/areas/tor_nbhd_085' })).json();
+    const year = Number(String(a.metrics.major_permits_1km.year).slice(-4));
+    await pool.query(
+      `INSERT INTO pois (version, id, type, name, source_id, attrs, geom)
+       VALUES ($1, 'mis_permits:XCITY1', 'permit', 'x', 'mis_permits', $2, ST_SetSRID(ST_MakePoint($3, $4), 4326))`,
+      [a.version, { address: '3 Other City Rd', units: '5000', year: String(year), city: 'mississauga' }, a.centroid.lng, a.centroid.lat],
+    );
+    try {
+      const rec = (await app.inject({ method: 'GET', url: '/areas/tor_nbhd_085' })).json();
+      expect(rec.nearby_permits.map((p: { address: string }) => p.address)).not.toContain('3 Other City Rd');
+    } finally {
+      await pool.query(`DELETE FROM pois WHERE version = $1 AND id = 'mis_permits:XCITY1'`, [a.version]);
+    }
+  });
+});

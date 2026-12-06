@@ -2,6 +2,19 @@
 import { readdir, rename, rm, symlink, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import type pg from 'pg';
+import { publicationGate, recordGate, PublicationBlocked } from './audit/gate.js';
+import type { Expectations } from './audit/spec-check.js';
+
+export interface ApproveOptions {
+  /** Repository root holding config/ and web/src/lib/sections.ts (what the spec check compares against). */
+  repoDir?: string;
+  /** Rollback only: the version was approved before, so it is restored without a new check. */
+  skipGate?: boolean;
+  /** Tests: expectations to use instead of config/spec-check.yaml. */
+  expectations?: Expectations;
+  /** Tests: gate a fixture-mode version too. */
+  forceGate?: boolean;
+}
 
 export async function nextVersionId(db: pg.ClientBase, stamp: string): Promise<string> {
   const r = await db.query<{ version: string }>(`SELECT version FROM data_versions WHERE version = $1 OR version LIKE $2`, [`v${stamp}`, `v${stamp}-%`]);
@@ -24,8 +37,25 @@ async function pointLive(dataDir: string, version: string): Promise<void> {
   await rename(tmp, path.join(dataDir, 'live'));
 }
 
-/** Makes `version` live (from staged or retired). The previous live version is retired. */
-export async function approve(db: pg.Pool, dataDir: string, version: string): Promise<void> {
+/**
+ * Makes `version` live (from staged or retired). The previous live version is retired. A version built from live
+ * sources passes the publication gate first (D-172): a gap without an accepted decision or blocker throws
+ * PublicationBlocked and nothing changes.
+ */
+export async function approve(db: pg.Pool, dataDir: string, version: string, opts: ApproveOptions = {}): Promise<void> {
+  if (!opts.skipGate) {
+    const c = await db.connect();
+    try {
+      const mode = (await c.query<{ mode: string | null }>(`SELECT report->>'mode' AS mode FROM data_versions WHERE version = $1`, [version])).rows[0]?.mode;
+      if (mode === 'live' || opts.forceGate) {
+        const result = await publicationGate(c, opts.repoDir ?? process.cwd(), version, opts.expectations);
+        await recordGate(c, dataDir, result);
+        if (!result.ok) throw new PublicationBlocked(result);
+      }
+    } finally {
+      c.release();
+    }
+  }
   const client = await db.connect();
   try {
     await client.query('BEGIN');
@@ -53,7 +83,7 @@ export async function rollback(db: pg.Pool, dataDir: string): Promise<string> {
   const r = await db.query<{ version: string }>(`SELECT version FROM data_versions WHERE status = 'retired' ORDER BY approved_at DESC NULLS LAST, version DESC LIMIT 1`);
   const prev = r.rows[0]?.version;
   if (!prev) throw new Error('no earlier version to roll back to');
-  await approve(db, dataDir, prev);
+  await approve(db, dataDir, prev, { skipGate: true });
   return prev;
 }
 

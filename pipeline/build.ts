@@ -35,6 +35,8 @@ import { buildMeta, metricCatalogue, type SourceStatus } from './meta.js';
 import { buildTiles } from './build/tiles.js';
 import { writeAreaPages } from './build/pages.js';
 import { approve, discard, liveVersion, nextVersionId, prune } from './versions.js';
+import { PublicationBlocked } from './audit/gate.js';
+import type { Expectations } from './audit/spec-check.js';
 import { loadAreaRecords } from '../src/modules/areas/record.js';
 import { createMailer, type Mailer } from '../src/lib/mailer.js';
 import { sha256, todayStamp, type Logger, consoleLogger } from './util.js';
@@ -64,10 +66,14 @@ export interface BuildOptions {
   /** Tests pass a no-op so backoff waits don't slow the suite. */
   sleep?: (ms: number) => Promise<void>;
   configOverride?: (cfg: PipelineConfig) => PipelineConfig;
+  /** Tests: run the publication gate on a fixture build too, and/or with these expectations (D-172). */
+  forceGate?: boolean;
+  gateExpectations?: Expectations;
 }
 
 export interface BuildResult {
-  status: 'staged' | 'live' | 'no_change' | 'failed';
+  /** blocked: built and staged, but the publication gate found unaccepted spec gaps, so the live version stayed. */
+  status: 'staged' | 'live' | 'no_change' | 'failed' | 'blocked';
   version: string | null;
   sources: SourceStatus[];
   alerts: string[];
@@ -509,8 +515,15 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     if (opts.autoApprove && quality.hold) {
       alerts.push(`quality: version ${version} was not approved automatically; review the alerts above, then run \`approve ${version}\` or fix the source`);
     } else if (opts.autoApprove) {
-      await approve(pool, opts.dataDir, version);
-      status = 'live';
+      try {
+        await approve(pool, opts.dataDir, version, { repoDir: opts.repoDir, expectations: opts.gateExpectations, forceGate: opts.forceGate });
+        status = 'live';
+      } catch (err) {
+        if (!(err instanceof PublicationBlocked)) throw err;
+        status = 'blocked';
+        alerts.push(err.message);
+        log.warn('publication blocked by the spec check', { version, gaps: err.result.blocking.length });
+      }
     }
     await prune(db, opts.dataDir, opts.keepVersions ?? 5);
     const summary = `Version ${version} ${status}. ${ids.length} areas, ${pages} area pages.\n\nSources:\n${statuses.map((s) => `- ${s.id}: ${s.status}${s.rows ? ` (${s.rows} rows)` : ''}${s.error ? ` — ${s.error}` : ''}`).join('\n')}${alerts.length ? `\n\nAlerts:\n${alerts.map((a) => `- ${a}`).join('\n')}` : ''}`;

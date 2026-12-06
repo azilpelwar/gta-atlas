@@ -31,8 +31,23 @@ fixture-only, missing, deferred, planned. `delivered` needs evidence from the re
 report above, a live screenshot, an end-to-end test). A gap ships only when its Evidence says `accepted: <ref>`
 (a decision or blocker id).
 
+## 3. Publication gate (automatic, D-172)
+
+`approve` runs section 1 against the exact version it is about to publish whenever that version came from a live
+build, by hand (`run.js approve <v>`) or from cron (`build --approve`). Every gap must appear in
+`config/spec-check.yaml` `accepted:` with the decision or blocker that accepts it:
+
+```yaml
+accepted:
+  - { key: new_units_5y, cities: [durham], ref: D-149, why: "Durham municipalities publish no building permit file" }
+```
+
+Any other gap blocks the publication: the live version does not change, the build ends `blocked` (exit 1, alert
+email), and the gate report is written to `<data>/<version>/spec-check.md` and `data_versions.report.gate`.
+`run.js check <v>` runs the gate on a staged version without publishing. Fixture builds and `rollback` skip it.
+
 ## When to run it
 
-- After every live build (`pipeline/run.ts build --mode live`), before `approve`.
+- Automatically before every live publication (section 3). By hand with `run.js check <v>` after a live build.
 - Before opening a release PR: the report goes in the PR description.
 - After a spec or change request: add the new IDs to `docs/SPEC-AUDIT.md` as `planned`.

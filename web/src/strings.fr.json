@@ -36,7 +36,11 @@
     "sources": "Sources",
     "matchTitle": "Ma correspondance",
     "matchLabel": "Note de correspondance sur 100, classée au sein de chaque ville",
-    "notEnough": "Données insuffisantes"
+    "notEnough": "Données insuffisantes",
+    "partial": "Ne couvre qu’une partie de {city}",
+    "noSource": "Aucune source de données publique ne couvre {city}",
+    "notLoaded": "Non disponible dans cette version : la source n’a pas pu être chargée",
+    "notOffered": "Non offert pour {city}"
   },
   "panel": {
     "close": "Fermer le panneau du secteur",
@@ -55,7 +59,8 @@
     "updated": "Données mises à jour le {date}",
     "match": "Correspondance {score} / 100, classée à {city}",
     "partialMatch": "Correspondance partielle : {used} priorités sur {chosen}",
-    "nearbyPermits": "Grands permis de construire à proximité",
+    "nearbyPermits": "Plus grands permis résidentiels dans un rayon de 1 km, délivrés en {period}",
+    "nearbyPermitsNote": "Mêmes permis, période et ville que les chiffres ci-dessus. Un permis majeur compte 10 logements neufs ou plus.",
     "censusTract": "Les secteurs de recensement sont de petites zones d'environ 2 500 à 8 000 personnes définies par Statistique Canada."
   },
   "nearby": {
@@ -113,7 +118,9 @@
     "listFallback": "Parcourir les secteurs sous forme de liste",
     "layers": "Couches de la carte",
     "overlays": "Superpositions",
-    "noWebgl": "Votre navigateur ne peut pas afficher la carte interactive; voici donc la liste des secteurs."
+    "noWebgl": "Votre navigateur ne peut pas afficher la carte interactive; voici donc la liste des secteurs.",
+    "overlayUnavailable": "Aucune donnée dans cette version",
+    "overlayUnavailableHint": "{name} : aucune donnée dans cette version. La source n’a pas pu être chargée ou n’est pas publiée."
   },
   "share": {
     "label": "Partager",

@@ -608,6 +608,10 @@ export async function buildAccessMetrics(db: Q, v: string, cfg: PipelineConfig):
     for (const s of bySource) groups.set((s.covers ?? []).join(','), [...(groups.get((s.covers ?? []).join(',')) ?? []), s.id]);
     for (const [cityKey, ids] of groups) {
       const cities = cityKey ? cityKey.split(',') : [];
+      // Tag each permit with the city whose file it came from, so the panel's nearby list (API) uses the same
+      // city rule as these metrics: a Brampton area never lists Mississauga permits across the boundary.
+      if (cities.length === 1)
+        await db.query(`UPDATE pois SET attrs = attrs || jsonb_build_object('city', $3::text) WHERE version = $1 AND type = 'permit' AND source_id = ANY($2::text[])`, [v, ids, cities[0]]);
       const permits = `(SELECT DISTINCT ON (split_part(p.id, ':', 2)) p.geom, p.attrs FROM pois p
                          WHERE p.version = $1 AND p.type = 'permit' AND p.source_id = ANY($3::text[])
                            AND substring(p.attrs->>'year' from '\\d{4}')::int >= $2
@@ -716,14 +720,18 @@ export async function buildEnvironmentMetrics(db: Q, v: string, cfg: PipelineCon
     [v],
   );
   const y = period('osm');
+  // With no airport contours loaded, "0% in a noise zone" is missing coverage, not a measured zero (D-173): the
+  // index then averages the highway and rail parts only, and nef_share is blanked with its source (D-127).
+  const nefLoaded = ((await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM overlays WHERE version = $1 AND type = 'airport_noise'`, [v])).rows[0]?.n ?? 0) > 0;
   const rows: MetricRow[] = [];
   for (const r of noise.rows) {
     const hwyP = r.hwy === null ? 0 : Math.max(0, 100 - r.hwy / 20);
     const railP = r.rail === null ? 0 : Math.max(0, 100 - r.rail / 10);
-    rows.push({ area_id: r.area_id, metric_id: 'nef_share', value: Math.round(r.nef * 10) / 10, status: 'ok', year: period('pearson_nef'), source_id: 'pearson_nef' });
+    const score = nefLoaded ? (r.nef + hwyP + railP) / 3 : (hwyP + railP) / 2;
+    rows.push({ area_id: r.area_id, metric_id: 'nef_share', value: nefLoaded ? Math.round(r.nef * 10) / 10 : null, status: nefLoaded ? 'ok' : 'not_available', year: period('pearson_nef'), source_id: 'pearson_nef' });
     rows.push({ area_id: r.area_id, metric_id: 'highway_dist_m', value: r.hwy === null ? null : Math.round(r.hwy), status: r.hwy === null ? 'not_available' : 'ok', year: y, source_id: 'osm' });
     rows.push({ area_id: r.area_id, metric_id: 'rail_dist_m', value: r.rail === null ? null : Math.round(r.rail), status: r.rail === null ? 'not_available' : 'ok', year: y, source_id: 'osm' });
-    rows.push({ area_id: r.area_id, metric_id: 'noise_score', value: Math.round(((r.nef + hwyP + railP) / 3) * 10) / 10, status: 'ok', year: y, source_id: 'osm' });
+    rows.push({ area_id: r.area_id, metric_id: 'noise_score', value: Math.round(score * 10) / 10, status: 'ok', year: y, source_id: 'osm' });
   }
   await insertMetrics(db, v, rows);
 

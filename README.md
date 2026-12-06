@@ -58,6 +58,7 @@ Every run builds a new data version beside the live one; nothing users see chang
 # Real data (needs network access to the sources in config/sources.yaml)
 docker compose run --rm -e PIPELINE_MODE=live app node dist/pipeline/run.js build --mode live
 docker compose run --rm app node dist/pipeline/run.js versions
+docker compose run --rm app node dist/pipeline/run.js check v20261206-8     # spec-check gate only, no publish
 docker compose run --rm app node dist/pipeline/run.js approve v20261206-8
 docker compose run --rm app node dist/pipeline/run.js rollback
 docker compose run --rm app node dist/pipeline/run.js report     # why sources failed in the last live build
@@ -68,6 +69,13 @@ last good file and its layer is marked stale; a source that has never loaded sho
 (docs/DECISIONS.md D-127). Each request is retried with backoff (3 tries; `PIPELINE_RETRY_ATTEMPTS`,
 `PIPELINE_RETRY_BASE_MS`, `PIPELINE_OVERPASS_RETRY_BASE_MS`), and every live build writes a fetch report to
 `raw/_reports/latest.md` with each failed source's cause, every try and what to do (D-153). Host cron lines for the refresh schedule are in `config/schedule.cron`.
+
+**Publication gate (D-172).** `approve` (by hand, or `build --approve` from cron) first runs the spec check
+(docs/SPEC-CHECK.md) against the exact version it is about to publish. A gap that is not listed in
+`config/spec-check.yaml` `accepted:` with a decision or blocker id blocks the publication: the last good version
+stays live, the build exits 1 with status `blocked`, the alert email lists the gaps, and the report is in
+`<data>/<version>/spec-check.md`. To publish anyway, record the decision (docs/DECISIONS.md) or blocker
+(docs/auto/BLOCKERS.md) first, add the gap to `accepted:` with that id, rebuild the image and run `approve` again.
 
 **Real data loaded so far:** Toronto neighbourhood boundaries and 2021 profiles (158), Mississauga character areas
 (57) and the City's 2021 census by character area (39 match; employment areas have no census rows), Peel and Durham
@@ -113,6 +121,13 @@ GitHub Actions (`.github/workflows/`): `ci.yml` runs `make check` and a secret s
 pushes SHA-tagged images to GHCR on merge to main and deploys to staging if `STAGING_*` secrets exist;
 `deploy.yml` promotes a chosen SHA to production over SSH (`PROD_HOST`, `PROD_USER`, `PROD_SSH_KEY`);
 `weekly.yml` scans images and dependencies. Put only port 8080 behind your TLS proxy and set `REAL_IP_FROM` to it.
+
+**Search privacy at the edge (operator check, D-171).** The `web` container logs paths without query strings, and
+the API never logs queries. Your TLS proxy or CDN in front of port 8080 is not in this repo and keeps its own access
+log, which by default records full URLs, including `/api/search?q=<address>` and `/api/nearby?lat=…&lng=…`. Configure
+it to log the path without the query string (for nginx, a format built on `$uri` instead of `$request`; for
+Caddy, a `filter` log encoder on `request>uri`; or turn its access log off), then check it once: search the site for
+a made-up marker word and confirm the word is not in the proxy's log. This repo cannot verify that proxy.
 
 ## Docs
 

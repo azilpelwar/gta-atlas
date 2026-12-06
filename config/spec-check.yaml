@@ -41,3 +41,20 @@ points:
   permit: { min: 100, why: "SPEC.md §5 L24" }
   dev_app: { min: 100, why: "PHASE-2.md P2-5" }
   broadband: { min: 10, why: "SPEC.md §5 Internet (panel)" }
+
+# Gaps the publication gate accepts (docs/SPEC-CHECK.md §3, D-172). A live-mode version goes live only when every gap
+# the spec check finds is listed here with the decision (D-nnn, docs/DECISIONS.md) or blocker (B-n,
+# docs/auto/BLOCKERS.md) that accepts it; any other gap blocks the publication and the last good version stays live.
+# Accept a new gap only by recording the decision or blocker first. `cities: [all]` is for overlays and points.
+accepted:
+  - { key: childcare_count_1km, cities: [mississauga, brampton, durham], ref: D-148, why: "Only the City of Toronto publishes child care locations" }
+  - { key: childcare_spaces_per_100, cities: [mississauga, brampton, durham], ref: D-148, why: "Same source as childcare_count_1km" }
+  - { key: new_units_5y, cities: [durham], ref: D-149, why: "Durham municipalities publish no building permit file" }
+  - { key: major_permits_1km, cities: [durham], ref: D-149, why: "Same source as new_units_5y" }
+  - { key: flood_share, cities: [durham], ref: D-148, why: "Only TRCA and CVC flood plains are open; CLOCA areas show Flood map not available here (AC-17)" }
+  - { key: heat_delta_c, cities: [toronto, mississauga, brampton, durham], ref: B-3, why: "No ready open Landsat summer composite" }
+  - { key: rent_avg, cities: [toronto, mississauga], ref: D-145, why: "CMHC rental zones have no open download; census median rent shown instead" }
+  - { key: canopy_pct, cities: [toronto], ref: B-3, why: "Toronto publishes only a 2018 geodatabase the pipeline cannot read" }
+  - { key: nef_share, cities: [toronto, mississauga], ref: B-3, why: "No open airport NEF contours" }
+  - { key: future_transit, cities: [all], ref: B-3, why: "No open source for planned Metrolinx lines" }
+  - { key: airport_noise, cities: [all], ref: B-3, why: "No open airport NEF contours" }

@@ -490,3 +490,59 @@ position, data years, sources and tract code share one style (`META`: 12 px, tab
 found while checking: `hidden` on `Button` lost to its own `inline-flex`, pushing the menu off screen at 390 px;
 Set priorities and Share are now icon-only below `md`, language and theme sit in the menu as designed.
 **Trade-off.** The dock is 12 px wider per card, so one fewer card fits at 1440 px without scrolling.
+
+## D-171 Search privacy in the web container's logs
+**Context.** An external review found that the API never logged search queries (pino `req` serializer, D-112) but
+nginx in the `web` container used the default `combined` access log, which records `$request` with the query
+string: every `GET /api/search?q=<address>` and every search pin's `GET /api/nearby?lat=&lng=` landed in
+`docker compose logs web`. nginx error-log lines for proxied requests (upstream down, timeout) also quote the full
+request line. The red-team log scan (docs/REDTEAM.md) only read `docker compose logs app`, so it missed this.
+**Decision.** nginx logs with its own `atlas_private` format: client address, time, method, the path with the query
+string cut off, status, bytes, request time and `$request_id`. No referer, no user agent, no other header. The
+`/api/` location logs only `crit` errors (nginx cannot strip the query from error lines); API failures stay visible
+as 502/504 in the access log and in the API log. nginx sends its request id to the API as `X-Request-ID`, so one id
+appears in both logs. The API's error serializer keeps type, code, status, message and stack only: pg errors carry
+`detail`/`where`/`parameters` and fetch errors carry URLs, which could hold a query.
+**Trade-off.** Upstream connection errors under `/api/` no longer appear in nginx's error log (the access log shows
+them by status). A reverse proxy in front of the stack (TLS terminator, CDN) is outside the repo and has its own
+access log: the operator must configure it the same way (README, Operations).
+
+## D-172 Spec-check gate before a live version is published
+**Context.** `npm run spec-check` existed but was a manual step (docs/SPEC-CHECK.md "before approve"). Neither
+`run.js approve` nor the scheduled `build --approve` ran it, so a monthly build in which a source silently returned
+nothing could replace a complete live version.
+**Decision.** `approve` (manual, and automatic after a build) runs the spec check against the exact candidate
+version when it came from a live-mode build. Each gap must match an entry in `config/spec-check.yaml` `accepted:`
+(metric or overlay id, cities, and a `D-nnn`/`B-n`/`AC-nn` reference); any other gap blocks the publication, the last
+good version stays live, the build ends `blocked` (exit 1, alert email) and the version stays staged. The verdict is
+written to `<data>/<version>/spec-check.md` and `data_versions.report.gate`. `run.js check <version>` runs the gate
+without publishing. Fixture builds skip the gate (they cover two cities on purpose), and `rollback` skips it (it
+restores a version that was approved before). The accepted list starts with the 19 gaps of v20261206-18, each tied
+to D-145, D-148, D-149 or B-3; a test keeps every reference present in the docs.
+**Trade-off.** A new gap needs a recorded decision or blocker before the data can go live, even when the owner
+would accept it; that is the point. The image now carries `web/src/lib/sections.ts`, which the check reads.
+
+## D-173 Availability in /meta; missing airport contours are not a zero
+**Context.** Empty overlays (future transit, airport noise) toggled on and drew nothing, and a layer with no values
+in a city showed only "No data", whether the city has no public source or the source failed in this build. The noise
+index averaged "0% in an airport noise zone" when no contours were loaded, treating missing coverage as a measured
+zero.
+**Decision.** `/meta` carries `layers[].availability[city]` (`ok`, `partial`, `no_source`, `not_loaded`,
+`not_offered`, from the build's values and each source's `covers`) and `overlays[].rows`. The legend explains an
+empty city from it; an overlay with 0 rows shows "No data in this build" and does not toggle. When no airport
+contours are loaded, `nef_share` is not available and the noise index averages the highway and rail parts only.
+Flood keeps its existing rule: areas without a flood map are "not available" and hatched, never 0 (AC-17).
+**Trade-off.** Versions built before this have no availability fields; the UI keeps its old wording for them.
+
+## D-174 Nearby permits follow the recent-construction rules
+**Context.** The Homes panel's "Larger building permits nearby" list took the five largest permits within 1 km from
+any year and any city's file, with Toronto active and cleared permits listed twice. Next to "Major building permits
+within 1 km (5 years)", it could show a 2015 tower beside a count that excluded it, or Mississauga permits in a
+Brampton panel.
+**Decision.** The list uses the metric's rules: permits issued in the period in `major_permits_1km.year`, from the
+area's own city's files (the pipeline tags each permit with its file's city), each permit number once, largest first,
+and none when the city has no permit source. The heading names the period ("Largest home permits within 1 km, issued
+2021–2025") and a note says major permits are those with 10 or more new homes. A fixture pair (an old 900-home
+permit and an in-period 2-home permit) guards it.
+**Trade-off.** Versions built before this have no city tag on permits, so their lists still take any city's permits
+within 1 km (the period and duplicate rules apply).

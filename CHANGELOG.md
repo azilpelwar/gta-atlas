@@ -27,6 +27,8 @@ All notable changes to this project are documented here (Keep a Changelog format
   prints it and the alert email names it (D-153).
 
 ### Fixed
+- Ontario child care outside Toronto (`on_childcare`) loads again. data.ontario.ca dropped "English" from its monthly
+  resource names ("October 2026"), so the CKAN lookup found no file. `ckan_match` now accepts both forms.
 - Search privacy (D-171): the web container's nginx access log no longer records query strings (searched addresses,
   search-pin coordinates); `/api/` error-log lines are limited to `crit`; nginx passes its request id to the API.
   The API's error log keeps type, code, message and stack only. The red-team log probe now reads `app` and `web`.

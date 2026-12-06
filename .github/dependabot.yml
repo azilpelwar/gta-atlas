@@ -11,9 +11,19 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # Node majors move together with CI (.github/workflows/ci.yml) and the stack profile, by hand.
+    # This also skips odd-numbered, short-lived releases such as Node 25.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /web
     schedule: { interval: weekly }
+    # Node majors move together with CI (.github/workflows/ci.yml) and the stack profile, by hand.
+    # This also skips odd-numbered, short-lived releases such as Node 25.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

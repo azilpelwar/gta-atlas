@@ -31,6 +31,10 @@ export interface AreaRecord {
   name: string;
   slug: string;
   city: string;
+  /** Toronto former municipality (Etobicoke, ...), Durham municipality or Brampton secondary plan (D-158). */
+  district: string | null;
+  /** Census tract number (e.g. "0577.12") for tract areas; null otherwise. */
+  tract: string | null;
   parent: string | null;
   children: string[];
   population: number | null;
@@ -56,10 +60,10 @@ export type MetricCatalogue = Record<string, MetricLabel>;
 export async function loadAreaRecords(db: Queryable, version: string, ids: string[], catalogue: MetricCatalogue, lowPopulation = 500): Promise<AreaRecord[]> {
   if (ids.length === 0) return [];
   const areas = await db.query<{
-    id: string; unit: string; name: string; slug: string; city: string; parent_id: string | null; population: number | null;
+    id: string; unit: string; name: string; slug: string; city: string; parent_id: string | null; population: number | null; district: string | null; tract: string | null;
     lat: number; lng: number; xmin: number; ymin: number; xmax: number; ymax: number; built_at: Date;
   }>(
-    `SELECT a.id, a.unit, a.name, a.slug, a.city, a.parent_id, a.population,
+    `SELECT a.id, a.unit, a.name, a.slug, a.city, a.parent_id, a.population, a.district, a.tract,
             ST_Y(a.centroid) AS lat, ST_X(a.centroid) AS lng,
             ST_XMin(a.geom) AS xmin, ST_YMin(a.geom) AS ymin, ST_XMax(a.geom) AS xmax, ST_YMax(a.geom) AS ymax, v.built_at
        FROM areas a JOIN data_versions v ON v.version = a.version
@@ -153,6 +157,8 @@ export async function loadAreaRecords(db: Queryable, version: string, ids: strin
       name: a.name,
       slug: a.slug,
       city: a.city,
+      district: a.district,
+      tract: a.tract,
       parent: a.parent_id,
       children: children.rows.filter((c) => c.parent_id === a.id).map((c) => c.id),
       population: a.population,

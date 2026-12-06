@@ -107,6 +107,13 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
     outside: 'This address is outside the regulatory flood plain.',
     not_available: 'No flood map is available for this location.',
   } as const;
+  // The area's dev_apps_1km metric is "not available" when no file covers its city (pipeline D-160).
+  const devAppsCovered = area
+    ? ((await db.query<{ ok: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM area_metrics WHERE version = $1 AND area_id = $2 AND metric_id = 'dev_apps_1km' AND status <> 'not_available') AS ok`,
+        [live.version, area.id],
+      )).rows[0]?.ok ?? false)
+    : false;
   const n = noise.rows[0]!;
   const i = internet.rows[0];
   return {
@@ -126,8 +133,8 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
       label: n.airport ? `Inside an airport noise zone (${n.airport})` : null },
     internet: i ? { technology: i.technology, max_down_mbps: i.max_down === null ? null : Number(i.max_down),
       meets_50_10: i.meets === '1' || i.meets === 'true', year: i.year } : null,
-    // Toronto only (the City of Toronto file is the only source); null elsewhere.
-    dev_apps_1km: area?.city === 'toronto' ? (devApps.rows[0]?.n ?? 0) : null,
+    // Only where the area's city has a development applications file loaded (D-160); null elsewhere.
+    dev_apps_1km: devAppsCovered ? (devApps.rows[0]?.n ?? 0) : null,
     board_lookup_note: 'Confirm your designated school with the board',
   };
 }

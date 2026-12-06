@@ -58,7 +58,7 @@ The live data version and everything the map needs to start. Cached; responds wi
   "layers": [
     {
       "id": "l03", "name": "Schools", "icon": "school", "metric": "eqao_avg", "direction": "higher_better",
-      "scale": "sequential", "ramp": "blue", "kind": "dock", "units": { "toronto": ["tor_nbhd", "ct"], "mississauga": ["mis_area", "ct"] },
+      "scale": "sequential", "ramp": "schools", "kind": "dock", "units": { "toronto": ["tor_nbhd", "ct"], "mississauga": ["mis_area", "ct"] },
       "legend_label": "% at or above provincial standard", "tooltip_label": "EQAO average",
       "caveat": "Test results are one measure of a school. …", "sources": ["ont_schools"], "phase": 1,
       "value_unit": "%", "year": "2023-2024",
@@ -75,7 +75,7 @@ The live data version and everything the map needs to start. Cached; responds wi
       "period": "2023-2024", "last_refreshed": "2026-12-06", "limits": "Small schools may have hidden results.",
       "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario.", "rounded": false }
   ],
-  "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale" } ],
+  "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale", "district": "Old Toronto" } ],
   "rates": { "as_of": "2026-01-01", "…": "see config/rates.yaml" },
   "zoom": { "ct_from": 11, "hex_from": 13 },
   "coverage_box": { "min_lat": 43.4, "max_lat": 44.5, "min_lng": -80.1, "max_lng": -78.6 },
@@ -95,6 +95,9 @@ The live data version and everything the map needs to start. Cached; responds wi
 }
 ```
 
+- `ramp`: the colour family of the layer group: `safety`, `schools`, `transit`, `people`, `housing`, `amenities`,
+  `environment` (sequential, one hue each) or `diverging` (score vs average, `scale: "diverging"`) (D-157).
+  `areas_index[].district` is the area's district or null (D-158).
 - 503 `NO_LIVE_DATA` before the first version is live.
 
 `classes[city][unit]` hold 6 break values (5 classes) for each display unit, or `null` when that unit has no
@@ -133,6 +136,8 @@ Full panel data for one area.
   "name": "South Riverdale",
   "slug": "south-riverdale",
   "city": "toronto",
+  "district": "Old Toronto",
+  "tract": null,
   "parent": null,
   "children": ["ct_5350012.00"],
   "population": 27876,
@@ -152,6 +157,11 @@ Full panel data for one area.
   "version": "v20261206"
 }
 ```
+
+`district` is the former municipality for Toronto neighbourhoods and their tracts (`Etobicoke`, `North York`,
+`Old Toronto`, ...), the municipality for Durham areas, the secondary plan area for Brampton areas, else null.
+`tract` is the Statistics Canada census tract code for tract units (`ct`, `ct_area`), else null; tract `name`s are
+human place names (D-158), so the code is shown as secondary text.
 
 `pct_city` is the within-city percentile oriented so 100 is best for the layer's direction (null for neutral
 layers and for cities where the layer is not scored). `value` is null whenever `status` is `suppressed` or
@@ -183,13 +193,15 @@ Area names first (from the database), then addresses and postal codes (geocoder,
 
 - `q`: 3–200 characters after trimming, else 400 `VALIDATION_ERROR`.
 - At most 6 results. Results outside Toronto and Mississauga are dropped. Queries are never logged.
+- Area matches cover the name, the district (`etobicoke` finds every Etobicoke neighbourhood) and the tract code
+  prefix. The sublabel adds the district when there is one (D-158).
 
 200:
 
 ```json
 {
   "results": [
-    { "type": "area", "label": "South Riverdale", "sublabel": "Toronto neighbourhood", "area_id": "tor_nbhd_070",
+    { "type": "area", "label": "South Riverdale", "sublabel": "Toronto neighbourhood · Old Toronto", "area_id": "tor_nbhd_070",
       "city": "toronto", "lat": 43.6587, "lng": -79.3386, "approximate": false },
     { "type": "address", "label": "1 Queen St E", "sublabel": "Toronto", "area_id": "tor_nbhd_073",
       "city": "toronto", "lat": 43.6525, "lng": -79.3791, "approximate": false },
@@ -244,7 +256,8 @@ Everything near a point, plus the area containing it.
 - `flood.status`: `inside`, `near_edge` (within 30 m of the edge), `outside`, or `not_available` (no flood map
   covers the point; never reported as `outside`, AC-17).
 - 3 nearest elementary and 2 nearest secondary schools across all four boards (FR-11).
-- `dev_apps_1km`: active City of Toronto development applications within 1 km (D-137); `null` outside Toronto.
+- `dev_apps_1km`: active development applications within 1 km (D-137, D-160): Toronto, Mississauga (site plans)
+  and Brampton; `null` where the city publishes none (Durham).
 - `ct`: the census tract at the point (`ct_…` in Mississauga, `ct_area_…` in Brampton and Durham).
 - Outside the four cities but inside the box: `covered: false`, `city: null`, `area: null`, schools still
   filled, other fields may be null (E-02).

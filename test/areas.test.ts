@@ -18,10 +18,12 @@ describe('GET /areas/:id', () => {
     expect(res.statusCode).toBe(200);
     const a = res.json();
     expect(Object.keys(a).sort()).toEqual(
-      ['bbox', 'breakdowns', 'centroid', 'children', 'city', 'id', 'low_confidence_reason', 'metrics', 'name', 'nearby_permits', 'parent', 'population', 'slug', 'unit', 'updated', 'version'].sort(),
+      ['bbox', 'breakdowns', 'centroid', 'children', 'city', 'district', 'id', 'low_confidence_reason', 'metrics', 'name', 'nearby_permits', 'parent', 'population', 'slug', 'tract', 'unit', 'updated', 'version'].sort(),
     );
     expect(a).toMatchObject({ id: 'tor_nbhd_070', unit: 'tor_nbhd', name: 'South Riverdale', slug: 'south-riverdale', city: 'toronto', parent: null, version: 'v20261206', updated: '2026-12-06' });
     expect(a.children).toEqual(['ct_5350015.00', 'ct_5350016.00']);
+    expect(a.tract).toBeNull();
+    expect(typeof a.district).toBe('string');
     expect(a.bbox).toHaveLength(4);
     const m = a.metrics.eqao_avg;
     expect(Object.keys(m).sort()).toEqual(['city_median', 'class', 'label', 'pct_city', 'source', 'status', 'unit', 'value', 'year'].sort());

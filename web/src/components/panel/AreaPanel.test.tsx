@@ -46,4 +46,18 @@ describe('AreaPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('lists sources once per section behind an info button, not on every row (D-156)', async () => {
+    apiMock.area.mockResolvedValue(AREA);
+    renderWith(<AreaPanel {...props} />);
+    await screen.findByText('Safety');
+    expect(screen.queryByRole('link', { name: /Major Crime Indicators/ })).not.toBeInTheDocument();
+    const info = screen.getByRole('button', { name: 'Sources for Safety' });
+    expect(info).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(info);
+    expect(info).toHaveAttribute('aria-expanded', 'true');
+    const link = screen.getByRole('link', { name: /Major Crime Indicators/ });
+    expect(link).toHaveAttribute('href', '/sources#tps_mci');
+    expect(link.parentElement).toHaveTextContent('2023-2025');
+  });
 });

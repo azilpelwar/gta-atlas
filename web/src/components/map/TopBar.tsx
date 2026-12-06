@@ -50,7 +50,7 @@ function Menu() {
   );
 }
 
-/** Desktop: logo, search (centre, 480 px), Set priorities, Share, theme toggle. Mobile: search + menu. */
+/** Desktop: logo, search (centre, 480 px), Set priorities, Share, language, theme toggle. Mobile: search, the two actions as icons, menu. */
 export function TopBar({ onPick, onPriorities, onShare, prioritiesOpen }: { onPick: (r: SearchResult) => void; onPriorities: () => void; onShare: () => void; prioritiesOpen: boolean }) {
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-40 p-3">
@@ -61,14 +61,17 @@ export function TopBar({ onPick, onPriorities, onShare, prioritiesOpen }: { onPi
         </Link>
         <SearchBox onPick={onPick} className="mx-auto w-full max-w-[480px]" />
         <div className="flex shrink-0 items-center gap-1.5">
-          <Button variant={prioritiesOpen ? 'secondary' : 'ghost'} size="sm" onClick={onPriorities} className="hidden md:inline-flex" aria-pressed={prioritiesOpen}>
-            <Icon name="sliders" size={16} /> {S.priorities.set}
+          {/* Below md the two actions keep their icons and lose their labels, so the menu button stays on screen. */}
+          <Button variant={prioritiesOpen ? 'secondary' : 'ghost'} size="sm" onClick={onPriorities} aria-pressed={prioritiesOpen} aria-label={S.priorities.set} className="!px-2.5 md:!px-3">
+            <Icon name="sliders" size={16} /> <span className="hidden md:inline">{S.priorities.set}</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={onShare} className="hidden md:inline-flex">
-            <Icon name="share" size={16} /> {S.share.label}
+          <Button variant="ghost" size="sm" onClick={onShare} aria-label={S.share.label} className="!px-2.5 md:!px-3">
+            <Icon name="share" size={16} /> <span className="hidden md:inline">{S.share.label}</span>
           </Button>
-          <LangSwitch className="hidden md:inline-flex" />
-          <span className="hidden md:block"><ThemeToggle /></span>
+          <div className="hidden items-center gap-1.5 md:flex">
+            <LangSwitch />
+            <ThemeToggle />
+          </div>
           <Menu />
         </div>
       </div>

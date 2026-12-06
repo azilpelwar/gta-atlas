@@ -29,24 +29,25 @@ export async function buildAreas(db: Q, v: string): Promise<void> {
       GROUP BY k, unit, city`,
     [v],
   );
-  // Tract areas (Phase 2, D-132): cities with no official neighbourhoods use 2021 census tracts as their areas,
-  // named by the Brampton secondary plan they sit in, or by Durham municipality and nearest community.
+  // Tract areas (Phase 2, D-132): cities with no official neighbourhoods use 2021 census tracts as their areas.
+  // Their first name is the official area they sit in (D-158): the Brampton secondary plan, or the Durham community
+  // (else municipality). nameTracts() then makes each name specific; the tract number is kept in its own column.
   await db.query(
-    `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version)
-     SELECT $1, 'ct_area_' || t.code, 'ct_area', t.city, t.name,
-            trim(both '-' from regexp_replace(lower(t.name), '[^a-z0-9]+', '-', 'g')), NULL, NULL, t.geom, t.pt, t.boundary_version
+    `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version, district, tract)
+     SELECT $1, 'ct_area_' || t.code, 'ct_area', t.city, t.name, '', NULL, NULL, t.geom, t.pt, t.boundary_version, t.district, t.tract
        FROM (
          SELECT DISTINCT ON (b.code) b.code, b.city, b.boundary_version,
                 ST_Multi(ST_CollectionExtract(ST_MakeValid(b.geom), 3)) AS geom, ST_PointOnSurface(b.geom) AS pt,
-                concat_ws(' · ',
-                  nullif(regexp_replace(m.name, '^(City|Town|Township|Municipality) of ', ''), ''),
-                  CASE WHEN c.name IS NOT NULL AND c.name <> regexp_replace(coalesce(m.name, ''), '^(City|Town|Township|Municipality) of ', '') THEN c.name END,
-                  replace(replace(replace(initcap(trim(l.name)), ' Of ', ' of '), ' And ', ' and '), ' The ', ' the '),
-                  'tract ' || coalesce(nullif(b.name, ''), b.code)) AS name
+                coalesce(nullif(b.name, ''), b.code) AS tract,
+                CASE WHEN b.city = 'durham' THEN m.short ELSE l.label END AS district,
+                coalesce(CASE WHEN b.city = 'durham' AND c.name IS NOT NULL AND lower(c.name) <> lower(coalesce(m.short, '')) THEN c.name END,
+                         l.label, m.short, initcap(b.city)) AS name
            FROM stg.boundaries b
-           LEFT JOIN LATERAL (SELECT name FROM stg.boundaries x WHERE x.unit = 'label_area' AND x.city = b.city
+           LEFT JOIN LATERAL (SELECT replace(replace(replace(initcap(trim(x.name)), ' Of ', ' of '), ' And ', ' and '), ' The ', ' the ') AS label
+                                FROM stg.boundaries x WHERE x.unit = 'label_area' AND x.city = b.city
                                AND ST_Contains(x.geom, ST_PointOnSurface(b.geom)) LIMIT 1) l ON true
-           LEFT JOIN LATERAL (SELECT name FROM stg.boundaries x WHERE x.unit = 'muni' AND x.city = b.city
+           LEFT JOIN LATERAL (SELECT nullif(regexp_replace(x.name, '^(City|Town|Township|Municipality) of ', ''), '') AS short
+                                FROM stg.boundaries x WHERE x.unit = 'muni' AND x.city = b.city
                                AND ST_Contains(x.geom, ST_PointOnSurface(b.geom)) LIMIT 1) m ON true
            LEFT JOIN LATERAL (SELECT p.name FROM stg.pois p WHERE p.type = 'community'
                                AND ST_DWithin(p.geom::geography, ST_PointOnSurface(b.geom)::geography, 4000)
@@ -56,17 +57,20 @@ export async function buildAreas(db: Q, v: string): Promise<void> {
     [v],
   );
   // Census tracts: city and parent area come from where the tract's interior point falls (E-04: one parent).
+  // First name = the parent area's name; nameTracts() adds a qualifier (D-158).
   await db.query(
-    `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version)
-     SELECT $1, 'ct_' || b.code, 'ct', p.city, 'Census tract ' || b.code, 'ct-' || replace(b.code, '.', '-'), p.id, NULL,
-            ST_Multi(ST_CollectionExtract(ST_MakeValid(b.geom), 3)), ST_PointOnSurface(b.geom), b.boundary_version
+    `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version, tract)
+     SELECT $1, 'ct_' || b.code, 'ct', p.city, p.name, 'ct-' || replace(b.code, '.', '-'), p.id, NULL,
+            ST_Multi(ST_CollectionExtract(ST_MakeValid(b.geom), 3)), ST_PointOnSurface(b.geom), b.boundary_version,
+            coalesce(nullif(b.name, ''), b.code)
        FROM stg.boundaries b
-       JOIN LATERAL (SELECT a.id, a.city FROM areas a
+       JOIN LATERAL (SELECT a.id, a.city, a.name FROM areas a
                       WHERE a.version = $1 AND a.unit IN ('tor_nbhd', 'mis_area') AND ST_Contains(a.geom, ST_PointOnSurface(b.geom))
                       ORDER BY a.id LIMIT 1) p ON true
       WHERE b.unit = 'ct'`,
     [v],
   );
+  await nameTracts(db, v);
   await db.query(
     `INSERT INTO areas (version, id, unit, city, name, slug, parent_id, population, geom, centroid, boundary_version)
      SELECT $1, 'peel_div_' || code, 'peel_div', 'mississauga', min(name), min(slug), NULL, NULL,
@@ -87,6 +91,81 @@ export async function buildAreas(db: Q, v: string): Promise<void> {
                FROM areas d2 JOIN areas m ON m.version = d2.version AND m.unit = 'mis_area' AND ST_Contains(d2.geom, m.centroid)
               WHERE d2.version = $1 AND d2.unit = 'peel_div' GROUP BY d2.id) s
       WHERE d.version = $1 AND d.id = s.id`,
+    [v],
+  );
+}
+
+/** Compass qualifiers for tracts that share a name, from the shared group's centre (D-158). */
+export const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
+
+/**
+ * Human-readable names for census tracts (D-158). Raw tract numbers ("Census tract 5350527.10") are replaced by:
+ * 1. the named place (OpenStreetMap place=suburb|neighbourhood|quarter|village|hamlet) inside the tract, when there
+ *    is one and it differs from the official area name; otherwise the official area name set at insert time;
+ * 2. tracts left sharing a name get a compass qualifier from the group's centre: "Fletcher's Meadow (north-west)",
+ *    "(central)", "(inner west)" / "(outer west)" for two in the same direction, and only for three or more the tract
+ *    number. The tract number stays in areas.tract for the panel and search.
+ * Also sets districts: Toronto's former municipality (Etobicoke, North York, ...) for neighbourhoods and their
+ * tracts, from the City's former municipality boundaries (stg unit 'district').
+ */
+export async function nameTracts(db: Q, v: string): Promise<void> {
+  await db.query(
+    `UPDATE areas a SET name = pl.place
+       FROM (SELECT a2.id,
+                    (SELECT p.name FROM stg.pois p
+                      WHERE p.type = 'place' AND ST_Contains(a2.geom, p.geom)
+                        AND lower(p.name) <> lower(a2.name)
+                        AND lower(p.name) NOT IN ('toronto', 'mississauga', 'brampton', 'durham', 'durham region')
+                      ORDER BY p.geom <-> a2.centroid, p.name LIMIT 1) AS place
+               FROM areas a2 WHERE a2.version = $1 AND a2.unit IN ('ct', 'ct_area')) pl
+      WHERE a.version = $1 AND a.id = pl.id AND pl.place IS NOT NULL`,
+    [v],
+  );
+  await db.query(
+    `WITH grp AS (
+       SELECT city, unit, name, ST_Centroid(ST_Collect(centroid)) AS c
+         FROM areas WHERE version = $1 AND unit IN ('ct', 'ct_area') GROUP BY city, unit, name HAVING count(*) > 1
+     ), d AS (
+       SELECT a.id, a.city, a.unit, a.name, a.tract,
+              ST_Distance(a.centroid::geography, g.c::geography) AS dist, ST_Azimuth(g.c, a.centroid) AS az
+         FROM areas a JOIN grp g ON g.city = a.city AND g.unit = a.unit AND g.name = a.name
+        WHERE a.version = $1
+     ), b AS (
+       SELECT d.*, CASE WHEN d.az IS NULL OR d.dist <= 0.25 * max(d.dist) OVER (PARTITION BY d.city, d.unit, d.name) THEN 'central'
+                        ELSE ($2::text[])[(floor(mod((degrees(d.az) + 22.5)::numeric, 360) / 45))::int + 1] END AS dir
+         FROM d
+     ), r AS (
+       SELECT b.*, count(*) OVER (PARTITION BY city, unit, name, dir) AS k,
+              row_number() OVER (PARTITION BY city, unit, name, dir ORDER BY dist, id) AS rn
+         FROM b
+     )
+     UPDATE areas a SET name = a.name || ' (' ||
+            CASE WHEN r.k = 1 THEN r.dir
+                 WHEN r.k = 2 AND r.dir <> 'central' THEN CASE WHEN r.rn = 1 THEN 'inner ' ELSE 'outer ' END || r.dir
+                 ELSE r.dir || ', tract ' || coalesce(r.tract, a.id) END || ')'
+       FROM r WHERE a.version = $1 AND a.id = r.id`,
+    [v, [...COMPASS]],
+  );
+  await db.query(
+    `UPDATE areas SET slug = trim(both '-' from regexp_replace(lower(name), '[^a-z0-9]+', '-', 'g'))
+      WHERE version = $1 AND unit = 'ct_area'`,
+    [v],
+  );
+  // Toronto districts (former municipalities). "Toronto" itself is shown as "Old Toronto".
+  await db.query(
+    `UPDATE areas a SET district = d.name
+       FROM (SELECT a2.id,
+                    (SELECT CASE WHEN lower(trim(x.name)) IN ('toronto', 'city of toronto') THEN 'Old Toronto'
+                                 ELSE regexp_replace(initcap(trim(regexp_replace(x.name, '^(City|Borough) of ', '', 'i'))), ' Of ', ' of ') END
+                       FROM stg.boundaries x WHERE x.unit = 'district' AND x.city = 'toronto' AND ST_Contains(x.geom, a2.centroid)
+                      LIMIT 1) AS name
+               FROM areas a2 WHERE a2.version = $1 AND a2.unit = 'tor_nbhd') d
+      WHERE a.version = $1 AND a.id = d.id AND d.name IS NOT NULL`,
+    [v],
+  );
+  await db.query(
+    `UPDATE areas c SET district = p.district
+       FROM areas p WHERE c.version = $1 AND p.version = $1 AND c.parent_id = p.id AND c.unit = 'ct' AND p.district IS NOT NULL`,
     [v],
   );
 }
@@ -496,10 +575,15 @@ export async function buildAccessMetrics(db: Q, v: string, cfg: PipelineConfig):
   await metricFromQuery(db, v, 'onramp_dist_m', year('osm'), 'osm', nearest(), [['onramp']]);
   // L19: places for daily needs within 800 m (grocery, pharmacy, café/restaurant, school, park, transit stop).
   await metricFromQuery(db, v, 'amenity_count', year('osm'), 'osm', within(800), [['grocery', 'pharmacy', 'cafe', 'school', 'park', 'station']]);
-  await metricFromQuery(db, v, 'childcare_count_1km', year('ont_childcare'), 'ont_childcare', within(1000), [['child_care']]);
+  // L23: Toronto counts come from the City's file; Peel and Durham from Ontario's geocoded file (D-159). Both load as
+  // child_care points, so an area near a city line counts centres on both sides; each row names its city's source.
+  await metricFromQuery(db, v, 'childcare_count_1km', year('ont_childcare'), 'ont_childcare', `${within(1000)} AND a.city = 'toronto'`, [['child_care']]);
+  if (cfg.sources.some((s) => s.id === 'on_childcare' && s.enabled !== false))
+    await metricFromQuery(db, v, 'childcare_count_1km', year('on_childcare'), 'on_childcare', `${within(1000)} AND a.city <> 'toronto'`, [['child_care']]);
   await metricFromQuery(db, v, 'childcare_spaces_per_100', year('ont_childcare'), 'ont_childcare', `
     SELECT a.id AS area_id,
-           CASE WHEN kids.value > 0 THEN round((coalesce(sp.spaces, 0) / kids.value * 100)::numeric, 1)::float8 END AS value
+           -- Only the City of Toronto file publishes spaces (D-159): other cities stay "not available", never 0.
+           CASE WHEN a.city = 'toronto' AND kids.value > 0 THEN round((coalesce(sp.spaces, 0) / kids.value * 100)::numeric, 1)::float8 END AS value
       FROM areas a
       LEFT JOIN stg.census kids ON kids.area_id = a.id AND kids.key = 'age_0_4'
       LEFT JOIN LATERAL (SELECT sum(nullif(p.attrs->>'spaces', '')::float8) AS spaces FROM pois p
@@ -550,17 +634,26 @@ export async function buildAccessMetrics(db: Q, v: string, cfg: PipelineConfig):
         SELECT a.id AS area_id, NULL::float8 AS value FROM areas a WHERE ${DU} AND NOT (a.city = ANY($2::text[]))`, [covered]);
   }
 
-  // Phase 2 P2-5: active Toronto development applications within 1 km of the area centre. Toronto areas only;
-  // other cities get "not available" (the City of Toronto file is the only source).
-  const devApps = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM pois WHERE version = $1 AND type = 'dev_app'`, [v]);
-  if ((devApps.rows[0]?.n ?? 0) > 0) {
-    const dy = await db.query<{ y: string | null }>(`SELECT max(substring(attrs->>'submitted' from '\\d{4}')) AS y FROM pois WHERE version = $1 AND type = 'dev_app'`, [v]);
-    await metricFromQuery(db, v, 'dev_apps_1km', dy.rows[0]?.y ?? '', 'tor_devapps', `
-      SELECT a.id AS area_id,
-             CASE WHEN a.city = 'toronto' THEN
-               (SELECT count(*) FROM pois p WHERE p.version = $1 AND p.type = 'dev_app' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000))::float8
-             END AS value
-        FROM areas a WHERE ${DU}`);
+  // Phase 2 P2-5: active development applications within 1 km of the area centre, from each city's own file
+  // (Toronto, Mississauga site plans, Brampton OPA/ZBA/subdivision and site plans; D-160). A city with no file
+  // loaded gets "not available", never 0.
+  const devLoaded = await db.query<{ source_id: string; y: string | null }>(
+    `SELECT source_id, max(substring(attrs->>'submitted' from '\\d{4}')) AS y FROM pois WHERE version = $1 AND type = 'dev_app' GROUP BY source_id`,
+    [v],
+  );
+  if (devLoaded.rows.length > 0) {
+    const devSources = cfg.sources.filter((s) => s.poi_type === 'dev_app' && devLoaded.rows.some((r) => r.source_id === s.id));
+    const covering = (city: string) => devSources.filter((s) => (s.covers ?? ['toronto']).some((c) => c === city));
+    const dy = devLoaded.rows.map((r) => r.y).filter(Boolean).sort().at(-1) ?? '';
+    for (const city of ['toronto', 'mississauga', 'brampton', 'durham']) {
+      const srcs = covering(city);
+      await metricFromQuery(db, v, 'dev_apps_1km', dy, srcs[0]?.id ?? 'tor_devapps', `
+        SELECT a.id AS area_id,
+               CASE WHEN cardinality($3::text[]) > 0 THEN
+                 (SELECT count(*) FROM pois p WHERE p.version = $1 AND p.type = 'dev_app' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000))::float8
+               END AS value
+          FROM areas a WHERE ${DU} AND a.city = $2`, [city, srcs.map((s) => s.id)]);
+    }
   }
 
   // L17 Parks: city park polygons inside the cities whose park file loaded (Toronto, Mississauga), OpenStreetMap

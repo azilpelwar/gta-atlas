@@ -12,19 +12,64 @@ import { CostCalculator } from './CostCalculator';
 import { MetricRow } from './MetricRow';
 import { NearbyBlock } from './NearbyBlock';
 import { ReportForm } from './ReportForm';
+import { META } from './text';
 import { t } from '@/lib/i18n';
 
-function Section({ id, title, icon, children, defaultOpen = true }: { id: string; title: string; icon: IconName; children: ReactNode; defaultOpen?: boolean }) {
+export interface SectionSource { id: string; name: string; years: string[] }
+
+/** Which sources (and data years) a set of metrics and breakdowns came from, in first-seen order. */
+export function sourcesOf(items: { source: string; year: string }[], sourceName: Map<string, string>): SectionSource[] {
+  const out = new Map<string, SectionSource>();
+  for (const it of items) {
+    const e = out.get(it.source) ?? { id: it.source, name: sourceName.get(it.source) ?? it.source, years: [] };
+    if (it.year && !e.years.includes(it.year)) e.years.push(it.year);
+    out.set(it.source, e);
+  }
+  return [...out.values()];
+}
+
+/** One "Sources" affordance per section (D-156): an info button in the header opens the list of sources and years. */
+function Section({ id, title, icon, children, defaultOpen = true, sources }: { id: string; title: string; icon: IconName; children: ReactNode; defaultOpen?: boolean; sources?: SectionSource[] }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [showSources, setShowSources] = useState(false);
+  const hasSources = !!sources && sources.length > 0;
   return (
     <section aria-labelledby={`sec-${id}`} className="border-t border-ds-border px-5 py-4">
-      <h3 id={`sec-${id}`}>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
-          <IconWell size="sm"><Icon name={icon} size={18} /></IconWell>
-          <span className="flex-1 text-[15px] font-medium tracking-tight text-ds-text">{title}</span>
-          <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} className="text-ds-muted" />
-        </button>
-      </h3>
+      <div className="flex items-center gap-1">
+        <h3 id={`sec-${id}`} className="min-w-0 flex-1">
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
+            <IconWell size="sm"><Icon name={icon} size={18} /></IconWell>
+            <span className="flex-1 text-[15px] font-medium tracking-tight text-ds-text">{title}</span>
+            <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} className="text-ds-muted" />
+          </button>
+        </h3>
+        {hasSources && open && (
+          <button
+            type="button"
+            aria-expanded={showSources}
+            aria-controls={`src-${id}`}
+            aria-label={fmt(t('Sources for {section}', 'Sources : {section}'), { section: title })}
+            title={t('Sources and data years', 'Sources et années des données')}
+            onClick={() => setShowSources((v) => !v)}
+            className={`rounded-ds p-1.5 transition-colors hover:bg-ds-canvas hover:text-ds-text ${showSources ? 'text-ds-text' : 'text-ds-muted'}`}
+          >
+            <Icon name="info" size={18} />
+          </button>
+        )}
+      </div>
+      {open && hasSources && showSources && (
+        <div id={`src-${id}`} className={`mt-3 rounded-ds border border-ds-border bg-ds-canvas px-3 py-2.5 ${META}`}>
+          <p className="font-medium uppercase tracking-wider text-[11px]">{t('Sources', 'Sources')}</p>
+          <ul className="mt-1 space-y-1">
+            {sources!.map((s) => (
+              <li key={s.id}>
+                <a href={`/sources#${s.id}`} className="text-ds-accent-text hover:underline">{s.name}</a>
+                {s.years.length > 0 && <span> · {s.years.join(', ')}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {open && <div className="mt-2">{children}</div>}
     </section>
   );
@@ -60,9 +105,13 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">
-              {unit ? UNIT_LABEL[unit] : ''} · {CITY_LABEL[city]}
+              {unit === 'ct_area' ? t('Area', 'Secteur') : unit ? UNIT_LABEL[unit] : ''} · {CITY_LABEL[city]}
+              {(rec?.district ?? indexEntry?.district) ? <> · {rec?.district ?? indexEntry?.district}</> : null}
             </p>
             <h2 id="panel-title" className="mt-1 text-[24px] font-medium leading-tight tracking-tight text-ds-text">{name || <Skeleton className="h-7 w-48" />}</h2>
+            {rec?.tract && (
+              <p className={`mt-0.5 ${META}`}>{t('Census tract', 'Secteur de recensement')} {rec.tract}</p>
+            )}
             {rec && (
               <p className="mt-1 text-[13px] text-ds-muted">
                 {rec.population !== null && <span className="tabular-nums">{fmtNumber(rec.population)} {t('residents', 'habitants')}</span>}
@@ -139,7 +188,6 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
 }) {
   const city = rec.city;
   const more = Object.keys(rec.metrics).filter((m) => !SECTION_OF.has(m));
-  const usedSources = [...new Set([...Object.values(rec.metrics).map((m) => m.source), ...Object.values(rec.breakdowns).map((b) => b.source)])];
   return (
     <>
       {rec.low_confidence_reason && (
@@ -156,14 +204,14 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
         const bs = (sec.breakdowns ?? []).filter((b) => rec.breakdowns[b]);
         const reason = ms.length === 0 && bs.length === 0 ? (sec.id === 'safety' && city === 'durham' ? t('Durham Regional Police crime data is not loaded yet.', 'Les données de criminalité de la police régionale de Durham ne sont pas encore chargées.') : t('No published data for this area yet.', 'Aucune donnée publiée pour ce secteur pour le moment.')) : null;
         return (
-          <Section key={sec.id} id={sec.id} title={sec.title} icon={sec.icon} defaultOpen={sec.id !== 'people'}>
+          <Section key={sec.id} id={sec.id} title={sec.title} icon={sec.icon} defaultOpen={sec.id !== 'people'} sources={sourcesOf([...ms.map((m) => rec.metrics[m]!), ...bs.map((b) => rec.breakdowns[b]!)].filter((x) => x.status !== 'not_available'), sourceName)}>
             {reason ? (
               <p className="py-2 text-[14px] text-ds-muted">{S.panel.notAvailable}. {reason}</p>
             ) : (
               <>
                 {sec.note && <p className="pb-1 text-[13px] text-ds-muted">{sec.note}</p>}
                 <div className="divide-y divide-ds-border">
-                  {ms.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} precision={precisionOf.get(m)} sourceName={sourceName.get(rec.metrics[m]!.source)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
+                  {ms.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} precision={precisionOf.get(m)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
                 </div>
                 {bs.length > 0 && <div className="mt-4 space-y-5">{bs.map((b) => <BreakdownBars key={b} b={rec.breakdowns[b]!} />)}</div>}
                 {sec.id === 'homes' && rec.nearby_permits.length > 0 && (
@@ -186,27 +234,22 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
         );
       })}
       {more.length > 0 && (
-        <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={false}>
+        <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={false} sources={sourcesOf(more.map((m) => rec.metrics[m]!).filter((x) => x.status !== 'not_available'), sourceName)}>
           <div className="divide-y divide-ds-border">
-            {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} sourceName={sourceName.get(rec.metrics[m]!.source)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
+            {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} rounded={rounded.has(rec.metrics[m]!.source)} />)}
           </div>
         </Section>
       )}
       <Section id="costs" title={S.costs.title} icon="calculator">
         <CostCalculator rates={meta.rates} city={city} />
       </Section>
-      <Section id="sources" title={S.panel.sourcesTitle} icon="database" defaultOpen={false}>
-        <ul className="space-y-1.5 text-[13px]">
-          {usedSources.map((s) => (
-            <li key={s}><a href={`/sources#${s}`} className="text-ds-accent-text hover:underline">{sourceName.get(s) ?? s}</a></li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[12px] text-ds-muted">{fmt(S.panel.updated, { date: rec.updated })} · version {rec.version}</p>
-      </Section>
-      <div className="border-t border-ds-border px-5 py-4">
-        <button type="button" onClick={onReport} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ds-muted hover:text-ds-text">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ds-border px-5 py-4 text-[13px]">
+        <button type="button" onClick={onReport} className="inline-flex items-center gap-1.5 font-medium text-ds-muted hover:text-ds-text">
           <Icon name="flag" size={16} /> {S.panel.report}
         </button>
+        <span className={META}>
+          {fmt(S.panel.updated, { date: rec.updated })} · <Link to="/sources" className="hover:text-ds-text hover:underline">{t('All sources', 'Toutes les sources')}</Link>
+        </span>
       </div>
     </>
   );

@@ -21,3 +21,16 @@ describe('MetricRow rounded zeros (E-08)', () => {
     expect(screen.queryByText(/Rounded by source/)).not.toBeInTheDocument();
   });
 });
+
+describe('MetricRow value styling', () => {
+  it('sets the figure in medium tabular numerals and the unit in regular weight', () => {
+    const metric: Metric = { ...m(11.6), unit: 'per 1,000 residents, 3-yr avg', city_median: 16 };
+    render(<MetricRow m={metric} city="toronto" />);
+    const num = screen.getByText('11.6');
+    expect(num.className).toMatch(/font-medium/);
+    expect(num.className).toMatch(/tabular-nums/);
+    const unit = screen.getByText('per 1,000 residents, 3‑yr avg');
+    expect(unit.className).toMatch(/font-normal/);
+    expect(screen.getByText(/Toronto median 16/).className).toMatch(/text-\[12px\].*tabular-nums.*text-ds-muted/);
+  });
+});

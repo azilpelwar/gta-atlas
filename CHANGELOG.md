@@ -5,12 +5,23 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Data outside Toronto: Ontario licensed child care for Mississauga, Brampton and Durham, geocoded and cached
+  (`on_childcare`, D-159); Mississauga site plan and Brampton development applications for `dev_apps_1km` and the
+  overlay (D-160); Toronto former-municipality districts (`tor_districts`).
+- Area records and `areas_index` have `district` and `tract` (migration `004_area_labels.sql`, additive). Search
+  matches districts ("Etobicoke") and tract codes, and sublabels name the district (D-158).
+- Build quality gate (`pipeline/quality.ts`): code-like area names and per-city coverage drops are alerted, and a
+  drop holds the version from auto-approve (`PIPELINE_MAX_COVERAGE_DROP`, default 0.1) (D-161).
+- New env vars for the pipeline: `PIPELINE_GEOCODE_DELAY_MS` (1100); child care geocoding uses `GEOCODER_URL`.
 - Publication gate (D-172): `approve`, by hand or from `build --approve`, runs the spec check on the exact candidate
   of a live build; a gap not accepted in `config/spec-check.yaml` by a decision or blocker id keeps the last good
   version live (build status `blocked`, exit 1, alert email, report in `<data>/<version>/spec-check.md`).
   New job `run.js check <version>`. No migration; `data_versions.report.gate` holds the verdict.
 - `/meta` availability (D-173, additive): `layers[].availability[city]` and `overlays[].rows`. The legend explains why
   a city has no colours, and an overlay with no data says "No data in this build" instead of drawing nothing.
+- Fetch report: every live build writes `raw/_reports/fetch-<time>.md` (and `.json`, plus `latest.md`) saying why
+  each source failed, with the real cause of every try, the failure kind and what to do; `pipeline/run.js report`
+  prints it and the alert email names it (D-153).
 
 ### Fixed
 - Search privacy (D-171): the web container's nginx access log no longer records query strings (searched addresses,
@@ -22,17 +33,25 @@ All notable changes to this project are documented here (Keep a Changelog format
   heading names the period, and the major-permit count says "10+ new homes". `nearby_permits` is now documented.
 - Noise index: with no airport contours loaded, "0% in an airport noise zone" is no longer averaged in as a measured
   zero (D-173).
-- Fetch report: every live build writes `raw/_reports/fetch-<time>.md` (and `.json`, plus `latest.md`) saying why
-  each source failed, with the real cause of every try, the failure kind and what to do; `pipeline/run.js report`
-  prints it and the alert email names it (D-153).
 
 ### Changed
+- Census tracts have human names (OSM place or parent name plus a compass qualifier); the code is secondary (D-158).
+- Panel: one sources button per section instead of a source and year on every value (D-156); figures in medium
+  tabular numerals with regular-weight units, one style for median, years and sources (D-162).
+- Map colours: one ramp per layer group, diverging for score vs average, none blue (D-157). `meta.layers[].ramp`
+  values changed (`safety`, `schools`, ...).
+- Layer dock: names wrap to two lines, ramps aligned (D-162).
+- `childcare_spaces_per_100` is not_available outside Toronto instead of being computed from Toronto-only data.
 - Live downloads that had a single try now retry with exponential backoff: the StatCan census API (per request), GTFS
   feeds (per feed, and the error names the feed), Overpass (rounds over the mirrors, 30 s then 60 s apart), ArcGIS
   pages, joined point files and ISED broadband. A 4xx is not retried. New env vars `PIPELINE_RETRY_ATTEMPTS` (3),
   `PIPELINE_RETRY_BASE_MS` (2000) and `PIPELINE_OVERPASS_RETRY_BASE_MS` (30000). No API, migration or data format change.
 - Web dependencies: maplibre-gl 5 → 6 (D-154) and Tailwind CSS 3 → 4 (D-155). No API or behaviour change;
   WebGL2 is now required for the map (browsers without it get the list view).
+
+### Fixed
+- Mobile top bar (390 px): the menu button was pushed off screen (D-162).
+
 
 ## [0.2.1] - 2026-12-06
 

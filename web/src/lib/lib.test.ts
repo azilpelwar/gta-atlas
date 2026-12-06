@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { META } from '@/test/render';
 import { estimateCosts, marginalTax } from './costs';
-import { fmtDistance, fmtMoney } from './format';
+import { fmtDistance, fmtMoney, fmtValue, fmtValueParts } from './format';
 import { computeMatch } from './match';
 import { parseState, serializeState, EMPTY_STATE } from './url-state';
 
@@ -95,5 +95,22 @@ describe('Phase 2 cities and language in the URL', () => {
     const r = estimateCosts({ ...META.rates, property_tax: { ...META.rates.property_tax, durham: undefined } }, 'durham', 800_000, false);
     expect(r.propertyTax).toBeNull();
     expect(r.torontoMltt).toBeNull();
+  });
+});
+
+describe('fmtValueParts (panel figure + unit)', () => {
+  const cases: [number, string, number?][] = [
+    [11.6, 'per 1,000 residents, 3-yr avg'], [45.2, '% of households'], [2100, '$ per month'], [850000, '$ median value'],
+    [860, 'm'], [1450, 'm to nearest station'], [1.2, '°C vs city average'], [-0.4, '°C'], [175, 'incidents, 3 years'], [3, ''],
+  ];
+  it.each(cases)('%s %s joins back to fmtValue', (v, unit, p) => {
+    const parts = fmtValueParts(v, unit, p);
+    expect(parts.unit ? `${parts.num} ${parts.unit}` : parts.num).toBe(fmtValue(v, unit, p));
+    expect(parts.num).toMatch(/\d/);
+  });
+  it('keeps the unit words out of the figure', () => {
+    expect(fmtValueParts(11.6, 'per 1,000 residents')).toEqual({ num: '11.6', unit: 'per 1,000 residents' });
+    expect(fmtValueParts(45, '% of households')).toEqual({ num: '45%', unit: 'of households' });
+    expect(fmtValueParts(null, 'm')).toEqual({ num: '—', unit: '' });
   });
 });

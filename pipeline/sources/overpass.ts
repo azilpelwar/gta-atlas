@@ -21,6 +21,8 @@ export function classifyPoi(tags: Record<string, string>): string | null {
   if (tags.amenity === 'library') return 'library';
   if (tags.amenity === 'community_centre' || tags.community_centre === 'yes') return 'community_centre';
   if (tags.highway === 'motorway_junction') return 'onramp';
+  // Named places (suburbs, neighbourhoods, villages): used only to name census tracts (D-158), never counted.
+  if (tags.place && /^(suburb|neighbourhood|quarter|village|hamlet)$/.test(tags.place) && tags.name) return 'place';
   return null;
 }
 
@@ -76,6 +78,7 @@ export function overpassQuery(bbox = '43.40,-80.10,44.60,-78.40'): string {
   nwr["amenity"~"^(pharmacy|cafe|restaurant|fast_food|clinic|doctors|library|community_centre)$"](${bbox});
   nwr["healthcare"="centre"](${bbox});
   node["highway"="motorway_junction"](${bbox});
+  node["place"~"^(suburb|neighbourhood|quarter|village|hamlet)$"]["name"](${bbox});
 );
 out center tags;
 (

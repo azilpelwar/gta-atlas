@@ -94,7 +94,7 @@ export async function markGood(dir: string, rows: number): Promise<void> {
   await writeFile(path.join(dir, '.ok'), '');
 }
 
-async function download(url: string, dest: string, ctx: FetchContext, label: string, init: RequestInit = {}): Promise<number> {
+export async function download(url: string, dest: string, ctx: FetchContext, label: string, init: RequestInit = {}): Promise<number> {
   const f = ctx.fetchImpl ?? fetch;
   return retrying(ctx, label, async () => {
     const res = await f(url, { ...init, signal: AbortSignal.timeout(ctx.timeoutMs), headers: { 'user-agent': userAgent(ctx), ...(init.headers ?? {}) } });
@@ -106,8 +106,12 @@ async function download(url: string, dest: string, ctx: FetchContext, label: str
   });
 }
 
-/** Resolves `discover:ckan:<package_show URL>` to the newest CSV/XLSX resource URL of a CKAN package. */
-async function discoverCkan(spec: string, ctx: FetchContext, label: string): Promise<string> {
+/**
+ * Resolves `discover:ckan:<package_show URL>` to the newest CSV/XLSX resource URL of a CKAN package. `match`, when
+ * given, keeps only resources whose name matches it (e.g. the monthly "October 2026 English" tables, not the
+ * data dictionary).
+ */
+export async function discoverCkan(spec: string, ctx: FetchContext, label: string, match?: RegExp): Promise<string> {
   const api = spec.replace(/^discover:ckan:/, '');
   const f = ctx.fetchImpl ?? fetch;
   const body = (await retrying(ctx, `${label} (CKAN lookup)`, async () => {
@@ -117,7 +121,7 @@ async function discoverCkan(spec: string, ctx: FetchContext, label: string): Pro
   })) as { result?: { resources?: { url: string; format: string; name: string; last_modified?: string; created?: string }[] } };
   // English resources only: Ontario publishes each table twice (…_en.xlsx and …_fr.xlsx).
   const french = (r: { name: string; url: string }) => /(^|[_\-\s])(fr|french|français)([_\-.\s]|$)/i.test(`${r.name} ${r.url.split('/').pop() ?? ''}`);
-  const resources = (body.result?.resources ?? []).filter((r) => /csv|xlsx/i.test(r.format) && !french(r));
+  const resources = (body.result?.resources ?? []).filter((r) => /csv|xlsx/i.test(r.format) && !french(r) && (!match || match.test(r.name)));
   resources.sort((a, b) => String(b.last_modified ?? b.created ?? '').localeCompare(String(a.last_modified ?? a.created ?? '')));
   const newest = resources[0];
   // Prefer a CSV published alongside the newest table, else the newest table itself.

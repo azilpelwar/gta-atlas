@@ -1,5 +1,6 @@
 import type { Breakdown } from '@/api/types';
 import { fmtNumber } from '@/lib/format';
+import { META } from './text';
 
 /** Horizontal bars for a census breakdown. One series, accent only; values always printed (never colour alone). */
 export function BreakdownBars({ b, limit = 8 }: { b: Breakdown; limit?: number }) {
@@ -11,7 +12,7 @@ export function BreakdownBars({ b, limit = 8 }: { b: Breakdown; limit?: number }
     <figure>
       <figcaption className="mb-2 flex items-baseline justify-between text-[13px]">
         <span className="font-medium text-ds-text">{b.label}</span>
-        <span className="text-[12px] text-ds-muted">{b.unit}, {b.year}</span>
+        <span className={META}>{b.unit}</span>
       </figcaption>
       <ul className="space-y-1.5">
         {ordered.map((i) => (

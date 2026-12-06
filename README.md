@@ -105,7 +105,9 @@ Every variable has a safe default (`src/config.ts`); copy `.env.example` to `.en
 |---|---|---|
 | `PIPELINE_MODE` | `fixtures` | `live` downloads real data |
 | `AUTO_APPROVE` | off | Non-census builds go live without `approve` |
-| `GEOCODER`, `GEOCODER_URL` | `photon`, public Photon | Address search (only addresses are sent, never logged) |
+| `GEOCODER`, `GEOCODER_URL` | `photon`, public Photon | Address search (only addresses are sent, never logged); the pipeline also geocodes child care addresses with it |
+| `PIPELINE_GEOCODE_DELAY_MS` | `1100` | Pause between pipeline geocoding requests (Photon fair use); results are cached in `raw/` |
+| `PIPELINE_MAX_COVERAGE_DROP` | `0.1` | A city/metric coverage drop above this holds a live build from auto-approve |
 | `MAILER`, `SMTP_URL`, `ALERT_EMAIL_TO` | `console` | Pipeline alerts and the daily report digest |
 | `RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, `REPORT_RATE_LIMIT_MAX` | 300/min, 60/min, 5 per 10 min | Per-IP limits |
 | `TRUST_PROXY` | `false` (compose: `loopback,uniquelocal`) | Peers allowed to set `X-Forwarded-For`; `true` is refused |

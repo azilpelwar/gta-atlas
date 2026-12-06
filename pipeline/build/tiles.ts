@@ -227,8 +227,10 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
        SELECT p.id, 'dev_app',
               concat_ws(' · ',
                 CASE p.attrs->>'app_type' WHEN 'OZ' THEN 'Rezoning or official plan' WHEN 'SA' THEN 'Site plan' WHEN 'CD' THEN 'Condominium'
-                  WHEN 'SB' THEN 'Subdivision' WHEN 'PL' THEN 'Part lot control' ELSE 'Application' END,
-                nullif(initcap(trim(concat_ws(' ', p.attrs->>'num', p.attrs->>'street', p.attrs->>'stype', nullif(trim(p.attrs->>'sdir'), '')))), ''),
+                  WHEN 'SB' THEN 'Subdivision' WHEN 'PL' THEN 'Part lot control'
+                  ELSE coalesce(nullif(initcap(trim(p.attrs->>'app_type')), ''), 'Application') END,
+                coalesce(nullif(initcap(trim(p.attrs->>'address')), ''),
+                         nullif(initcap(trim(concat_ws(' ', p.attrs->>'num', p.attrs->>'street', p.attrs->>'stype', nullif(trim(p.attrs->>'sdir'), '')))), '')),
                 nullif(trim(p.attrs->>'status'), '')),
               p.geom
          FROM pois p WHERE p.version = $1 AND p.type = 'dev_app')

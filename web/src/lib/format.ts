@@ -72,8 +72,8 @@ export function isCity(s: string | null | undefined): s is keyof typeof CITY_LAB
 }
 export const UNIT_LABEL: Record<string, string> =
   LANG === 'fr'
-    ? { tor_nbhd: 'Quartier', mis_area: 'Secteur de caractère', ct_area: 'Secteur de recensement', ct: 'Secteur de recensement', peel_div: 'Division de police', hex: 'Cellule hexagonale', cmhc_zone: 'Zone du marché locatif' }
-    : { tor_nbhd: 'Neighbourhood', mis_area: 'Character area', ct_area: 'Census tract', ct: 'Census tract', peel_div: 'Police division', hex: 'Hex cell', cmhc_zone: 'Rental market zone' };
+    ? { district: 'District', tor_nbhd: 'Quartier', mis_area: 'Secteur de caractère', ct_area: 'Secteur de recensement', ct: 'Secteur de recensement', peel_div: 'Division de police', hex: 'Cellule hexagonale', cmhc_zone: 'Zone du marché locatif' }
+    : { district: 'District', tor_nbhd: 'Neighbourhood', mis_area: 'Character area', ct_area: 'Census tract', ct: 'Census tract', peel_div: 'Police division', hex: 'Hex cell', cmhc_zone: 'Rental market zone' };
 
 /** "better than 62%" of the city's areas; the top area reads "best in city" rather than "better than 100%". */
 export function fmtBetterThan(pct: number): string {

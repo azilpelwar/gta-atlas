@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import type { Meta, SearchResult } from '@/api/types';
 import { Button, Dialog, Icon } from '@/components/ui';
 import { useToast } from '@/components/Toast';
@@ -7,9 +7,9 @@ import { CompareTray } from '@/components/map/CompareTray';
 import { LayerDock } from '@/components/map/LayerDock';
 import { Legend } from '@/components/map/Legend';
 import { MapView, type HoverInfo } from '@/components/map/MapView';
-import { OverlayChips } from '@/components/map/OverlayChips';
+import { OverlayMenu } from '@/components/map/OverlayMenu';
 import { PrioritiesPanel, WelcomeCard } from '@/components/map/Priorities';
-import { SITE_LINKS, TopBar } from '@/components/map/TopBar';
+import { TopBar } from '@/components/map/TopBar';
 import { Tooltip } from '@/components/map/Tooltip';
 import { AreaPanel } from '@/components/panel/AreaPanel';
 import { useArea } from '@/hooks/api';
@@ -17,6 +17,14 @@ import { useReducedMotion, useTheme } from '@/hooks/useTheme';
 import { activeLayerId, readPrefs, useAtlas, writePrefs } from '@/state/atlas';
 import { S } from '@/lib/strings';
 import { CITY_LABEL, MAIN_UNITS } from '@/lib/format';
+import { levelAtZoom } from '@/lib/map-style';
+import { t } from '@/lib/i18n';
+
+const LEVEL_LABEL = {
+  district: { now: t('Showing districts', 'Districts affichés'), next: t('zoom in for neighbourhoods', 'zoomez pour les quartiers') },
+  area: { now: t('Showing neighbourhoods', 'Quartiers affichés'), next: t('zoom in for census tracts', 'zoomez pour les secteurs de recensement') },
+  tract: { now: t('Showing census tracts', 'Secteurs de recensement affichés'), next: '' },
+} as const;
 
 const CompareView = lazy(() => import('@/components/CompareView').then((m) => ({ default: m.CompareView })));
 
@@ -190,6 +198,9 @@ export function MapPage({ meta }: { meta: Meta }) {
   };
 
   const panelOpen = !!state.area;
+  const level = levelAtZoom(meta, active, zoom);
+  // Layers drawn only by CMHC zone or police division have no district / neighbourhood / tract steps.
+  const showsMainAreas = active === 'match' || Object.values(active.units).some((us) => us.some((u) => MAIN_UNITS.includes(u)));
   const tableHref = `/areas?layer=${active === 'match' ? 'match' : active.id}`;
 
   return (
@@ -263,17 +274,28 @@ export function MapPage({ meta }: { meta: Meta }) {
         )}
       </div>
 
-      {zoom < 8.3 && (
+      {zoom < 8.3 ? (
         <div className="pointer-events-none absolute left-1/2 top-24 z-20 -translate-x-1/2">
           <p className="map-float !rounded-full px-4 py-2 text-[13px] font-medium text-ds-text">{S.map.zoomIn}</p>
         </div>
+      ) : (
+        !welcome &&
+        showsMainAreas && (
+          // Which areas the colours are drawn for at this zoom (D-176), and what zooming in shows next.
+          <div className={`pointer-events-none absolute left-1/2 top-[92px] z-20 -translate-x-1/2 ${panelOpen && desktop ? 'lg:-ml-[210px]' : ''}`}>
+            <p role="status" className="map-float !rounded-full whitespace-nowrap px-3.5 py-1.5 text-[12px] text-ds-muted">
+              <span className="font-medium text-ds-text">{LEVEL_LABEL[level].now}</span>
+              {LEVEL_LABEL[level].next && <> · {LEVEL_LABEL[level].next}</>}
+            </p>
+          </div>
+        )
       )}
 
       {hover && desktop && !hover.id.startsWith('peel') && (
         <Tooltip meta={meta} hover={hover} active={active} priorities={state.priorities} />
       )}
 
-      {/* Bottom: legend (left), compare tray, overlay chips and the layer dock. */}
+      {/* Bottom: compact legend (left), compare tray (right), then topic tabs + overlays menu and the topic's layers. */}
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 p-3 ${panelOpen && desktop ? 'lg:pr-[436px]' : ''}`}
       >
@@ -306,22 +328,7 @@ export function MapPage({ meta }: { meta: Meta }) {
               </Button>
             )}
           </div>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="pointer-events-auto min-w-0">
-            <OverlayChips
-              meta={meta}
-              on={state.overlays}
-              onToggle={(id) =>
-                update({
-                  overlays: state.overlays.includes(id)
-                    ? state.overlays.filter((x) => x !== id)
-                    : [...state.overlays, id],
-                })
-              }
-            />
-          </div>
-          {state.compare.length > 0 ? (
+          {state.compare.length > 0 && (
             <div className="pointer-events-auto shrink-0">
               <CompareTray
                 meta={meta}
@@ -330,17 +337,6 @@ export function MapPage({ meta }: { meta: Meta }) {
                 onOpen={() => setCompareOpen(true)}
               />
             </div>
-          ) : (
-            <nav
-              aria-label="Footer"
-              className={`map-float pointer-events-auto hidden shrink-0 ${panelOpen ? '' : 'xl:flex'} gap-x-3 !rounded-full px-3 py-1.5 text-[12px] text-ds-muted`}
-            >
-              {SITE_LINKS.slice(1).map((l) => (
-                <Link key={l.to} to={l.to} className="hover:text-ds-text hover:underline">
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
           )}
         </div>
         <div className="pointer-events-auto">
@@ -350,6 +346,19 @@ export function MapPage({ meta }: { meta: Meta }) {
             hasPriorities={hasPriorities}
             theme={theme}
             onPick={(id) => update({ layer: id })}
+            trailing={
+              <OverlayMenu
+                meta={meta}
+                on={state.overlays}
+                onToggle={(id) =>
+                  update({
+                    overlays: state.overlays.includes(id)
+                      ? state.overlays.filter((x) => x !== id)
+                      : [...state.overlays, id],
+                  })
+                }
+              />
+            }
           />
         </div>
       </div>
@@ -364,6 +373,8 @@ export function MapPage({ meta }: { meta: Meta }) {
               id={state.area}
               indexEntry={indexEntry}
               priorities={state.priorities}
+              active={active}
+              overlays={state.overlays}
               pin={state.pin}
               inCompare={state.compare.includes(state.area)}
               onCompare={() => addCompare(state.area!)}
@@ -390,6 +401,8 @@ export function MapPage({ meta }: { meta: Meta }) {
               id={state.area}
               indexEntry={indexEntry}
               priorities={state.priorities}
+              active={active}
+              overlays={state.overlays}
               pin={state.pin}
               inCompare={state.compare.includes(state.area)}
               onCompare={() => addCompare(state.area!)}

@@ -26,7 +26,7 @@ export const layerSchema = z.object({
 export type LayerConfig = z.infer<typeof layerSchema>;
 
 const layersFileSchema = z.object({
-  zoom: z.object({ ct_from: z.number(), hex_from: z.number(), data_min: z.number() }),
+  zoom: z.object({ ct_from: z.number(), hex_from: z.number(), data_min: z.number(), district_until: z.number().default(10) }),
   dock_order: z.array(z.string()),
   layers: z.array(layerSchema),
   overlays: z.array(

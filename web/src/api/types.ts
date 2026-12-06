@@ -28,6 +28,8 @@ export interface LayerMeta {
   phase: number;
   year: string;
   classes: Record<City, Record<string, number[] | null>>;
+  /** Zoomed-out district view (D-176): one set of breaks ranked across the GTA. Absent in older versions. */
+  district_classes?: number[] | null;
   scored: Record<City, boolean>;
   stale: boolean;
   labels?: string[];
@@ -106,7 +108,7 @@ export interface Meta {
   sources: SourceMeta[];
   areas_index: AreaIndexEntry[];
   rates: Rates;
-  zoom: { ct_from: number; hex_from: number; data_min?: number };
+  zoom: { ct_from: number; hex_from: number; data_min?: number; district_until?: number };
   scoring: { min_units_per_city: number; low_conf_population: number; low_conf_events: number };
   coverage_box: { min_lat: number; max_lat: number; min_lng: number; max_lng: number };
   /** Cities with areas in this version, in display order (Phase 2). */

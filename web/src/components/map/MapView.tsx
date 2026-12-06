@@ -8,7 +8,7 @@ import { Protocol } from 'pmtiles';
 import type { LayerMeta, Meta } from '@/api/types';
 import type { ThemeName } from '@/design/tokens';
 import { MAP_NEUTRAL } from '@/design/tokens';
-import { CLICKABLE, dataLayers, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
+import { CLICKABLE, dataLayers, districtUntil, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -159,6 +159,13 @@ export function MapView(props: MapViewProps) {
     map.on('click', (e) => {
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
+      // A district has no panel: clicking it zooms in to its neighbourhoods (D-176).
+      if (f && f.sourceLayer === 'district') {
+        const dz = districtUntil(propsRef.current.meta, propsRef.current.active) ?? 10;
+        map.easeTo({ center: e.lngLat, zoom: Math.max(map.getZoom(), dz + 0.4), duration: propsRef.current.reducedMotion ? 0 : 600 });
+        propsRef.current.onHover(null);
+        return;
+      }
       propsRef.current.onSelect(f ? String(f.properties.id) : null, f?.properties as Record<string, unknown> | undefined);
     });
     return () => {
@@ -193,7 +200,7 @@ export function MapView(props: MapViewProps) {
     const add = (l: LayerSpecification, before?: string) => map.addLayer(l, before && map.getLayer(before) ? before : undefined);
     for (const l of dataLayers(meta, active, priorities, theme)) add(l, firstSymbol);
     for (const l of overlayLayers(meta, overlays, theme)) add(l, firstSymbol);
-    for (const l of interactionLayers(meta, theme)) add(l, firstSymbol);
+    for (const l of interactionLayers(meta, theme, active)) add(l, firstSymbol);
     const n = MAP_NEUTRAL[theme];
     const highlight = [selectedId, ...compareIds].filter(Boolean) as string[];
     for (const u of CLICKABLE) {

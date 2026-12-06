@@ -160,6 +160,38 @@ describe('fixture build', () => {
     for (const p of props) for (const [k, v] of Object.entries(p)) if (k.startsWith('c_')) expect(Number(v)).toBeLessThanOrEqual(6);
   });
 
+  it('writes a zoomed-out district layer ranked across the GTA, with GTA-wide breaks in meta (D-176)', async () => {
+    const pm = new PMTiles(new FileSource(await readFile(path.join(DATA, 'v20261206', 'areas.pmtiles'))));
+    const z = 9;
+    const n = 2 ** z;
+    const x = Math.floor(((-79.4 + 180) / 360) * n);
+    const latRad = (43.68 * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+    const props: Record<string, unknown>[] = [];
+    for (const dx of [-1, 0]) {
+      const t = await pm.getZxy(z, x + dx, y);
+      if (!t) continue;
+      const raw = new Uint8Array(t.data);
+      const vt = new VectorTile(new PbfReader(raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw));
+      const layer = vt.layers.district;
+      if (layer) for (let i = 0; i < layer.length; i++) props.push(layer.feature(i).properties);
+    }
+    expect(props.length).toBeGreaterThan(0);
+    expect(props.some((p) => p.city === 'toronto')).toBe(true);
+    expect(props.some((p) => p.name === 'Mississauga')).toBe(true);
+    for (const p of props) {
+      expect(p.unit).toBe('district');
+      expect(String(p.id)).toMatch(/^district_[a-z]+_[a-z0-9-]+$/);
+      expect(Number(p.c_l08)).toBeLessThanOrEqual(6);
+    }
+    // Districts are tile-only: never an area, so no panel, page or search entry.
+    expect((await pool.query(`SELECT count(*)::int AS n FROM areas WHERE id LIKE 'district_%'`)).rows[0].n).toBe(0);
+    const meta = (await pool.query(`SELECT meta FROM data_versions WHERE version = 'v20261206'`)).rows[0].meta;
+    const income = meta.layers.find((l: { id: string }) => l.id === 'l08');
+    expect(income.district_classes).toHaveLength(6);
+    expect(meta.zoom.district_until).toBe(10);
+  });
+
   it('a rebuild with unchanged inputs is discarded as no_change (idempotent)', async () => {
     const again = await runBuild(base());
     expect(again.status).toBe('no_change');

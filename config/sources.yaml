@@ -45,7 +45,7 @@ sources:
     name: Official Plan Character Areas
     publisher: City of Mississauga
     licence: City of Mississauga Open Data Terms of Use (verify before launch)
-    page: https://data.mississauga.ca/
+    page: https://data.mississauga.ca/datasets/1306fbfeab304abc9b6f988a2a478dce_0
     format: geojson
     role: boundary
     refresh: monthly
@@ -78,7 +78,7 @@ sources:
     name: Peel Regional Police divisions
     publisher: Peel Regional Police
     licence: Terms to confirm
-    page: https://www.peelpolice.ca/
+    page: https://www.peelpolice.ca/news/crime-statistics-and-maps/
     format: geojson
     role: boundary
     refresh: yearly
@@ -124,7 +124,7 @@ sources:
     rounded: true
     publisher: City of Mississauga (Statistics Canada 2021 Census custom tabulation)
     licence: City of Mississauga Open Data Terms of Use (verify before launch); Statistics Canada Open Licence
-    page: https://data.mississauga.ca/
+    page: https://data.mississauga.ca/datasets/87b4f4627b5d4beeaf725eee3c6e423f_0
     attribution: "Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an endorsement by Statistics Canada of this product."
     format: arcgis_census
     role: census
@@ -643,7 +643,7 @@ sources:
     name: Official Plan Schedule G, secondary plan areas (area names)
     publisher: City of Brampton
     licence: City of Brampton open data terms (verify before launch)
-    page: https://geohub.brampton.ca/
+    page: https://geohub.brampton.ca/datasets/eeb198f7e52a4315a8225d23394d3834_0
     format: geojson
     role: boundary
     unit: label_area
@@ -658,7 +658,7 @@ sources:
     name: 2021 Census, Durham Region census tracts
     publisher: Region of Durham
     licence: Region of Durham Open Data Licence (verify before launch)
-    page: https://opendata.durham.ca/
+    page: https://opendata.durham.ca/search?q=census%20tracts
     format: geojson
     role: boundary
     unit: ct_area
@@ -673,7 +673,7 @@ sources:
     name: Durham Region municipal boundaries (area names)
     publisher: Region of Durham
     licence: Region of Durham Open Data Licence (verify before launch)
-    page: https://opendata.durham.ca/
+    page: https://opendata.durham.ca/search?q=municipal%20boundaries
     format: geojson
     role: boundary
     unit: muni
@@ -688,7 +688,7 @@ sources:
     name: Durham communities (area names)
     publisher: Region of Durham
     licence: Region of Durham Open Data Licence (verify before launch)
-    page: https://opendata.durham.ca/
+    page: https://opendata.durham.ca/search?q=communities
     format: geojson
     role: pois
     poi_type: community
@@ -702,7 +702,7 @@ sources:
     name: Major Crime Indicators
     publisher: Toronto Police Service
     licence: Open Government Licence – Toronto
-    page: https://data.torontopolice.on.ca/
+    page: https://open.toronto.ca/dataset/major-crime-indicators/
     format: csv
     role: incidents
     kind: crime
@@ -717,7 +717,7 @@ sources:
     name: Motor vehicle collisions involving killed or seriously injured persons
     publisher: Toronto Police Service
     licence: Open Government Licence – Toronto
-    page: https://data.torontopolice.on.ca/
+    page: https://open.toronto.ca/dataset/motor-vehicle-collisions-involving-killed-or-seriously-injured-persons/
     format: csv
     role: incidents
     kind: ksi
@@ -734,7 +734,7 @@ sources:
     name: Peel Regional Police annual statistical report (major crimes by division)
     publisher: Peel Regional Police
     licence: Published report; manual entry with a second-person check
-    page: https://www.peelpolice.ca/en/who-we-are/annual-reports.aspx
+    page: https://www.peelpolice.ca/who-we-are/reports-documents-and-plans/
     format: csv
     role: zones
     zone_unit: peel_div
@@ -858,7 +858,7 @@ sources:
     name: Park Boundary
     publisher: City of Mississauga
     licence: City of Mississauga Open Data Terms of Use (verify before launch)
-    page: https://data.mississauga.ca/
+    page: https://data.mississauga.ca/datasets/2c0fa357591f429bb8cc4a7a1f1646b2_1
     format: geojson
     role: parks
     refresh: monthly
@@ -895,7 +895,7 @@ sources:
     name: Frequent Rapid Transit Network (planned and under construction)
     publisher: Metrolinx
     licence: Open Government Licence – Ontario – Metrolinx
-    page: https://www.metrolinx.com/
+    page: https://www.metrolinx.com/en/about-us/open-data
     format: geojson
     role: overlays
     overlay_type: future_transit
@@ -909,7 +909,7 @@ sources:
     name: Pearson airport operating area and NEF 25 contour (traced)
     publisher: Greater Toronto Airports Authority (traced map)
     licence: Published map; terms to confirm
-    page: https://www.torontopearson.com/
+    page: https://www.torontopearson.com/en/community/noise-management/noise-management-program/land-use-planning
     format: geojson
     role: overlays
     overlay_type: airport_noise
@@ -923,7 +923,7 @@ sources:
     name: Billy Bishop airport noise contour
     publisher: Transport Canada (traced)
     licence: Published report; terms to confirm
-    page: https://www.billybishopairport.com/
+    page: https://www.billybishopairport.com/wp-content/uploads/2025/06/2023_Noise-Exposure-Contour-Report_EN.pdf
     format: geojson
     role: overlays
     overlay_type: airport_noise
@@ -937,7 +937,7 @@ sources:
     name: Regulatory flood plain
     publisher: Toronto and Region Conservation Authority
     licence: TRCA open data terms (verify before launch)
-    page: https://trca-camaps.opendata.arcgis.com/
+    page: https://trca-camaps.opendata.arcgis.com/datasets/50ee80b4a2dc4d3ebfb71a2fc33d597a_1
     # Live: TRCA's published Floodline_TRCA_Polygon layer, "a generalized representation of the regulatory flood plain".
     format: geojson
     role: overlays
@@ -954,7 +954,7 @@ sources:
     name: Floodplain (Credit Valley Conservation)
     publisher: Credit Valley Conservation
     licence: CVC Open Data Licence v1.0
-    page: https://geohub.cvc.ca/
+    page: https://cvc-camaps.opendata.arcgis.com/datasets/dccfd6e815b24998a4671ec45fca203a_0
     attribution: "Contains information made available under Credit Valley Conservation's Open Data Licence v1.0."
     format: geojson
     role: overlays
@@ -1060,7 +1060,7 @@ sources:
     name: Site plan applications (active)
     publisher: City of Mississauga
     licence: City of Mississauga Open Data Terms of Use (verify before launch)
-    page: https://data.mississauga.ca/
+    page: https://data.mississauga.ca/datasets/85536f145719436ebde8d31f36d11d83_0
     format: csv
     role: pois
     poi_type: dev_app
@@ -1080,7 +1080,7 @@ sources:
     name: Official plan, zoning and subdivision applications (active)
     publisher: City of Brampton
     licence: City of Brampton Open Data Licence (verify before launch)
-    page: https://geohub.brampton.ca/
+    page: https://geohub.brampton.ca/datasets/6b38d99be0484aada17668992f51e3c7_9
     format: csv
     role: pois
     poi_type: dev_app
@@ -1101,7 +1101,7 @@ sources:
     name: Site plan applications (active)
     publisher: City of Brampton
     licence: City of Brampton Open Data Licence (verify before launch)
-    page: https://geohub.brampton.ca/
+    page: https://geohub.brampton.ca/datasets/6b38d99be0484aada17668992f51e3c7_11
     format: csv
     role: pois
     poi_type: dev_app
@@ -1120,7 +1120,7 @@ sources:
     name: Issued building permits
     publisher: City of Mississauga
     licence: City of Mississauga Open Data Terms of Use (verify before launch)
-    page: https://data.mississauga.ca/
+    page: https://data.mississauga.ca/datasets/978ce8c2c5844486b5d768420fa9c72d_0
     format: csv
     role: pois
     poi_type: permit
@@ -1138,7 +1138,7 @@ sources:
     name: Building permits
     publisher: City of Brampton
     licence: City of Brampton Open Data Licence (verify before launch)
-    page: https://geohub.brampton.ca/
+    page: https://geohub.brampton.ca/search?q=building%20permits
     format: csv
     role: pois
     poi_type: permit

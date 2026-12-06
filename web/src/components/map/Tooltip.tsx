@@ -9,7 +9,9 @@ import { t } from '@/lib/i18n';
 
 /** FR-08: name, unit, active value with units, match score if set, top 3 facts. Follows the pointer. */
 export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover: HoverInfo; active: LayerMeta | 'match'; priorities: Record<string, number> }) {
-  const area = useArea(useDebounced(hover.id, 120));
+  // Districts (D-176) are tile-only: no area record to fetch.
+  const isDistrict = hover.unit === 'district';
+  const area = useArea(useDebounced(isDistrict ? null : hover.id, 120));
   const city = isCity(hover.city) ? hover.city : 'toronto';
   const hasMatch = Object.values(priorities).some((w) => w > 0);
   const match = hasMatch ? computeMatch(meta, priorities, pctFromTileProps(hover.props)) : null;
@@ -21,7 +23,7 @@ export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover
     else if (m && (m.status === 'suppressed' || m.status === 'not_available')) valueLine = m.status === 'suppressed' ? S.panel.suppressed : S.panel.notAvailable;
     else {
       const c = Number(hover.props[`c_${active.id}`]);
-      const breaks = active.classes[city]?.[hover.unit];
+      const breaks = isDistrict ? active.district_classes : active.classes[city]?.[hover.unit];
       if (breaks && c >= 0 && c <= 4) valueLine = `${fmtShort(breaks[c]!, active.value_unit, active.precision)} to ${fmtShort(breaks[c + 1]!, active.value_unit, active.precision)}`;
     }
   }
@@ -42,6 +44,7 @@ export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover
       <p className="mt-0.5 text-[12px] text-ds-muted">
         {UNIT_LABEL[hover.unit] ?? hover.unit} · {CITY_LABEL[city]}
       </p>
+      {isDistrict && <p className="mt-0.5 text-[12px] text-ds-muted">{t('Ranked across the GTA. Average of its neighbourhoods, weighted by population.', 'Classé dans toute la RGT. Moyenne de ses quartiers, pondérée par la population.')}</p>}
       {valueLine && (
         <p className="mt-2 text-[14px] text-ds-text">
           <span className="text-ds-muted">{active !== 'match' ? active.tooltip_label : ''}: </span>
@@ -54,7 +57,7 @@ export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover
             <span className="text-ds-muted">{S.legend.notEnough}</span>
           ) : (
             <>
-              <span className="font-medium tabular-nums">{fmt(S.panel.match, { score: match.score, city: CITY_LABEL[city] })}</span>
+              <span className="font-medium tabular-nums">{isDistrict ? fmt(t('Match {score} / 100 across the GTA', 'Correspondance {score} / 100 dans la RGT'), { score: match.score }) : fmt(S.panel.match, { score: match.score, city: CITY_LABEL[city] })}</span>
               {match.used < match.chosen && <span className="block text-[12px] text-ds-muted">{fmt(S.panel.partialMatch, { used: match.used, chosen: match.chosen })}</span>}
             </>
           )}
@@ -70,7 +73,7 @@ export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[12px] text-ds-muted">{t('Click for details', 'Cliquez pour les détails')}</p>
+      <p className="mt-2 text-[12px] text-ds-muted">{isDistrict ? t('Click to zoom in to its neighbourhoods', 'Cliquez pour voir ses quartiers') : t('Click for details', 'Cliquez pour les détails')}</p>
     </div>
   );
 }

@@ -21,6 +21,12 @@ No login anywhere (SPEC.md §1). The map screen is full-bleed (D-117); content p
   (FR-05), toggle overlays (FR-07), hover/tap areas (FR-08, FR-09), open the area panel (FR-10) with Nearby
   (FR-11), Costs (FR-14, FR-15) and Report a problem (FR-20), add up to 3 areas to compare (FR-13), share (FR-19),
   open the legend's "View as table" (§8 Accessibility), toggle the theme (FR-22).
+- **Layout (D-177):** topic tabs (My match, Safety, Schools, Getting around, People, Homes, Parks and environment,
+  More) above the chosen topic's layer cards; an "Overlays (n)" button opens the overlay list; the legend is compact
+  (ramp, low/high, scope line) with "Details" for per-city breaks, keys, caveat, table and sources. A level chip
+  under the top bar says which areas are drawn ("Showing districts · zoom in for neighbourhoods"). Below zoom 10 the
+  map shows districts ranked across the GTA; clicking one zooms in (D-176). The area panel keeps a fixed section
+  order and opens only the active layer's and on overlays' sections; the others show one headline figure.
 - **URL params (`v=1`):** `c=lng,lat,zoom`, `layer`, `ov` (comma list), `p` (chip:weight list), `a` (selected
   area), `cmp` (comma list), `pin=lat,lng`. Unknown params are ignored with a toast (E-26). No address ever goes in
   the URL; L13 never appears in any param (AC-14).

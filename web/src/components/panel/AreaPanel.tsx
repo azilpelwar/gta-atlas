@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { AreaIndexEntry, AreaRecord, Meta } from '@/api/types';
+import type { AreaIndexEntry, AreaRecord, LayerMeta, Meta } from '@/api/types';
 import { Alert, Button, Icon, IconWell, Skeleton, SkeletonRows, type IconName } from '@/components/ui';
 import { useArea } from '@/hooks/api';
-import { CITY_LABEL, MAIN_UNITS, UNIT_LABEL, fmtDistance, fmtNumber } from '@/lib/format';
+import { CITY_LABEL, MAIN_UNITS, UNIT_LABEL, fmtDistance, fmtNumber, fmtShort } from '@/lib/format';
 import { computeMatch, pctFromRecord } from '@/lib/match';
 import { SECTIONS, SECTION_OF } from '@/lib/sections';
 import { fmt, S } from '@/lib/strings';
@@ -29,8 +29,10 @@ export function sourcesOf(items: { source: string; year: string }[], sourceName:
 }
 
 /** One "Sources" affordance per section (D-156): an info button in the header opens the list of sources and years. */
-function Section({ id, title, icon, children, defaultOpen = true, sources }: { id: string; title: string; icon: IconName; children: ReactNode; defaultOpen?: boolean; sources?: SectionSource[] }) {
+function Section({ id, title, icon, children, defaultOpen = true, sources, summary }: { id: string; title: string; icon: IconName; children: ReactNode; defaultOpen?: boolean; sources?: SectionSource[]; summary?: string | null }) {
   const [open, setOpen] = useState(defaultOpen);
+  // Follows the map: switching layers opens that layer's section and folds the others (D-177).
+  useEffect(() => setOpen(defaultOpen), [defaultOpen]);
   const [showSources, setShowSources] = useState(false);
   const hasSources = !!sources && sources.length > 0;
   return (
@@ -39,7 +41,10 @@ function Section({ id, title, icon, children, defaultOpen = true, sources }: { i
         <h3 id={`sec-${id}`} className="min-w-0 flex-1">
           <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 text-left">
             <IconWell size="sm"><Icon name={icon} size={18} /></IconWell>
-            <span className="flex-1 text-[15px] font-medium tracking-tight text-ds-text">{title}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-medium tracking-tight text-ds-text">{title}</span>
+              {!open && summary && <span className={`block truncate ${META}`}>{summary}</span>}
+            </span>
             <Icon name={open ? 'chevronUp' : 'chevronDown'} size={18} className="text-ds-muted" />
           </button>
         </h3>
@@ -75,8 +80,12 @@ function Section({ id, title, icon, children, defaultOpen = true, sources }: { i
   );
 }
 
-export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, onCompare, onShare, onClose, onSelect }: {
+export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, onCompare, onShare, onClose, onSelect, active, overlays = [] }: {
   meta: Meta;
+  /** Overlays switched on: the section that holds each overlay's figure opens too (D-177). */
+  overlays?: string[];
+  /** The map's active layer: its section opens, the others fold to one line (D-177). */
+  active?: LayerMeta | 'match';
   id: string;
   indexEntry?: AreaIndexEntry;
   priorities: Record<string, number>;
@@ -170,14 +179,44 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
           </div>
         )}
         {q.isPending && <div className="space-y-4 px-5"><SkeletonRows rows={6} label={t('Loading area', 'Chargement du secteur')} /></div>}
-        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} rounded={rounded} precisionOf={precisionOf} onReport={() => setReporting(true)} />}
+        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} rounded={rounded} precisionOf={precisionOf} onReport={() => setReporting(true)} openIds={openSections(meta, active, priorities, overlays)} />}
       </div>
       {rec && <ReportForm area={rec} open={reporting} onClose={() => setReporting(false)} />}
     </aside>
   );
 }
 
-function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport }: {
+/** Sections to open for the map's layer: its own, or for My match the sections of the chosen priorities. */
+const OVERLAY_SECTION: Record<string, string> = { dev_apps: 'homes', schools: 'schools', transit: 'getting_around', flood: 'environment' };
+
+/** Sections to open: the map layer's own (for My match, the sections of the chosen priorities) plus each on overlay's. */
+export function openSections(meta: Meta, active: LayerMeta | 'match' | undefined, priorities: Record<string, number>, overlays: string[] = []): Set<string> | null {
+  if (!active) return null;
+  let ids: string[];
+  if (active !== 'match') ids = [SECTION_OF.get(active.metric) ?? 'more'];
+  else {
+    const layers = new Map(meta.layers.map((l) => [l.id, l]));
+    ids = meta.chips
+      .filter((c) => (priorities[c.id] ?? 0) > 0)
+      .flatMap((c) => c.inputs.map((i) => SECTION_OF.get(layers.get(i.layer)?.metric ?? '')))
+      .filter((x): x is string => !!x);
+    if (!ids.length) return null;
+  }
+  for (const o of overlays) if (OVERLAY_SECTION[o]) ids.push(OVERLAY_SECTION[o]);
+  return new Set(ids);
+}
+
+/** One line for a folded section: its first metric with a value, e.g. "Major crimes 18.4 per 1,000 residents". */
+function summaryOf(rec: AreaRecord, metrics: string[], precisionOf: Map<string, number>): string | null {
+  for (const id of metrics) {
+    const m = rec.metrics[id];
+    if (m && m.value !== null) return `${m.label} ${fmtShort(m.value, m.unit, precisionOf.get(id))}`;
+  }
+  return null;
+}
+
+function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport, openIds }: {
+  openIds: Set<string> | null;
   meta: Meta;
   rec: AreaRecord;
   pin: { lat: number; lng: number } | null;
@@ -204,7 +243,7 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
         const bs = (sec.breakdowns ?? []).filter((b) => rec.breakdowns[b]);
         const reason = ms.length === 0 && bs.length === 0 ? (sec.id === 'safety' && city === 'durham' ? t('Durham Regional Police crime data is not loaded yet.', 'Les données de criminalité de la police régionale de Durham ne sont pas encore chargées.') : t('No published data for this area yet.', 'Aucune donnée publiée pour ce secteur pour le moment.')) : null;
         return (
-          <Section key={sec.id} id={sec.id} title={sec.title} icon={sec.icon} defaultOpen={sec.id !== 'people'} sources={sourcesOf([...ms.map((m) => rec.metrics[m]!), ...bs.map((b) => rec.breakdowns[b]!)].filter((x) => x.status !== 'not_available'), sourceName)}>
+          <Section key={sec.id} id={sec.id} title={sec.title} icon={sec.icon} defaultOpen={openIds ? openIds.has(sec.id) : sec.id !== 'people'} summary={summaryOf(rec, ms, precisionOf)} sources={sourcesOf([...ms.map((m) => rec.metrics[m]!), ...bs.map((b) => rec.breakdowns[b]!)].filter((x) => x.status !== 'not_available'), sourceName)}>
             {reason ? (
               <p className="py-2 text-[14px] text-ds-muted">{S.panel.notAvailable}. {reason}</p>
             ) : (
@@ -234,13 +273,13 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
         );
       })}
       {more.length > 0 && (
-        <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={false} sources={sourcesOf(more.map((m) => rec.metrics[m]!).filter((x) => x.status !== 'not_available'), sourceName)}>
+        <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={!!openIds?.has('more')} sources={sourcesOf(more.map((m) => rec.metrics[m]!).filter((x) => x.status !== 'not_available'), sourceName)}>
           <div className="divide-y divide-ds-border">
             {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} rounded={rounded.has(rec.metrics[m]!.source)} />)}
           </div>
         </Section>
       )}
-      <Section id="costs" title={S.costs.title} icon="calculator">
+      <Section id="costs" title={S.costs.title} icon="calculator" defaultOpen={!openIds || openIds.has('homes')}>
         <CostCalculator rates={meta.rates} city={city} />
       </Section>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ds-border px-5 py-4 text-[13px]">

@@ -77,7 +77,7 @@ The live data version and everything the map needs to start. Cached; responds wi
   ],
   "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale", "district": "Old Toronto" } ],
   "rates": { "as_of": "2026-01-01", "…": "see config/rates.yaml" },
-  "zoom": { "ct_from": 11, "hex_from": 13 },
+  "zoom": { "ct_from": 11, "hex_from": 13, "district_until": 10 },
   "coverage_box": { "min_lat": 43.4, "max_lat": 44.5, "min_lng": -80.1, "max_lng": -78.6 },
   "cities": [
     { "id": "toronto", "label": "Toronto", "bbox": [-79.639, 43.581, -79.115, 43.855] },
@@ -98,6 +98,9 @@ The live data version and everything the map needs to start. Cached; responds wi
 - `ramp`: the colour family of the layer group: `safety`, `schools`, `transit`, `people`, `housing`, `amenities`,
   `environment` (sequential, one hue each) or `diverging` (score vs average, `scale: "diverging"`) (D-157).
   `areas_index[].district` is the area's district or null (D-158).
+- `layers[].district_classes`: 6 class breaks for the zoomed-out district view, ranked across the GTA, or null when
+  the layer has no district values; `zoom.district_until`: the zoom below which districts are drawn (D-176).
+  Both are absent in versions built before them.
 - 503 `NO_LIVE_DATA` before the first version is live.
 
 `classes[city][unit]` hold 6 break values (5 classes) for each display unit, or `null` when that unit has no

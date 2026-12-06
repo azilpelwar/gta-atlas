@@ -23,7 +23,23 @@ interface TileLayer {
   maxZoom: number;
 }
 
-const BOUNDS: [number, number, number, number] = [-79.9, 43.4, -79.05, 43.9];
+/** Fallback when an archive has no features: the original Toronto + Mississauga box. */
+const DEFAULT_BOUNDS: [number, number, number, number] = [-79.9, 43.4, -79.05, 43.9];
+
+/**
+ * Tile range from the data itself. A fixed Toronto + Mississauga box left Durham (east of -79.05) and north Brampton
+ * without tiles at street zoom once Phase 2 added them (D-176).
+ */
+async function boundsOf(db: Q, tables: string[]): Promise<[number, number, number, number]> {
+  const r = await db.query<{ x1: number | null; y1: number | null; x2: number | null; y2: number | null }>(
+    `SELECT ST_XMin(e) AS x1, ST_YMin(e) AS y1, ST_XMax(e) AS x2, ST_YMax(e) AS y2
+       FROM (SELECT ST_Transform(ST_SetSRID(ST_Extent(geom)::geometry, 3857), 4326) AS e
+               FROM (${tables.map((t) => `SELECT geom FROM ${t}`).join(' UNION ALL ')}) u) t`,
+  );
+  const b = r.rows[0];
+  if (!b || b.x1 === null || b.y1 === null || b.x2 === null || b.y2 === null) return DEFAULT_BOUNDS;
+  return [b.x1, b.y1, b.x2, b.y2];
+}
 
 function lng2tile(lng: number, z: number) {
   return Math.floor(((lng + 180) / 360) * 2 ** z);
@@ -50,6 +66,7 @@ async function writeArchive(db: Q, file: string, layers: TileLayer[], metadata: 
     await db.query(`ANALYZE ${l.table}`);
     cols.set(l.name, await columnsOf(db, l.table));
   }
+  const BOUNDS = await boundsOf(db, layers.map((l) => l.table));
   const minZoom = Math.min(...layers.map((l) => l.minZoom));
   const maxZoom = Math.max(...layers.map((l) => l.maxZoom));
   for (let z = minZoom; z <= maxZoom; z++) {
@@ -184,6 +201,7 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
     db,
     path.join(outDir, 'areas.pmtiles'),
     [
+      { name: 'district', table: 'stg.tl_district', minZoom: 8, maxZoom: 10 },
       { name: 'tor_nbhd', table: 'stg.tl_tor_nbhd', minZoom: 8, maxZoom: 14 },
       { name: 'mis_area', table: 'stg.tl_mis_area', minZoom: 8, maxZoom: 14 },
       { name: 'ct_area', table: 'stg.tl_ct_area', minZoom: 8, maxZoom: 14 },

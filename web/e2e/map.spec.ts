@@ -47,8 +47,21 @@ test.describe('Map screen', () => {
     await waitForMap(page);
     await page.getByRole('combobox').fill('geocoder down');
     await expect(page.getByText(/unavailable/i).first()).toBeVisible();
-    await page.getByRole('radio', { name: /Safety/ }).click();
-    await expect(page.getByRole('radio', { name: /Safety/ })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('tab', { name: /Safety/ }).click();
+    await expect(page.getByRole('radio', { name: /^Safety/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('zoomed out shows districts ranked across the GTA; zooming in switches to neighbourhoods (D-176)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&layer=l08&c=-79.45,43.68,9');
+    await waitForMap(page);
+    await expect(page.getByText('Showing districts')).toBeVisible();
+    await expect(page.getByTestId('legend-scope')).toHaveText(/ranked across the GTA/);
+    await page.goto('/?v=1&layer=l08&c=-79.45,43.68,10.5');
+    await waitForMap(page);
+    await expect(page.getByText('Showing neighbourhoods')).toBeVisible();
+    await expect(page.getByTestId('legend-scope')).toHaveText(/ranked within each city/);
+    await page.screenshot({ path: '../.harness/screenshots/map-districts.png' });
   });
 
   test('area page link opens the map on that area; unknown slug shows not found', async ({ page }) => {
@@ -64,6 +77,8 @@ test.describe('Map screen', () => {
     await page.goto('/?v=1&a=tor_nbhd_070');
     const panel = page.getByRole('complementary');
     await expect(panel.getByRole('heading', { name: 'South Riverdale' })).toBeVisible();
+    // The calculator folds unless a Homes layer is on (D-177); open it.
+    await panel.getByRole('button', { name: /^Costs|^Cost/ }).first().click();
     await panel.getByLabel(/price/i).first().fill('1,000,000');
     await expect(panel.getByText(/16,475/).first()).toBeVisible();
     await panel.getByRole('button', { name: 'Report a problem' }).click();

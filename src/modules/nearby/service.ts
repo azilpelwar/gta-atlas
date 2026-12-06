@@ -14,6 +14,8 @@ const BOARD_LOOKUP: [RegExp, string][] = [
   [/^peel|pdsb/i, 'https://www.peelschools.org/'],
   [/viamonde/i, 'https://csviamonde.ca/'],
   [/monavenir|mon avenir/i, 'https://www.cscmonavenir.ca/'],
+  [/durham\s*(catholic|cdsb)|^dcdsb/i, 'https://www.dcdsb.ca/our-schools/find-my-local-catholic-school/'],
+  [/durham\s*(district\s*school|dsb)|^ddsb/i, 'https://www.ddsb.ca/schools/find-my-school/'],
 ];
 export function boardLookupUrl(board: string): string | null {
   return BOARD_LOOKUP.find(([re]) => re.test(board))?.[1] ?? null;

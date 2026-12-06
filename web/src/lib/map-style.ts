@@ -11,9 +11,30 @@ import { CITIES, MAIN_UNIT } from '@/lib/format';
 
 export const CLASS_LOW = 5;
 export const CLASS_NA = 6;
-export const AREA_UNITS = ['tor_nbhd', 'mis_area', 'ct_area', 'peel_div', 'ct', 'hex', 'cmhc_zone'] as const;
+export const AREA_UNITS = ['district', 'tor_nbhd', 'mis_area', 'ct_area', 'peel_div', 'ct', 'hex', 'cmhc_zone'] as const;
 export type TileUnit = (typeof AREA_UNITS)[number];
-export const CLICKABLE: TileUnit[] = ['tor_nbhd', 'mis_area', 'ct_area', 'ct'];
+export const CLICKABLE: TileUnit[] = ['district', 'tor_nbhd', 'mis_area', 'ct_area', 'ct'];
+const MAIN: readonly string[] = ['tor_nbhd', 'mis_area', 'ct_area'];
+
+/**
+ * Zoom below which cities show as ~16 districts ranked across the GTA (D-176), or null when this layer has no
+ * district view (older data, or a layer with no district values such as rents by CMHC zone).
+ */
+export function districtUntil(meta: Meta, layer: LayerMeta | 'match'): number | null {
+  const z = meta.zoom.district_until;
+  if (z === undefined || z === null) return null;
+  if (layer === 'match') return z;
+  return layer.district_classes ? z : null;
+}
+
+export type ZoomLevel = 'district' | 'area' | 'tract';
+
+/** What the map shows at this zoom for the main areas (for the "Showing ..." chip and the legend). */
+export function levelAtZoom(meta: Meta, layer: LayerMeta | 'match', zoom: number): ZoomLevel {
+  const d = districtUntil(meta, layer);
+  if (d !== null && zoom < d) return 'district';
+  return zoom >= meta.zoom.ct_from ? 'tract' : 'area';
+}
 
 export interface UnitView {
   unit: TileUnit;
@@ -25,6 +46,7 @@ export interface UnitView {
 /** Which tile units draw the active layer, and at which zooms (SPEC.md §4 Zoom rules). */
 export function unitViews(meta: Meta, layer: LayerMeta | 'match'): UnitView[] {
   const { ct_from, hex_from } = meta.zoom;
+  const dz = districtUntil(meta, layer);
   const views: UnitView[] = [];
   const cities: City[] = [...CITIES];
   // My match draws each city's main areas, then tracts at street zoom where the city has both.
@@ -35,9 +57,16 @@ export function unitViews(meta: Meta, layer: LayerMeta | 'match'): UnitView[] {
     const coarse = units.find((u) => u !== 'ct' && u !== 'hex');
     if (coarse) {
       const max = units.includes('ct') ? ct_from : units.includes('hex') ? hex_from : 24;
-      const existing = views.find((v) => v.unit === coarse && v.maxzoom === max);
+      // Main areas give way to districts when zoomed out (D-176); police divisions and CMHC zones never do.
+      const min = dz !== null && MAIN.includes(coarse) ? dz : 7;
+      if (min === dz) {
+        const d = views.find((v) => v.unit === 'district');
+        if (d) d.cities.push(city);
+        else views.push({ unit: 'district', minzoom: 7, maxzoom: dz, cities: [city] });
+      }
+      const existing = views.find((v) => v.unit === coarse && v.maxzoom === max && v.minzoom === min);
       if (existing) existing.cities.push(city);
-      else views.push({ unit: coarse as TileUnit, minzoom: 7, maxzoom: max, cities: [city] });
+      else views.push({ unit: coarse as TileUnit, minzoom: min, maxzoom: max, cities: [city] });
     }
     if (units.includes('hex')) {
       const v = views.find((x) => x.unit === 'hex');
@@ -132,11 +161,14 @@ export function dataLayers(meta: Meta, active: LayerMeta | 'match', priorities: 
 }
 
 /** Hover and selection outlines (feature-state), and invisible hit layers so areas stay clickable on any layer. */
-export function interactionLayers(meta: Meta, theme: ThemeName): LayerSpecification[] {
+export function interactionLayers(meta: Meta, theme: ThemeName, active: LayerMeta | 'match' = 'match'): LayerSpecification[] {
   const n = MAP_NEUTRAL[theme];
   const { ct_from } = meta.zoom;
-  const zooms: Record<string, [number, number]> = { tor_nbhd: [7, ct_from], mis_area: [7, ct_from], ct_area: [7, 24], ct: [ct_from, 24] };
-  return CLICKABLE.flatMap((u) => [
+  const dz = districtUntil(meta, active);
+  const from = dz ?? 7;
+  const zooms: Record<string, [number, number]> = { tor_nbhd: [from, ct_from], mis_area: [from, ct_from], ct_area: [from, 24], ct: [ct_from, 24] };
+  if (dz !== null) zooms.district = [7, dz];
+  return CLICKABLE.filter((u) => zooms[u]).flatMap((u) => [
     { id: `hit-${u}`, type: 'fill', source: 'areas', 'source-layer': u, minzoom: zooms[u]![0], maxzoom: zooms[u]![1], paint: { 'fill-color': '#000', 'fill-opacity': 0 } },
     {
       id: `state-${u}`, type: 'line', source: 'areas', 'source-layer': u, minzoom: zooms[u]![0], maxzoom: zooms[u]![1],

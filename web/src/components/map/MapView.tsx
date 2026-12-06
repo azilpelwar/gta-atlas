@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import maplibregl, { type LayerSpecification, type MapGeoJSONFeature, type StyleSpecification } from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
+import type { LayerSpecification, MapGeoJSONFeature, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// maplibre-gl 6 is ESM only: bundlers must point it at its worker module (v5-to-v6 migration guide).
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import type { LayerMeta, Meta } from '@/api/types';
 import type { ThemeName } from '@/design/tokens';
@@ -10,6 +13,7 @@ import { CLICKABLE, dataLayers, hatchImage, interactionLayers, overlayLayers } f
 let protocolAdded = false;
 function ensureProtocol() {
   if (protocolAdded) return;
+  maplibregl.setWorkerUrl(workerUrl);
   maplibregl.addProtocol('pmtiles', new Protocol().tile);
   protocolAdded = true;
 }
@@ -88,6 +92,8 @@ export function MapView(props: MapViewProps) {
         maxBounds: [-81.2, 43.0, -77.9, 44.9],
         attributionControl: { compact: true },
         fadeDuration: p.reducedMotion ? 0 : 200,
+        // v6 slices vector tiles past their maxzoom by default; keep v5 overscaling so hover and click hits match.
+        zoomLevelsToOverscale: undefined,
       });
     } catch {
       p.onError();

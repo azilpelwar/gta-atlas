@@ -52,7 +52,13 @@ export default defineConfig({
       output: {
         entryFileNames: 'assets/app.js',
         chunkFileNames: 'assets/[name]-[hash].js',
-        assetFileNames: (info) => (info.names?.[0]?.endsWith('.css') && info.names[0].startsWith('index') ? 'assets/app.css' : 'assets/[name]-[hash][extname]'),
+        // The maplibre-gl 6 worker is emitted as .js, not .mjs, so nginx serves it with a JavaScript MIME type.
+        assetFileNames: (info) => {
+          const name = info.names?.[0] ?? '';
+          if (name.endsWith('.css') && name.startsWith('index')) return 'assets/app.css';
+          if (name.endsWith('.mjs')) return 'assets/[name]-[hash].js';
+          return 'assets/[name]-[hash][extname]';
+        },
       },
     },
   },

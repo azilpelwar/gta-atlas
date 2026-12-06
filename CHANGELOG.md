@@ -5,6 +5,9 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Ethnic or cultural origins in the People panel for Mississauga, Brampton, Durham and every census tract, not
+  only Toronto neighbourhoods (D-175): Mississauga City census columns `EO_*` and 100 StatCan tract origins. No
+  migration, no endpoint change; the `ethnic_origins` breakdown unit now says people can report more than one.
 - Data outside Toronto: Ontario licensed child care for Mississauga, Brampton and Durham, geocoded and cached
   (`on_childcare`, D-159); Mississauga site plan and Brampton development applications for `dev_apps_1km` and the
   overlay (D-160); Toronto former-municipality districts (`tor_districts`).

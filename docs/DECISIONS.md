@@ -546,3 +546,17 @@ and none when the city has no permit source. The heading names the period ("Larg
 permit and an in-period 2-home permit) guards it.
 **Trade-off.** Versions built before this have no city tag on permits, so their lists still take any city's permits
 within 1 km (the period and duplicate rules apply).
+
+## D-175 Ethnic or cultural origins in every city
+**Context.** SPEC.md §5 lists "top ethnic or cultural origins" in the People panel for every area, but only the
+Toronto workbook was mapped, so Mississauga, Brampton and Durham panels (and Toronto census tracts) showed visible
+minority groups and no origins. `config/spec-check.yaml` had scoped the item to Toronto with no spec line saying so.
+**Decision.** Map origins in the other two census sources. Mississauga character areas read the City file's `EO`
+total and its 20 origin columns (`EO_*`, the origins most reported in Mississauga). Census tracts (Brampton, Durham,
+Toronto and Mississauga tracts) read StatCan characteristic 1684 and the 100 origins (of 250, ids 1685–1934) that are
+in the top 10 of at least one Toronto or Oshawa CMA tract, checked against the full 2021 tract download, so each
+tract's top 10 is exact. Shares are of all residents in private households; people can report several origins, so
+the unit says so and a list can add up to more than 100%. The Toronto-only scope is removed from the spec check.
+**Trade-off.** 13 more StatCan requests per live build. A Mississauga character area's top 10 comes from the City's
+20 columns, so an origin outside Mississauga's top 20 cannot appear there. Origin labels are StatCan's own (they
+include responses such as "Hindu", "Sikh" or "Jewish", which StatCan counts as ethnic or cultural origins).

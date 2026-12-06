@@ -1,0 +1,78 @@
+stop_id,stop_name,stop_lat,stop_lon,mode,frequent
+ttc_0,Danforth Station,43.743967,-79.316547,subway,1
+ttc_1,Downtown Yonge East Station,43.661495,-79.365123,subway,1
+ttc_2,Kensington-Chinatown Station,43.706962,-79.411433,subway,1
+ttc_3,High Park North Station,43.754774,-79.46465,subway,1
+ttc_4,South Riverdale Station,43.693347,-79.319463,subway,1
+ttc_5,Rosedale-Moore Park Station,43.727149,-79.366158,lrt,1
+ttc_6,Harbourfront-CityPlace Station,43.646196,-79.410103,lrt,1
+go_0,City Centre GO,43.623356,-79.633894,go,1
+go_1,Meadowvale GO,43.625588,-79.746618,go,1
+go_2,Cooksville GO,43.540341,-79.648247,transitway,1
+go_3,Malton GO,43.606419,-79.583361,transitway,1
+bus_0_0,High Park North bus stop 1,43.756237,-79.472099,bus,1
+bus_0_1,High Park North bus stop 2,43.742765,-79.493792,bus,1
+bus_0_2,High Park North bus stop 3,43.735474,-79.472716,bus,0
+bus_1_0,Annex bus stop 1,43.749845,-79.412514,bus,1
+bus_1_1,Annex bus stop 2,43.729746,-79.434852,bus,1
+bus_1_2,Annex bus stop 3,43.722621,-79.417337,bus,0
+bus_2_0,Rosedale-Moore Park bus stop 1,43.73915,-79.352238,bus,1
+bus_2_1,Rosedale-Moore Park bus stop 2,43.729497,-79.392498,bus,1
+bus_2_2,Rosedale-Moore Park bus stop 3,43.733358,-79.363437,bus,0
+bus_3_0,Danforth bus stop 1,43.735729,-79.341705,bus,1
+bus_3_1,Danforth bus stop 2,43.75501,-79.347448,bus,1
+bus_3_2,Danforth bus stop 3,43.75184,-79.31961,bus,0
+bus_4_0,South Parkdale bus stop 1,43.685143,-79.480131,bus,1
+bus_4_1,South Parkdale bus stop 2,43.682367,-79.467046,bus,1
+bus_4_2,South Parkdale bus stop 3,43.713959,-79.46101,bus,0
+bus_5_0,Kensington-Chinatown bus stop 1,43.689234,-79.407316,bus,1
+bus_5_1,Kensington-Chinatown bus stop 2,43.714773,-79.411297,bus,1
+bus_5_2,Kensington-Chinatown bus stop 3,43.700212,-79.444837,bus,0
+bus_6_0,Moss Park bus stop 1,43.704395,-79.393043,bus,1
+bus_6_1,Moss Park bus stop 2,43.692029,-79.370321,bus,1
+bus_6_2,Moss Park bus stop 3,43.707148,-79.364083,bus,0
+bus_7_0,South Riverdale bus stop 1,43.704124,-79.338416,bus,1
+bus_7_1,South Riverdale bus stop 2,43.710359,-79.341959,bus,1
+bus_7_2,South Riverdale bus stop 3,43.703418,-79.31448,bus,0
+bus_8_0,Mimico-Queensway bus stop 1,43.6613,-79.472952,bus,1
+bus_8_1,Mimico-Queensway bus stop 2,43.667192,-79.472733,bus,1
+bus_8_2,Mimico-Queensway bus stop 3,43.652384,-79.468426,bus,0
+bus_9_0,Harbourfront-CityPlace bus stop 1,43.660562,-79.438336,bus,1
+bus_9_1,Harbourfront-CityPlace bus stop 2,43.65217,-79.407132,bus,1
+bus_9_2,Harbourfront-CityPlace bus stop 3,43.670235,-79.444104,bus,0
+bus_10_0,Downtown Yonge East bus stop 1,43.665356,-79.371461,bus,1
+bus_10_1,Downtown Yonge East bus stop 2,43.672419,-79.363703,bus,1
+bus_10_2,Downtown Yonge East bus stop 3,43.65936,-79.366284,bus,0
+bus_11_0,Blake-Jones bus stop 1,43.646545,-79.325791,bus,1
+bus_11_1,Blake-Jones bus stop 2,43.652699,-79.302262,bus,1
+bus_11_2,Blake-Jones bus stop 3,43.669542,-79.320661,bus,0
+bus_12_0,Meadowvale bus stop 1,43.598305,-79.754721,bus,1
+bus_12_1,Meadowvale bus stop 2,43.583459,-79.753397,bus,1
+bus_12_2,Meadowvale bus stop 3,43.624346,-79.734275,bus,0
+bus_13_0,Churchill Meadows bus stop 1,43.59512,-79.7054,bus,1
+bus_13_1,Churchill Meadows bus stop 2,43.634763,-79.697948,bus,1
+bus_13_2,Churchill Meadows bus stop 3,43.636761,-79.683234,bus,0
+bus_14_0,Streetsville bus stop 1,43.620357,-79.668109,bus,1
+bus_14_1,Streetsville bus stop 2,43.595627,-79.667519,bus,1
+bus_14_2,Streetsville bus stop 3,43.609384,-79.675449,bus,0
+bus_15_0,City Centre bus stop 1,43.618227,-79.613933,bus,1
+bus_15_1,City Centre bus stop 2,43.631966,-79.606541,bus,1
+bus_15_2,City Centre bus stop 3,43.587951,-79.632656,bus,0
+bus_16_0,Malton bus stop 1,43.594007,-79.567817,bus,1
+bus_16_1,Malton bus stop 2,43.615884,-79.579874,bus,1
+bus_16_2,Malton bus stop 3,43.621885,-79.570028,bus,0
+bus_17_0,Erin Mills bus stop 1,43.577493,-79.727351,bus,1
+bus_17_1,Erin Mills bus stop 2,43.540885,-79.757471,bus,1
+bus_17_2,Erin Mills bus stop 3,43.564335,-79.752538,bus,0
+bus_18_0,Lisgar bus stop 1,43.554326,-79.710266,bus,1
+bus_18_1,Lisgar bus stop 2,43.547042,-79.694989,bus,1
+bus_18_2,Lisgar bus stop 3,43.544339,-79.687261,bus,0
+bus_19_0,Cooksville bus stop 1,43.540294,-79.645732,bus,1
+bus_19_1,Cooksville bus stop 2,43.538741,-79.674311,bus,1
+bus_19_2,Cooksville bus stop 3,43.542967,-79.658247,bus,0
+bus_20_0,Mineola bus stop 1,43.540806,-79.636595,bus,1
+bus_20_1,Mineola bus stop 2,43.546438,-79.62853,bus,1
+bus_20_2,Mineola bus stop 3,43.536575,-79.626279,bus,0
+bus_21_0,Port Credit bus stop 1,43.530756,-79.577536,bus,1
+bus_21_1,Port Credit bus stop 2,43.529558,-79.588723,bus,1
+bus_21_2,Port Credit bus stop 3,43.555802,-79.568245,bus,0

@@ -1,91 +1,83 @@
-// k6 load-test template. /load-test adapts the TODO parts to the actual API.
-// Run: make load — load/bench.sh starts an isolated stack and passes BASE_URL (http://app:<APP_PORT>), VUS, DURATION_S
-// and FIXTURE (ids and tokens written by load/seed.mjs, if the project has one).
+// k6 load test for GTA Atlas (SPEC.md §12: layer switch < 300 ms once loaded; API p95 target 500 ms here).
+// Run: make load — load/bench.sh starts an isolated stack (fixture data, high rate limits) and passes BASE_URL.
+// Traffic mix: the map's real pattern is read-heavy: /meta once per visit, area records on click, compare,
+// search while typing, nearby after an address pick; reports are rare writes.
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE = __ENV.BASE_URL || 'http://localhost:3000';
-// Seeded data, if load/seed.mjs exists: const fixture = __ENV.FIXTURE ? JSON.parse(open(__ENV.FIXTURE)) : null;
+const VUS = Number(__ENV.VUS || 50);
+const DURATION = `${Number(__ENV.DURATION_S || 30)}s`;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 export const options = {
   scenarios: {
-    // Normal mixed traffic, ramping up.
     mixed: {
       executor: 'ramping-vus',
       stages: [
-        { duration: '15s', target: 20 },
-        { duration: '30s', target: 50 },
-        { duration: '15s', target: 0 },
+        { duration: '10s', target: Math.ceil(VUS / 2) },
+        { duration: DURATION, target: VUS },
+        { duration: '5s', target: 0 },
       ],
       exec: 'mixed',
     },
-    // Race detector: many VUs writing to the SAME record at once.
-    contention: {
-      executor: 'constant-vus',
-      vus: 30,
-      duration: '20s',
-      startTime: '60s',
-      exec: 'contention',
-    },
+    // Many VUs writing at the same moment: every 201 must become exactly one stored report (verify.sql).
+    contention: { executor: 'shared-iterations', vus: 30, iterations: 300, startTime: '15s', exec: 'contention' },
   },
   thresholds: {
     http_req_failed: ['rate<0.01'],
     http_req_duration: ['p(95)<500'],
+    'http_req_duration{name:meta}': ['p(95)<200'],
+    'http_req_duration{name:area}': ['p(95)<300'],
     checks: ['rate>0.99'],
   },
 };
 
-// Runs once: create a user + shared resource, hand tokens to VUs.
 export function setup() {
-  const email = `load_${Date.now()}@example.test`;
-  const password = 'LoadTest123!';
-  // TODO: adjust paths/fields to the spec.
-  http.post(`${BASE}/auth/register`, JSON.stringify({ email, password }), { headers: JSON_HEADERS });
-  const res = http.post(`${BASE}/auth/login`, JSON.stringify({ email, password }), { headers: JSON_HEADERS });
-  const token = res.json('token') || res.json('accessToken');
-  const auth = { headers: { ...JSON_HEADERS, Authorization: `Bearer ${token}` } };
-  // TODO: create the shared resource used by `contention`, return its id.
-  return { auth, sharedId: null };
+  const meta = http.get(`${BASE}/meta`, { tags: { name: 'meta' } });
+  check(meta, { 'meta 200': (r) => r.status === 200 });
+  const body = meta.json();
+  const ids = body.areas_index.map((a) => a.id);
+  const tor = body.areas_index.filter((a) => a.unit === 'tor_nbhd').map((a) => a.id);
+  const names = body.areas_index.map((a) => a.name.split(/[\s-]/)[0].toLowerCase()).filter((n) => n.length >= 3);
+  return { etag: meta.headers['Etag'] || meta.headers['ETag'], ids, tor, names };
 }
 
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+
 export function mixed(data) {
-  // TODO: ~70% reads, ~30% writes on the main resources.
-  const r = http.get(`${BASE}/health`, data.auth);
-  check(r, { 'health 200': (x) => x.status === 200 });
-  sleep(0.2);
+  const roll = Math.random();
+  if (roll < 0.15) {
+    const r = http.get(`${BASE}/meta`, { headers: data.etag ? { 'If-None-Match': data.etag } : {}, tags: { name: 'meta' } });
+    check(r, { 'meta 200/304': (x) => x.status === 200 || x.status === 304 });
+  } else if (roll < 0.6) {
+    const r = http.get(`${BASE}/areas/${pick(data.ids)}`, { tags: { name: 'area' } });
+    check(r, { 'area 200 + metrics': (x) => x.status === 200 && typeof x.json('metrics') === 'object' });
+  } else if (roll < 0.72) {
+    const a = pick(data.tor);
+    let b = pick(data.tor);
+    if (b === a) b = data.tor.find((x) => x !== a);
+    const r = http.get(`${BASE}/areas?ids=${a},${b}`, { tags: { name: 'compare' } });
+    check(r, { 'compare 200 + 2 areas': (x) => x.status === 200 && x.json('areas').length === 2 });
+  } else if (roll < 0.9) {
+    const r = http.get(`${BASE}/search?q=${encodeURIComponent(pick(data.names))}`, { tags: { name: 'search' } });
+    check(r, { 'search 200': (x) => x.status === 200 && Array.isArray(x.json('results')) });
+  } else if (roll < 0.99) {
+    const lat = 43.64 + Math.random() * 0.1;
+    const lng = -79.5 + Math.random() * 0.2;
+    const r = http.get(`${BASE}/nearby?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { tags: { name: 'nearby' } });
+    check(r, { 'nearby 200/422': (x) => x.status === 200 || x.status === 422 });
+  } else {
+    report(data);
+  }
+  sleep(0.1 + Math.random() * 0.3);
+}
+
+function report(data) {
+  const r = http.post(`${BASE}/reports`, JSON.stringify({ area_id: pick(data.tor), comment: `load test ${__VU}-${__ITER}: value looks off` }), { headers: JSON_HEADERS, tags: { name: 'report' } });
+  check(r, { 'report 201': (x) => x.status === 201 && x.json('status') === 'received' });
 }
 
 export function contention(data) {
-  // TODO: hit a write endpoint on data.sharedId; afterwards verify integrity with load/verify.sql.
-  const r = http.get(`${BASE}/health`, data.auth);
-  check(r, { 'no 5xx': (x) => x.status < 500 });
-}
-
-// Prints the key numbers and writes them as JSON for load/bench.sh (load/results/latest.json). No remote imports.
-export function handleSummary(data) {
-  const m = data.metrics;
-  const dur = m.http_req_duration?.values ?? {};
-  const failedThresholds = Object.entries(m)
-    .filter(([, x]) => x.thresholds && Object.values(x.thresholds).some((t) => !t.ok))
-    .map(([name]) => name);
-  const result = {
-    finished_at: new Date().toISOString(),
-    requests: m.http_reqs?.values?.count ?? 0,
-    p95_ms: dur['p(95)'],
-    p99_ms: dur['p(99)'],
-    error_rate: m.http_req_failed?.values?.rate ?? 0,
-    checks: { passes: m.checks?.values?.passes ?? 0, fails: m.checks?.values?.fails ?? 0 },
-    failed_thresholds: failedThresholds,
-    pass: failedThresholds.length === 0,
-  };
-  const f = (v) => (v === undefined ? '-' : v.toFixed(1));
-  const text = [
-    '',
-    `requests ${result.requests} · p95 ${f(result.p95_ms)} ms · p99 ${f(result.p99_ms)} ms · errors ${(result.error_rate * 100).toFixed(2)}%`,
-    `checks: ${result.checks.passes} passed, ${result.checks.fails} failed`,
-    `result: ${result.pass ? 'PASS' : `FAIL (${failedThresholds.join(', ')})`}`,
-    '',
-  ].join('\n');
-  return { stdout: text, [__ENV.SUMMARY || 'summary.json']: JSON.stringify(result, null, 2) };
+  report(data);
 }

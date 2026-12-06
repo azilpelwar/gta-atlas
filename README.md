@@ -1,0 +1,119 @@
+# GTA Atlas
+
+A free, no-login map for comparing neighbourhoods in Toronto and Mississauga using public government data: safety,
+schools, transit, housing costs, families, parks, noise, flood risk and more. Pick what matters to you and the map
+colours every area by how well it matches, ranked within each city. Served at atlas.zilpelwar.com.
+
+![Map](docs/screenshots/map.png)
+
+| Area panel | Compare across cities | Mississauga, dark theme |
+|---|---|---|
+| ![Area panel](docs/screenshots/area-panel.png) | ![Compare](docs/screenshots/compare.png) | ![Dark](docs/screenshots/mississauga-dark.png) |
+
+| All areas | Phone |
+|---|---|
+| ![All areas](docs/screenshots/areas.png) | ![Phone](docs/screenshots/mobile.png) |
+
+## Quick start
+
+```bash
+docker compose up --build
+```
+
+- Map: http://localhost:8080
+- API: http://localhost:3000 (loopback only), or http://localhost:8080/api through the web container
+
+The first start seeds a data version from the bundled fixtures (about 20 s), so the map works offline. To load real
+data, see [Data pipeline](#data-pipeline).
+
+```bash
+curl -s localhost:3000/health                         # {"status":"ok"}
+curl -s localhost:3000/meta | jq '.version, (.areas_index | length)'
+curl -s localhost:3000/areas/tor_nbhd_095 | jq '.name, .population'
+curl -s "localhost:3000/search?q=annex" | jq '.results[0]'
+curl -s "localhost:3000/nearby?lat=43.67&lng=-79.40" | jq '.area.name, .schools.elementary[0].name'
+```
+
+## What is in it
+
+| Part | Where | What |
+|---|---|---|
+| API | `src/` | Fastify 5 + zod, Postgres 16 + PostGIS. Read-only except `POST /reports`. See [docs/API.md](docs/API.md). |
+| Web | `web/` | React 19 + Vite + Tailwind (harness design system), MapLibre with PMTiles. Served by nginx with a strict CSP. |
+| Pipeline | `pipeline/` | Fetch → validate → stage → SQL transforms → vector tiles, area JSON, pre-rendered area pages → staged version → approve. |
+| Config | `config/` | `sources.yaml` (every dataset, URL, licence), `layers.yaml` (24 layers), `census.yaml`, `rates.yaml`, `schedule.cron`. |
+
+## Data pipeline
+
+Every run builds a new data version beside the live one; nothing users see changes until it is approved.
+
+```bash
+# Real data (needs network access to the sources in config/sources.yaml)
+docker compose run --rm -e PIPELINE_MODE=live app node dist/pipeline/run.js build --mode live
+docker compose run --rm app node dist/pipeline/run.js versions
+docker compose run --rm app node dist/pipeline/run.js approve v20261206-8
+docker compose run --rm app node dist/pipeline/run.js rollback
+```
+
+On a dev machine the same jobs run with `npm run pipeline -- build --mode live`. A source that fails keeps its
+last good file and its layer is marked stale; a source that has never loaded shows "Not available", never 0
+(docs/DECISIONS.md D-127). Host cron lines for the refresh schedule are in `config/schedule.cron`.
+
+**Real data loaded so far:** Toronto neighbourhood boundaries and 2021 profiles (158), Mississauga character areas
+(57) and the City's 2021 census by character area (39 match; employment areas have no census rows), TPS major
+crime and KSI collisions, Ontario school EQAO results, Toronto and Mississauga parks, OpenStreetMap amenities.
+**Not loaded yet** (no reachable file; they show "Not available"): StatCan census tracts (403 from cloud hosts),
+Peel crime, hospitals, child care, GTFS, Metrolinx, airport noise contours, TRCA/CVC flood maps, CMHC rents,
+building permits, broadband, heat and tree canopy. See docs/auto/BLOCKERS.md for what each needs.
+
+## Tests and checks
+
+| Command | What |
+|---|---|
+| `make check` | Lint, typecheck, API + pipeline tests (Vitest against real Postgres), web lint/typecheck/component tests, Playwright end-to-end with axe |
+| `npm test` | API and pipeline tests only (needs `make db`) |
+| `make e2e` | Playwright + axe only |
+| `make load` | k6 on an isolated stack; results in docs/ARCHITECTURE.md (p95 107 ms at 50 VUs) |
+| `make redteam` | Black-box attacks on the running app; results in docs/REDTEAM.md |
+
+## Configuration
+
+Every variable has a safe default (`src/config.ts`); copy `.env.example` to `.env` on the server.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PIPELINE_MODE` | `fixtures` | `live` downloads real data |
+| `AUTO_APPROVE` | off | Non-census builds go live without `approve` |
+| `GEOCODER`, `GEOCODER_URL` | `photon`, public Photon | Address search (only addresses are sent, never logged) |
+| `MAILER`, `SMTP_URL`, `ALERT_EMAIL_TO` | `console` | Pipeline alerts and the daily report digest |
+| `RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, `REPORT_RATE_LIMIT_MAX` | 300/min, 60/min, 5 per 10 min | Per-IP limits |
+| `TRUST_PROXY` | `false` (compose: `loopback,uniquelocal`) | Peers allowed to set `X-Forwarded-For`; `true` is refused |
+| `REAL_IP_FROM` | `127.0.0.1/32` | Your reverse proxy in front of the web container |
+| `BASEMAP_ORIGIN` | OpenFreeMap | Basemap host, also added to the CSP |
+| `ATLAS_IMAGE_PREFIX`, `ATLAS_TAG` | `gta-atlas`, `local` | Image names for registry deploys |
+
+## Deploying
+
+GitHub Actions (`.github/workflows/`): `ci.yml` runs `make check` and a secret scan on every PR; `images.yml`
+pushes SHA-tagged images to GHCR on merge to main and deploys to staging if `STAGING_*` secrets exist;
+`deploy.yml` promotes a chosen SHA to production over SSH (`PROD_HOST`, `PROD_USER`, `PROD_SSH_KEY`);
+`weekly.yml` scans images and dependencies. Put only port 8080 behind your TLS proxy and set `REAL_IP_FROM` to it.
+
+## Docs
+
+[API](docs/API.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) ·
+[Screens](docs/SCREENS.md) · [Red team](docs/REDTEAM.md) · [Plan](docs/PLAN.md) · [Changelog](CHANGELOG.md)
+
+## Known limitations
+
+- Several layers have no live source yet (list above); they stay in the dock and read "Not available".
+- Mississauga crime is by Peel police division only, and Peel numbers need manual entry each year.
+- Density uses each area's boundary area, so waterfront areas read slightly low (D-129).
+- Rate limits are per process, in memory.
+- Overpass (OpenStreetMap) mirrors are often overloaded; the pipeline then reuses the last good OSM extract.
+
+## How this was built
+
+With the [agent-harness](https://github.com/azilpelwar/agent-harness) stack and workflow, unchanged, in auto mode:
+spec → plan → scaffold → API slices → UI screens → edge cases → security → load → red team → docs. Every judgement
+call is logged in docs/DECISIONS.md and docs/auto/.

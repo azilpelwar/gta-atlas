@@ -1,0 +1,77 @@
+# Fresh clone: `docker compose up --build` starts Postgres+PostGIS, the API (which builds and approves a first data
+# version from bundled fixtures on first start) and the web container on http://localhost:8080.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app # dev-only default; set a real password on the server (.env)
+      POSTGRES_DB: app
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    # Local builds get this name; a server deploy sets ATLAS_IMAGE_PREFIX=ghcr.io/<owner>/gta-atlas and ATLAS_TAG=<sha>.
+    image: ${ATLAS_IMAGE_PREFIX:-gta-atlas}-app:${ATLAS_TAG:-local}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://app:app@db:5432/app}
+      PORT: 3000
+      DATA_DIR: /data
+      RAW_DIR: /raw
+      SEED_ON_START: ${SEED_ON_START:-true}
+      PIPELINE_MODE: ${PIPELINE_MODE:-fixtures}
+      PIPELINE_CONTACT_EMAIL: ${PIPELINE_CONTACT_EMAIL:-}
+      GEOCODER: ${GEOCODER:-photon}
+      GEOCODER_URL: ${GEOCODER_URL:-https://photon.komoot.io/api}
+      MAILER: ${MAILER:-console}
+      SMTP_URL: ${SMTP_URL:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      # Only the web container (on the private compose network) may set X-Forwarded-For (D-131).
+      TRUST_PROXY: "loopback,uniquelocal"
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      SEARCH_RATE_LIMIT_MAX: ${SEARCH_RATE_LIMIT_MAX:-60}
+      REPORT_RATE_LIMIT_MAX: ${REPORT_RATE_LIMIT_MAX:-5}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - atlas-data:/data
+      - atlas-raw:/raw
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: ./web
+    image: ${ATLAS_IMAGE_PREFIX:-gta-atlas}-web:${ATLAS_TAG:-local}
+    restart: unless-stopped
+    environment:
+      BASEMAP_ORIGIN: ${BASEMAP_ORIGIN:-https://tiles.openfreemap.org}
+      # Address or CIDR of a reverse proxy in front of this container, if any (D-131).
+      REAL_IP_FROM: ${REAL_IP_FROM:-127.0.0.1/32}
+    ports:
+      - "8080:8080"
+    volumes:
+      - atlas-data:/data:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  atlas-data:
+  atlas-raw:

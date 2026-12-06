@@ -1,0 +1,9 @@
+{
+  "_comment": "Canned geocoder answers for GEOCODER=fixture (tests, e2e, offline dev). Keys are the normalized, lowercased query. A key mapped to \"unavailable\" simulates a geocoder outage (E-20).",
+  "100 queen st e": [{ "type": "address", "label": "100 Queen St E", "sublabel": "Toronto", "lat": 43.70, "lng": -79.37 }],
+  "10 main st": [{ "type": "address", "label": "10 Main St", "sublabel": "Toronto", "lat": 43.69, "lng": -79.32 }],
+  "1 city centre dr": [{ "type": "address", "label": "1 City Centre Dr", "sublabel": "Mississauga", "lat": 43.60, "lng": -79.66 }],
+  "m4m 1a1": [{ "type": "postal_code", "label": "M4M 1A1", "sublabel": "Approximate location from postal code", "lat": 43.70, "lng": -79.33 }],
+  "50 brampton rd": [{ "type": "address", "label": "50 Brampton Rd", "sublabel": "Brampton", "lat": 43.70, "lng": -79.70 }],
+  "geocoder down": "unavailable"
+}

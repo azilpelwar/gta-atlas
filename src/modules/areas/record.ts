@@ -1,0 +1,160 @@
+/**
+ * The area record (SPEC.md §4, docs/API.md GET /areas/:id), built from one data version. Shared by the API and
+ * the pipeline (area JSON files and pre-rendered area pages), so both always show the same numbers.
+ */
+import type { Queryable } from '../../db/pool.js';
+
+export interface MetricOut {
+  label: string;
+  value: number | null;
+  unit: string;
+  pct_city: number | null;
+  city_median: number | null;
+  class: number | null;
+  year: string;
+  source: string;
+  status: 'ok' | 'suppressed' | 'low_confidence' | 'not_available' | 'stale';
+}
+
+export interface BreakdownOut {
+  label: string;
+  unit: string;
+  year: string;
+  source: string;
+  status: string;
+  items: { label: string; value: number | null; count: number | null }[];
+}
+
+export interface AreaRecord {
+  id: string;
+  unit: string;
+  name: string;
+  slug: string;
+  city: string;
+  parent: string | null;
+  children: string[];
+  population: number | null;
+  centroid: { lat: number; lng: number };
+  bbox: [number, number, number, number];
+  low_confidence_reason: string | null;
+  metrics: Record<string, MetricOut>;
+  breakdowns: Record<string, BreakdownOut>;
+  nearby_permits: { address: string; units: number | null; year: number | null; distance_m: number }[];
+  updated: string;
+  version: string;
+}
+
+export interface MetricLabel {
+  label: string;
+  unit: string;
+  direction: 'higher_better' | 'lower_better' | 'neutral';
+}
+
+/** Labels, units and directions for every metric id, from the version's meta. */
+export type MetricCatalogue = Record<string, MetricLabel>;
+
+export async function loadAreaRecords(db: Queryable, version: string, ids: string[], catalogue: MetricCatalogue, lowPopulation = 500): Promise<AreaRecord[]> {
+  if (ids.length === 0) return [];
+  const areas = await db.query<{
+    id: string; unit: string; name: string; slug: string; city: string; parent_id: string | null; population: number | null;
+    lat: number; lng: number; xmin: number; ymin: number; xmax: number; ymax: number; built_at: Date;
+  }>(
+    `SELECT a.id, a.unit, a.name, a.slug, a.city, a.parent_id, a.population,
+            ST_Y(a.centroid) AS lat, ST_X(a.centroid) AS lng,
+            ST_XMin(a.geom) AS xmin, ST_YMin(a.geom) AS ymin, ST_XMax(a.geom) AS xmax, ST_YMax(a.geom) AS ymax, v.built_at
+       FROM areas a JOIN data_versions v ON v.version = a.version
+      WHERE a.version = $1 AND a.id = ANY($2::text[])`,
+    [version, ids],
+  );
+  if (areas.rows.length === 0) return [];
+  const found = areas.rows.map((r) => r.id);
+  // A pool runs these in parallel; a single client (the pipeline) must run them one at a time.
+  const thunks = [
+    () => db.query<{ parent_id: string; id: string }>(`SELECT parent_id, id FROM areas WHERE version = $1 AND parent_id = ANY($2::text[]) ORDER BY id`, [version, found]),
+    () => db.query<{ area_id: string; metric_id: string; value: number | null; pct_city: number | null; class: number | null; status: MetricOut['status']; year: string; source_id: string }>(
+      `SELECT area_id, metric_id, value, pct_city, class, status, year, source_id FROM area_metrics WHERE version = $1 AND area_id = ANY($2::text[]) ORDER BY metric_id`,
+      [version, found],
+    ),
+    // City median per metric and unit, for "value vs city median" (FR-10).
+    () => db.query<{ unit: string; city: string; metric_id: string; median: number | null }>(
+      `SELECT a.unit, a.city, m.metric_id, percentile_cont(0.5) WITHIN GROUP (ORDER BY m.value) AS median
+         FROM area_metrics m JOIN areas a ON a.version = m.version AND a.id = m.area_id
+        WHERE m.version = $1 AND m.status = 'ok' AND m.value IS NOT NULL
+          AND (a.unit, a.city) IN (SELECT unit, city FROM areas WHERE version = $1 AND id = ANY($2::text[]))
+        GROUP BY a.unit, a.city, m.metric_id`,
+      [version, found],
+    ),
+    () => db.query<{ area_id: string; breakdown_id: string; items: BreakdownOut['items']; year: string; source_id: string; status: string }>(
+      `SELECT area_id, breakdown_id, items, year, source_id, status FROM area_breakdowns WHERE version = $1 AND area_id = ANY($2::text[]) ORDER BY breakdown_id`,
+      [version, found],
+    ),
+    () => db.query<{ area_id: string; address: string; units: number | null; year: number | null; distance_m: number }>(
+      `SELECT a.id AS area_id, x.address, x.units, x.year, x.distance_m FROM areas a
+        CROSS JOIN LATERAL (
+          SELECT coalesce(p.attrs->>'address', p.name) AS address, nullif(p.attrs->>'units', '')::float8::int AS units,
+                 substring(p.attrs->>'year' from '\\d{4}')::int AS year, round(ST_Distance(p.geom::geography, a.centroid::geography))::int AS distance_m
+            FROM pois p WHERE p.version = a.version AND p.type = 'permit' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000)
+           ORDER BY nullif(p.attrs->>'units', '')::float8 DESC NULLS LAST, p.id LIMIT 5) x
+        WHERE a.version = $1 AND a.id = ANY($2::text[]) AND a.unit <> 'peel_div'`,
+      [version, found],
+    ),
+  ] as const;
+  const parallel = 'totalCount' in db;
+  const run = async <T,>(f: () => Promise<T>) => f();
+  const results: unknown[] = [];
+  if (parallel) results.push(...(await Promise.all(thunks.map((f) => run(f as () => Promise<unknown>)))));
+  else for (const f of thunks) results.push(await (f as () => Promise<unknown>)());
+  const [children, metrics, medians, breakdowns, permits] = results as [
+    Awaited<ReturnType<(typeof thunks)[0]>>, Awaited<ReturnType<(typeof thunks)[1]>>, Awaited<ReturnType<(typeof thunks)[2]>>,
+    Awaited<ReturnType<(typeof thunks)[3]>>, Awaited<ReturnType<(typeof thunks)[4]>>,
+  ];
+  const medianOf = new Map(medians.rows.map((r) => [`${r.unit}|${r.city}|${r.metric_id}`, r.median]));
+  return areas.rows.map((a) => {
+    const ms: Record<string, MetricOut> = {};
+    for (const m of metrics.rows.filter((x) => x.area_id === a.id)) {
+      const cat = catalogue[m.metric_id] ?? { label: m.metric_id, unit: '', direction: 'neutral' as const };
+      // pct_city is stored ascending; the API orients it so 100 is best (null for neutral layers).
+      const pct = m.pct_city === null || cat.direction === 'neutral' ? null : cat.direction === 'lower_better' ? Math.round((100 - m.pct_city) * 10) / 10 : m.pct_city;
+      const median = medianOf.get(`${a.unit}|${a.city}|${m.metric_id}`);
+      ms[m.metric_id] = {
+        label: cat.label,
+        value: m.status === 'suppressed' || m.status === 'not_available' ? null : m.value,
+        unit: cat.unit,
+        pct_city: pct,
+        city_median: median === undefined || median === null ? null : Math.round(median * 100) / 100,
+        class: m.class,
+        year: m.year,
+        source: m.source_id,
+        status: m.status,
+      };
+    }
+    const bs: Record<string, BreakdownOut> = {};
+    for (const b of breakdowns.rows.filter((x) => x.area_id === a.id)) {
+      const cat = catalogue[`breakdown:${b.breakdown_id}`] ?? { label: b.breakdown_id, unit: '%' };
+      bs[b.breakdown_id] = { label: cat.label, unit: cat.unit, year: b.year, source: b.source_id, status: b.status, items: b.items };
+    }
+    const small = a.unit !== 'peel_div' && (a.population ?? 0) < lowPopulation;
+    return {
+      id: a.id,
+      unit: a.unit,
+      name: a.name,
+      slug: a.slug,
+      city: a.city,
+      parent: a.parent_id,
+      children: children.rows.filter((c) => c.parent_id === a.id).map((c) => c.id),
+      population: a.population,
+      centroid: { lat: round6(a.lat), lng: round6(a.lng) },
+      bbox: [round6(a.xmin), round6(a.ymin), round6(a.xmax), round6(a.ymax)],
+      low_confidence_reason: small ? 'Few residents live here, so per-resident rates are misleading' : null,
+      metrics: ms,
+      breakdowns: bs,
+      nearby_permits: permits.rows.filter((p) => p.area_id === a.id).map(({ address, units, year, distance_m }) => ({ address, units, year, distance_m })),
+      updated: a.built_at.toISOString().slice(0, 10),
+      version,
+    };
+  });
+}
+
+function round6(v: number): number {
+  return Math.round(v * 1e6) / 1e6;
+}

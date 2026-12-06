@@ -1,0 +1,34 @@
+# SPEC.md §16 CI/CD 5 and §17 Security: weekly dependency audit and container image scan.
+name: Weekly scan
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: app, context: . }
+          - { name: web, context: web }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t atlas-${{ matrix.name }}:scan ${{ matrix.context }}
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: atlas-${{ matrix.name }}:scan
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high --prefix web

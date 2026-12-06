@@ -1,0 +1,67 @@
+# Screens
+
+No login anywhere (SPEC.md §1). The map screen is full-bleed (D-117); content pages use `AppShell` + `PageShell`.
+
+| Screen | Route | API calls | Status |
+|---|---|---|---|
+| Map | `/` (state in search params, `v=1`) | `GET /meta`, `GET /areas/:id`, `GET /areas?ids=`, `GET /search`, `GET /nearby`, `POST /reports` | todo |
+| Area page | `/toronto/:slug`, `/mississauga/:slug` | same as Map, opened on the area | todo |
+| Compare | sheet over the map (`compare=` param) | `GET /areas?ids=` | todo |
+| Areas list (no-WebGL fallback, "View as table") | `/areas` | `GET /meta`, `GET /areas/:id` | todo |
+| Sources | `/sources` | `GET /meta` | todo |
+| Methodology | `/methodology` | `GET /meta` | todo |
+| About, Privacy, Disclaimer, Accessibility | `/about`, `/privacy`, `/disclaimer`, `/accessibility` | none | todo |
+| Not found | `*` | none | todo |
+
+## Map
+
+- **Lead:** the map, coloured by the active layer (Schools on first visit, D-03).
+- **Primary action:** "Show me" on the welcome card; afterwards the search field.
+- **What the user can do:** search (FR-12), pick priorities and weights (FR-03, FR-04), switch layers in the dock
+  (FR-05), toggle overlays (FR-07), hover/tap areas (FR-08, FR-09), open the area panel (FR-10) with Nearby
+  (FR-11), Costs (FR-14, FR-15) and Report a problem (FR-20), add up to 3 areas to compare (FR-13), share (FR-19),
+  open the legend's "View as table" (§8 Accessibility), toggle the theme (FR-22).
+- **URL params (`v=1`):** `c=lng,lat,zoom`, `layer`, `ov` (comma list), `p` (chip:weight list), `a` (selected
+  area), `cmp` (comma list), `pin=lat,lng`. Unknown params are ignored with a toast (E-26). No address ever goes in
+  the URL; L13 never appears in any param (AC-14).
+- **States:** loading (basemap first, data fades in, skeleton dock); layer error (toast with Retry, others still
+  work); map error ("Map couldn't load. Retry", list fallback link); WebGL missing → `/areas` (E-28); zoomed out of
+  the GTA → "Zoom in to Toronto or Mississauga" (E-30).
+- **Area panel states:** header renders from the index at once; sections load with skeletons; "Not available for
+  this area" with a reason; "Couldn't load" with Retry.
+- **Search states:** spinner in field; "No results in Toronto or Mississauga" + postal code tip; "Search is
+  unavailable. You can still browse the map."
+- **Calculator form:** price (1 – 50,000,000, integer dollars), assessed value (optional, same limits),
+  first-time buyer (checkbox). Inline errors (E-23). Empty prompt "Enter a price to estimate costs".
+- **Report form:** metric (select from the panel's metrics, optional), comment (required, ≤ 1,000), email
+  (optional), hidden honeypot. Success: "Thanks. We'll check this within 14 days."
+
+## Area page
+
+Same as Map with the panel open on the area and the map fitted to it. The pre-rendered HTML (D-115) is replaced
+when the SPA starts. Unknown slug → not-found view with a link to the map.
+
+## Compare
+
+Side-by-side table, one row per metric with unit and year in the row label, better value marked with text
+("Better") as well as weight, never colour alone. Mixed-city banner (E-17). Lead: the table. Primary action:
+none (Close is secondary). Empty: "Add areas with + Compare".
+
+## Areas list
+
+Search box filtering by name, city filter, table of areas sorted by the selected layer's value. Each row opens the
+area's details. Lead: the table. Used as "View as table" from the legend and as the no-WebGL fallback.
+
+## Sources
+
+Every dataset from `/meta.sources`: name, publisher, licence, link, unit, period, last refreshed, known limits.
+OSM and StatCan attribution text. Lead: the source table.
+
+## Methodology
+
+Units, rates, percentiles within each city, My match formula and rules, low confidence, the ethnocultural
+policy (E-32), census 2026 transition, data refresh schedule. Static copy plus the live census years.
+
+## About, Privacy, Disclaimer, Accessibility
+
+Static copy from `web/src/strings.en.json`. Privacy links the geocoder's privacy terms.

@@ -1,0 +1,6 @@
+id,name,lat,lng,type
+hosp_t1,Danforth General Hospital,43.728538,-79.303843,hospital
+hosp_t2,Downtown Yonge East General Hospital,43.645016,-79.390101,hospital
+hosp_t3,Kensington-Chinatown General Hospital,43.700016,-79.44479,hospital
+hosp_m1,City Centre Hospital,43.588342,-79.613477,hospital
+hosp_m2,Meadowvale Hospital,43.609929,-79.742831,hospital

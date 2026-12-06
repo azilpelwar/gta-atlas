@@ -9,3 +9,9 @@ services:
       - '127.0.0.1:${BENCH_PORT:-18080}:${APP_PORT:-3000}'
     environment:
       LOG_LEVEL: warn
+      # k6 sends everything from one IP: lift the per-IP limits so the run measures throughput, not 429s.
+      # (Rate limiting itself is covered by the API tests and /redteam.)
+      RATE_LIMIT_MAX: 1000000
+      SEARCH_RATE_LIMIT_MAX: 1000000
+      REPORT_RATE_LIMIT_MAX: 1000000
+      GEOCODER: fixture

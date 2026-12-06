@@ -1,0 +1,142 @@
+# Census topics (SPEC.md §5 People panel, §10 Census 2026 transition).
+# Each topic has its own year. A topic switches to 2026 only when every area in both cities has it.
+# Census values are loaded per area unit as published (City profiles for tor_nbhd / mis_area, StatCan for ct);
+# there is no roll-up in Phase 1, so a unit without a source shows "not available".
+topics:
+  population:   { year: 2021, release_2026: "2027-02-10" }
+  age:          { year: 2021, release_2026: "2027-05-05" }
+  dwellings:    { year: 2021, release_2026: "2027-05-05" }
+  households:   { year: 2021, release_2026: "2027-07-14" }
+  income:       { year: 2021, release_2026: "2027-07-14" }
+  language:     { year: 2021, release_2026: "2027-09-08" }
+  housing:      { year: 2021, release_2026: "2027-09-08" }
+  work:         { year: 2021, release_2026: null }
+  education:    { year: 2021, release_2026: null }
+  origins:      { year: 2021, release_2026: null }
+
+# Scalar metrics computed from census keys. formula: ratio (num/den*100), value (as is), density (num/den).
+metrics:
+  population:        { topic: population, formula: value, key: pop_total, label: Population, unit: residents, precision: 0 }
+  pop_change_pct:    { topic: population, formula: change, num: pop_total, den: pop_2016, label: Population change since 2016, unit: "%", precision: 1 }
+  density:           { topic: population, formula: density, num: pop_total, den: land_area_km2, label: Density, unit: "residents per km²", precision: 0 }
+  median_age:        { topic: age, formula: value, key: median_age, label: Median age, unit: years, precision: 1 }
+  families_pct:      { topic: households, formula: ratio, num: hh_with_children, den: hh_total, label: Households with children, unit: "% of households", precision: 0 }
+  income_median:     { topic: income, formula: value, key: income_median_aftertax, label: Median after-tax household income, unit: "$", precision: 0 }
+  income_avg:        { topic: income, formula: value, key: income_avg, label: Average household income, unit: "$", precision: 0 }
+  low_income_pct:    { topic: income, formula: value, key: low_income_pct, label: Low-income share, unit: "% of residents", precision: 1 }
+  unemployment_rate: { topic: work, formula: value, key: unemployment_rate, label: Unemployment rate, unit: "%", precision: 1 }
+  home_value_median: { topic: housing, formula: value, key: dwelling_value_median, label: Median owner-estimated value, unit: "$", precision: 0 }
+  owner_pct:         { topic: housing, formula: ratio, num: owner_hh, den: hh_total, label: Owner households, unit: "% of households", precision: 0 }
+  shelter_30_pct:    { topic: housing, formula: value, key: shelter_30_pct, label: Spending 30%+ of income on shelter, unit: "% of households", precision: 0 }
+  detached_pct:      { topic: dwellings, formula: ratio, num: dwelling_detached, den: dwellings_total, label: Detached houses, unit: "% of dwellings", precision: 0 }
+
+# People panel lists (shown as percentages, counts on hover). l13: true → Languages and origins: panel only,
+# never in tiles, scores, filters or URLs (AC-14).
+breakdowns:
+  age_bands:
+    { topic: age, label: Age, unit: "% of residents", l13: false, items: [age_0_4, age_5_9, age_10_14, age_15_19, age_20_24, age_25_29, age_30_34, age_35_39, age_40_44, age_45_49, age_50_54, age_55_59, age_60_64, age_65_69, age_70_74, age_75_79, age_80_84, age_85p] }
+  household_types:
+    { topic: households, label: Household types, unit: "% of households", l13: false, items: [hhtype_couple_kids, hhtype_couple_nokids, hhtype_one_parent, hhtype_one_person, hhtype_other] }
+  household_size:
+    { topic: households, label: Household size, unit: "% of households", l13: false, items: [hhsize_1, hhsize_2, hhsize_3, hhsize_4, hhsize_5p] }
+  income_brackets:
+    { topic: income, label: Household income (after tax), unit: "% of households", l13: false, items: [inc_lt20, inc_20_40, inc_40_60, inc_60_80, inc_80_100, inc_100_150, inc_150p] }
+  occupations:
+    { topic: work, label: Occupations, unit: "% of workers", l13: false, items: [occ_management, occ_business, occ_science, occ_health, occ_education_law, occ_arts, occ_sales_service, occ_trades, occ_other] }
+  industries:
+    { topic: work, label: Industries, unit: "% of workers", l13: false, items: [ind_professional, ind_health, ind_retail, ind_finance, ind_education, ind_manufacturing, ind_construction, ind_public_admin, ind_other] }
+  education:
+    { topic: education, label: Highest certificate, diploma or degree, unit: "% of residents 25–64", l13: false, items: [edu_none, edu_highschool, edu_trades_college, edu_bachelor, edu_graduate] }
+  dwelling_type:
+    { topic: dwellings, label: Dwelling type, unit: "% of dwellings", l13: false, items: [dwelling_detached, dwelling_semi, dwelling_row, dwelling_apt_lt5, dwelling_apt_5p, dwelling_other] }
+  tenure:
+    { topic: housing, label: Owners vs renters, unit: "% of households", l13: false, items: [owner_hh, renter_hh] }
+  dwelling_age:
+    { topic: housing, label: Dwelling age, unit: "% of dwellings", l13: false, items: [built_pre1960, built_1961_1980, built_1981_2000, built_2001_2010, built_2011_2021] }
+  languages_home:
+    { topic: language, label: Languages spoken most often at home, unit: "% of residents", l13: true, top: 8, items: dynamic }
+  mother_tongue:
+    { topic: language, label: Mother tongue, unit: "% of residents", l13: true, top: 8, items: dynamic }
+  immigration:
+    { topic: origins, label: Immigrant status, unit: "% of residents", l13: true, items: [non_immigrant, immigrant, non_permanent_resident] }
+  visible_minority:
+    { topic: origins, label: Visible minority groups, unit: "% of residents", l13: true, top: 10, items: dynamic }
+  ethnic_origins:
+    { topic: origins, label: Top ethnic or cultural origins, unit: "% of residents", l13: true, top: 10, items: dynamic }
+
+# Display labels for fixed keys.
+labels:
+  age_0_4: "0 to 4"
+  age_5_9: "5 to 9"
+  age_10_14: "10 to 14"
+  age_15_19: "15 to 19"
+  age_20_24: "20 to 24"
+  age_25_29: "25 to 29"
+  age_30_34: "30 to 34"
+  age_35_39: "35 to 39"
+  age_40_44: "40 to 44"
+  age_45_49: "45 to 49"
+  age_50_54: "50 to 54"
+  age_55_59: "55 to 59"
+  age_60_64: "60 to 64"
+  age_65_69: "65 to 69"
+  age_70_74: "70 to 74"
+  age_75_79: "75 to 79"
+  age_80_84: "80 to 84"
+  age_85p: "85 and over"
+  hhtype_couple_kids: Couples with children
+  hhtype_couple_nokids: Couples without children
+  hhtype_one_parent: One-parent families
+  hhtype_one_person: One person
+  hhtype_other: Other households
+  hhsize_1: "1 person"
+  hhsize_2: "2 people"
+  hhsize_3: "3 people"
+  hhsize_4: "4 people"
+  hhsize_5p: "5 or more"
+  inc_lt20: "Under $20k"
+  inc_20_40: "$20k–40k"
+  inc_40_60: "$40k–60k"
+  inc_60_80: "$60k–80k"
+  inc_80_100: "$80k–100k"
+  inc_100_150: "$100k–150k"
+  inc_150p: "$150k and over"
+  occ_management: Management
+  occ_business: Business, finance and administration
+  occ_science: Natural and applied sciences
+  occ_health: Health
+  occ_education_law: Education, law, social and government
+  occ_arts: Art, culture, recreation and sport
+  occ_sales_service: Sales and service
+  occ_trades: Trades, transport and equipment
+  occ_other: Other
+  ind_professional: Professional, scientific and technical
+  ind_health: Health care and social assistance
+  ind_retail: Retail trade
+  ind_finance: Finance and insurance
+  ind_education: Educational services
+  ind_manufacturing: Manufacturing
+  ind_construction: Construction
+  ind_public_admin: Public administration
+  ind_other: Other industries
+  edu_none: No certificate
+  edu_highschool: High school
+  edu_trades_college: Trades or college
+  edu_bachelor: Bachelor's degree
+  edu_graduate: Above bachelor's
+  dwelling_detached: Detached house
+  dwelling_semi: Semi-detached
+  dwelling_row: Row house
+  dwelling_apt_lt5: Apartment, under 5 storeys
+  dwelling_apt_5p: Apartment, 5+ storeys
+  dwelling_other: Other
+  owner_hh: Owners
+  renter_hh: Renters
+  built_pre1960: 1960 or before
+  built_1961_1980: 1961 to 1980
+  built_1981_2000: 1981 to 2000
+  built_2001_2010: 2001 to 2010
+  built_2011_2021: 2011 to 2021
+  non_immigrant: Non-immigrants
+  immigrant: Immigrants
+  non_permanent_resident: Non-permanent residents

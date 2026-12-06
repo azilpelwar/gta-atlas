@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { META } from '@/test/render';
+import { estimateCosts, marginalTax } from './costs';
+import { fmtDistance, fmtMoney } from './format';
+import { computeMatch } from './match';
+import { parseState, serializeState, EMPTY_STATE } from './url-state';
+
+const known = {
+  layers: new Set(META.layers.filter((l) => l.kind === 'dock').map((l) => l.id)),
+  overlays: new Set(META.overlays.map((o) => o.id)),
+  chips: new Set(META.chips.map((c) => c.id)),
+};
+
+describe('cost calculator', () => {
+  it('computes Ontario and Toronto land transfer tax at $1,000,000', () => {
+    expect(marginalTax(1_000_000, META.rates.ontario_ltt.brackets)).toBe(16_475);
+    const r = estimateCosts(META.rates, 'toronto', 1_000_000, false);
+    expect(r.ontarioLtt).toBe(16_475);
+    expect(r.torontoMltt).toBe(16_475);
+    expect(r.totalLtt).toBe(32_950);
+  });
+  it('applies first-time buyer rebates, capped at the tax', () => {
+    const r = estimateCosts(META.rates, 'toronto', 1_000_000, true);
+    expect(r.ontarioRebate).toBe(4_000);
+    expect(r.torontoRebate).toBe(4_475);
+    expect(estimateCosts(META.rates, 'toronto', 100_000, true).ontarioRebate).toBe(marginalTax(100_000, META.rates.ontario_ltt.brackets));
+  });
+  it('has no municipal tax in Mississauga and uses the assessed value for property tax', () => {
+    const r = estimateCosts(META.rates, 'mississauga', 800_000, false, 600_000);
+    expect(r.torontoMltt).toBeNull();
+    expect(r.propertyTax).toBe(Math.round(600_000 * META.rates.property_tax.mississauga.residential_rate));
+  });
+});
+
+describe('My match (JS twin of the map expression)', () => {
+  it('orients lower-is-better inputs and weights chips', () => {
+    const pct: Record<string, number> = { l03: 80, l01: 20, l02: 40 };
+    const r = computeMatch(META, { schools: 1, safety: 1 }, (id) => pct[id] ?? null);
+    // schools = 80; safety = (2·(100−20) + 1·(100−40)) / 3 = 73.33; mean = 76.67 → 77
+    expect(r.score).toBe(77);
+    expect(r.used).toBe(2);
+  });
+  it('returns null when fewer than half the priorities have data', () => {
+    const r = computeMatch(META, { schools: 1, safety: 1, transit: 1 }, (id) => (id === 'l03' ? 50 : null));
+    expect(r.score).toBeNull();
+  });
+});
+
+describe('URL state', () => {
+  it('round-trips a full state', () => {
+    const s = { ...EMPTY_STATE, center: [-79.4, 43.7] as [number, number], zoom: 12, layer: 'l03', overlays: [META.overlays[0]!.id], priorities: { schools: 2 }, area: 'tor_nbhd_070', compare: ['tor_nbhd_070', 'tor_nbhd_073'], pin: null };
+    const qs = serializeState(s);
+    const back = parseState(new URLSearchParams(qs), known);
+    expect(back.dropped).toEqual([]);
+    expect(back.state.layer).toBe('l03');
+    expect(back.state.compare).toEqual(['tor_nbhd_070', 'tor_nbhd_073']);
+    expect(back.state.priorities).toEqual({ schools: 2 });
+  });
+  it('drops unknown and invalid params and reports them', () => {
+    const { state, dropped } = parseState(new URLSearchParams('v=1&layer=nope&a=DROP TABLE&cmp=tor_nbhd_001,tor_nbhd_001&p=schools:9&utm=x'), known);
+    expect(state.layer).toBeNull();
+    expect(state.area).toBeNull();
+    expect(state.compare).toEqual(['tor_nbhd_001']);
+    expect(state.priorities).toEqual({});
+    expect(new Set(dropped)).toEqual(new Set(['utm', 'layer', 'a', 'cmp', 'p']));
+  });
+});
+
+describe('formatting', () => {
+  it('formats money and distances', () => {
+    expect(fmtMoney(16475)).toMatch(/\$16,475/);
+    expect(fmtDistance(860)).toBe('860 m');
+    expect(fmtDistance(3000)).toBe('3 km');
+  });
+});
+
+describe('fmtBetterThan', () => {
+  it('reads "best in city" for the top area instead of "better than 100%"', async () => {
+    const { fmtBetterThan } = await import('./format');
+    expect(fmtBetterThan(99.7)).toBe('best in city');
+    expect(fmtBetterThan(61.6)).toBe('better than 62%');
+    expect(fmtBetterThan(0)).toBe('better than 0%');
+  });
+});

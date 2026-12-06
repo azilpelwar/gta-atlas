@@ -74,7 +74,7 @@ export function SearchBox({ onPick, className = '' }: { onPick: (r: SearchResult
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={onKey}
-          className="h-full w-full border-0 bg-transparent p-0 text-[15px] text-ds-text placeholder:text-ds-muted focus:outline-none focus:ring-0"
+          className="h-full w-full border-0 bg-transparent p-0 text-[15px] text-ds-text placeholder:text-ds-muted focus:outline-hidden focus:ring-0"
         />
         {loading && <Spinner label="Searching" className="shrink-0" />}
       </div>

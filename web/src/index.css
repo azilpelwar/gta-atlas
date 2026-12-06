@@ -1,7 +1,8 @@
+/* Tailwind 4: import it first so its cascade-layer order (theme, base, components, utilities) is declared before
+   tokens.css adds to the base and utilities layers. The v3-style JS config (preset + forms plugin) is kept. */
+@import 'tailwindcss';
 @import './styles/tokens.css';
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@config '../tailwind.config.cjs';
 
 @layer components {
   /* Floating map chrome: card surface, hairline border, a soft backdrop blur so the map shows through. */
@@ -51,5 +52,13 @@
 @media (max-width: 767px) {
   .atlas-map .maplibregl-ctrl-bottom-right {
     bottom: 132px;
+  }
+}
+
+/* Tailwind 4 preflight dropped `cursor: pointer` on buttons; keep the v3 behaviour. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
   }
 }

@@ -6,7 +6,7 @@ import { IconWell } from './IconWell';
 
 /** Placeholder bar. Size it like the content it replaces so nothing jumps when data arrives. */
 export function Skeleton({ className = 'h-4 w-full' }: { className?: string }) {
-  return <div className={`ds-shimmer rounded bg-ds-border ${className}`} aria-hidden="true" />;
+  return <div className={`ds-shimmer rounded-sm bg-ds-border ${className}`} aria-hidden="true" />;
 }
 
 /** Loading state for a card-shaped block. */

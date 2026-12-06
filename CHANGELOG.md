@@ -14,6 +14,8 @@ All notable changes to this project are documented here (Keep a Changelog format
   feeds (per feed, and the error names the feed), Overpass (rounds over the mirrors, 30 s then 60 s apart), ArcGIS
   pages, joined point files and ISED broadband. A 4xx is not retried. New env vars `PIPELINE_RETRY_ATTEMPTS` (3),
   `PIPELINE_RETRY_BASE_MS` (2000) and `PIPELINE_OVERPASS_RETRY_BASE_MS` (30000). No API, migration or data format change.
+- Web dependencies: maplibre-gl 5 → 6 (D-154) and Tailwind CSS 3 → 4 (D-155). No API or behaviour change;
+  WebGL2 is now required for the map (browsers without it get the list view).
 
 ## [0.2.1] - 2026-12-06
 

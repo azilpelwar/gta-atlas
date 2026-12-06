@@ -27,7 +27,8 @@ metrics:
   unemployment_rate: { topic: work, formula: value, key: unemployment_rate, label: Unemployment rate, unit: "%", precision: 1 }
   home_value_median: { topic: housing, formula: value, key: dwelling_value_median, label: Median owner-estimated value, unit: "$", precision: 0 }
   owner_pct:         { topic: housing, formula: ratio, num: owner_hh, den: hh_total, label: Owner households, unit: "% of households", precision: 0 }
-  shelter_30_pct:    { topic: housing, formula: value, key: shelter_30_pct, label: Spending 30%+ of income on shelter, unit: "% of households", precision: 0 }
+  shelter_30_pct:    { topic: housing, formula: ratio, num: shelter_30_hh, den: shelter_cost_hh, label: Spending 30%+ of income on shelter, unit: "% of households", precision: 0 }
+  rent_median:       { topic: housing, formula: value, key: rent_median, label: Median monthly rent paid, unit: "$ per month", precision: 0 }
   detached_pct:      { topic: dwellings, formula: ratio, num: dwelling_detached, den: dwellings_total, label: Detached houses, unit: "% of dwellings", precision: 0 }
 
 # People panel lists (shown as percentages, counts on hover). l13: true → Languages and origins: panel only,
@@ -54,15 +55,15 @@ breakdowns:
   dwelling_age:
     { topic: housing, label: Dwelling age, unit: "% of dwellings", l13: false, items: [built_pre1960, built_1961_1980, built_1981_2000, built_2001_2010, built_2011_2021] }
   languages_home:
-    { topic: language, label: Languages spoken most often at home, unit: "% of residents", l13: true, top: 8, items: dynamic }
+    { topic: language, label: Languages spoken most often at home, unit: "% of residents", l13: true, top: 8, total: lang_home_total, items: dynamic }
   mother_tongue:
-    { topic: language, label: Mother tongue, unit: "% of residents", l13: true, top: 8, items: dynamic }
+    { topic: language, label: Mother tongue, unit: "% of residents", l13: true, top: 8, total: mother_tongue_total, items: dynamic }
   immigration:
     { topic: origins, label: Immigrant status, unit: "% of residents", l13: true, items: [non_immigrant, immigrant, non_permanent_resident] }
   visible_minority:
-    { topic: origins, label: Visible minority groups, unit: "% of residents", l13: true, top: 10, items: dynamic }
+    { topic: origins, label: Visible minority groups, unit: "% of residents", l13: true, top: 10, total: vismin_total, items: dynamic }
   ethnic_origins:
-    { topic: origins, label: Top ethnic or cultural origins, unit: "% of residents", l13: true, top: 10, items: dynamic }
+    { topic: origins, label: Top ethnic or cultural origins, unit: "% of residents", l13: true, top: 10, total: origin_total, items: dynamic }
 
 # Display labels for fixed keys.
 labels:

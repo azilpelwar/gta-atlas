@@ -223,9 +223,15 @@
  },
  "ct_5350004.00|rent_avg": {
   "value": 1980,
-  "pct_city": 40.5,
-  "class": 1,
+  "pct_city": null,
+  "class": null,
   "status": "ok"
+ },
+ "ct_5350004.00|rent_median": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "suppressed"
  },
  "ct_5350004.00|shelter_30_pct": {
   "value": null,
@@ -475,12 +481,18 @@
  },
  "mis_area_meadowvale|rent_avg": {
   "value": 1760,
-  "pct_city": 22.2,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|rent_median": {
+  "value": 1195,
+  "pct_city": 0,
   "class": 0,
   "status": "ok"
  },
  "mis_area_meadowvale|shelter_30_pct": {
-  "value": 25.28,
+  "value": 25.27,
   "pct_city": 11.1,
   "class": 0,
   "status": "ok"
@@ -539,6 +551,24 @@
   "class": null,
   "status": "ok"
  },
+ "tor_nbhd_070|crime_assault_rate": {
+  "value": 3.35,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_auto_theft_rate": {
+  "value": 2.96,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_bne_rate": {
+  "value": 3.22,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
  "tor_nbhd_070|crime_count_3yr": {
   "value": 367,
   "pct_city": null,
@@ -549,6 +579,18 @@
   "value": 15.98,
   "pct_city": 50,
   "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_robbery_rate": {
+  "value": 3.31,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_theft_over_rate": {
+  "value": 3.14,
+  "pct_city": null,
+  "class": null,
   "status": "ok"
  },
  "tor_nbhd_070|density": {
@@ -751,8 +793,14 @@
  },
  "tor_nbhd_070|rent_avg": {
   "value": 2150,
-  "pct_city": 80,
-  "class": 2,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|rent_median": {
+  "value": 1547,
+  "pct_city": 40,
+  "class": 1,
   "status": "ok"
  },
  "tor_nbhd_070|shelter_30_pct": {
@@ -803,6 +851,24 @@
   "class": null,
   "status": "low_confidence"
  },
+ "tor_nbhd_168|crime_assault_rate": {
+  "value": 34.19,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|crime_auto_theft_rate": {
+  "value": 44.44,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|crime_bne_rate": {
+  "value": 32.48,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
  "tor_nbhd_168|crime_count_3yr": {
   "value": 121,
   "pct_city": null,
@@ -813,6 +879,18 @@
   "value": 206.84,
   "pct_city": null,
   "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|crime_robbery_rate": {
+  "value": 41.03,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|crime_theft_over_rate": {
+  "value": 54.7,
+  "pct_city": null,
+  "class": null,
   "status": "low_confidence"
  },
  "tor_nbhd_168|density": {
@@ -1016,11 +1094,17 @@
  "tor_nbhd_168|rent_avg": {
   "value": 2150,
   "pct_city": null,
-  "class": 2,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|rent_median": {
+  "value": 1429,
+  "pct_city": null,
+  "class": 1,
   "status": "low_confidence"
  },
  "tor_nbhd_168|shelter_30_pct": {
-  "value": 48.76,
+  "value": 49.25,
   "pct_city": null,
   "class": 4,
   "status": "low_confidence"

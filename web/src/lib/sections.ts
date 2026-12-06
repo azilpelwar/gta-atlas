@@ -12,7 +12,7 @@ export interface Section {
 }
 
 export const SECTIONS: Section[] = [
-  { id: 'safety', title: t('Safety', 'Sécurité'), icon: 'shield', metrics: ['crime_rate', 'crime_count_3yr', 'crime_count_year', 'ksi_rate', 'ksi_count_5yr'] },
+  { id: 'safety', title: t('Safety', 'Sécurité'), icon: 'shield', metrics: ['crime_rate', 'crime_count_3yr', 'crime_count_year', 'crime_assault_rate', 'crime_bne_rate', 'crime_auto_theft_rate', 'crime_robbery_rate', 'crime_theft_over_rate', 'ksi_rate', 'ksi_count_5yr'] },
   { id: 'schools', title: t('Schools', 'Écoles'), icon: 'school', metrics: ['eqao_avg', 'childcare_count_1km', 'childcare_spaces_per_100'] },
   {
     id: 'getting_around', title: t('Getting around', 'Déplacements'), icon: 'transit',
@@ -26,7 +26,7 @@ export const SECTIONS: Section[] = [
   },
   {
     id: 'homes', title: t('Homes', 'Logements'), icon: 'home',
-    metrics: ['home_value_median', 'rent_avg', 'shelter_30_pct', 'owner_pct', 'detached_pct', 'new_units_5y', 'major_permits_1km', 'dev_apps_1km'],
+    metrics: ['home_value_median', 'rent_median', 'rent_avg', 'shelter_30_pct', 'owner_pct', 'detached_pct', 'new_units_5y', 'major_permits_1km', 'dev_apps_1km'],
     breakdowns: ['dwelling_type', 'tenure', 'dwelling_age'],
   },
   {

@@ -7,7 +7,9 @@ import path from 'node:path';
 import pg from 'pg';
 import { loadPipelineConfig, type PipelineConfig, type SourceConfig } from './config.js';
 import { acquire, lastGood, markGood, type FetchContext } from './fetch.js';
-import { parseSource, type Parsed } from './sources/parse.js';
+import { parseSource, readCsv, type Parsed } from './sources/parse.js';
+import { broadbandBlocksCsv } from './sources/broadband.js';
+import { stationsCsv, stationsFromGtfs, type StationRow } from './sources/gtfs.js';
 import { overpassQuery } from './sources/overpass.js';
 import { indexStaging, resetStaging, stageParsed } from './stage.js';
 import {
@@ -21,6 +23,7 @@ import {
   markLowConfidence,
   blankMissingSourceMetrics,
   blankOutsideOsmExtent,
+  blankOutsideSourceCities,
   fillAreasFromTracts,
   scoreLayers,
 } from './transforms.js';
@@ -83,11 +86,117 @@ function statcanFetcher(source: SourceConfig, base: string, ctx: FetchContext) {
         signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 180_000)),
       });
       if (!res.ok) throw new Error(`StatCan API HTTP ${res.status}`);
-      const text = await res.text();
-      parts.push(parts.length === 0 ? text.trimEnd() : text.slice(text.indexOf('\n') + 1).trimEnd());
+      // The API returns every tract in Canada; keep only the tracts of the configured CMAs so the raw file stays
+      // small (a line whose column count doesn't match the header is kept for the parser to judge).
+      const lines = (await res.text()).replace(/\r\n?/g, '\n').trimEnd().split('\n');
+      const header = lines[0] ?? '';
+      const geoCol = header.split(',').indexOf('ALT_GEO_CODE');
+      const prefixes = source.ct_prefixes ?? [];
+      const keep = lines.slice(1).filter((line) => {
+        if (geoCol < 0 || prefixes.length === 0) return true;
+        const cols = line.split(',');
+        if (cols.length !== header.split(',').length) return true;
+        return prefixes.some((p) => (cols[geoCol] ?? '').startsWith(p));
+      });
+      parts.push(...(parts.length === 0 ? [header, ...keep] : keep));
     }
     await writeFile(dest, parts.join('\n') + '\n');
     return base;
+  };
+}
+
+/**
+ * ArcGIS FeatureServer query returning GeoJSON, fetched with resultOffset pages (servers cap a page at 1–2k rows)
+ * and written as one FeatureCollection. Stops when the server stops reporting more rows; at most 200 pages.
+ */
+function arcgisPagedFetcher(url: string, ctx: FetchContext) {
+  return async (dest: string): Promise<string> => {
+    const features: unknown[] = [];
+    const page = 2000;
+    // The offset advances by the rows actually returned: a server may cap a page below the size asked for.
+    let offset = 0;
+    for (let i = 0; i < 200; i++) {
+      const u = new URL(url);
+      u.searchParams.set('resultOffset', String(offset));
+      u.searchParams.set('resultRecordCount', String(page));
+      if (!u.searchParams.has('orderByFields')) u.searchParams.set('orderByFields', 'OBJECTID');
+      const res = await (ctx.fetchImpl ?? fetch)(u.toString(), {
+        headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' },
+        signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 120_000)),
+      });
+      if (!res.ok) throw new Error(`ArcGIS HTTP ${res.status}`);
+      const json = (await res.json()) as { features?: unknown[]; exceededTransferLimit?: boolean; properties?: { exceededTransferLimit?: boolean }; error?: { message?: string } };
+      if (json.error || !Array.isArray(json.features)) throw new Error(`ArcGIS error: ${json.error?.message ?? 'no features array'}`);
+      features.push(...json.features);
+      offset += json.features.length;
+      const more = json.exceededTransferLimit ?? json.properties?.exceededTransferLimit ?? json.features.length >= page;
+      if (!more || json.features.length === 0) break;
+    }
+    await writeFile(dest, JSON.stringify({ type: 'FeatureCollection', features }));
+    return url;
+  };
+}
+
+/**
+ * CSV without coordinates (e.g. Toronto building permits, which carry only an address point id): fetch the CSV,
+ * fetch the reference points, and write the CSV back with `lat`/`lng` columns. Rows whose key has no point keep
+ * empty coordinates and are dropped by validation.
+ */
+function joinPointsFetcher(url: string, join: { url: string; key: string; ref_key: string }, ctx: FetchContext) {
+  const get = async (u: string): Promise<string> => {
+    const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${new URL(u).host}`);
+    return res.text();
+  };
+  return async (dest: string): Promise<string> => {
+    const rows = readCsv(await get(url));
+    const points = new Map<string, [number, number]>();
+    for (const r of readCsv(await get(join.url))) {
+      try {
+        const g = JSON.parse(r.geometry ?? '') as { type?: string; coordinates?: number[] };
+        const [x, y] = g.coordinates ?? [];
+        if (g.type === 'Point' && Number.isFinite(x) && Number.isFinite(y)) points.set(String(r[join.ref_key] ?? '').trim(), [x as number, y as number]);
+      } catch {
+        // a row without a readable point is skipped
+      }
+    }
+    const header = [...Object.keys(rows[0] ?? {}).filter((k) => k !== 'lat' && k !== 'lng'), 'lat', 'lng'];
+    const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [header.map(q).join(',')];
+    for (const r of rows) {
+      const pt = points.get(String(r[join.key] ?? '').trim());
+      lines.push(header.map((h) => q(h === 'lat' ? (pt?.[1] ?? '') : h === 'lng' ? (pt?.[0] ?? '') : r[h])).join(','));
+    }
+    await writeFile(dest, lines.join('\n') + '\n');
+    return url;
+  };
+}
+
+/** GTFS feeds → one CSV of rapid stations and frequent stops (pipeline/sources/gtfs.ts). Any feed failing fails the source. */
+function gtfsFetcher(feeds: NonNullable<SourceConfig['gtfs_feeds']>, ctx: FetchContext) {
+  return async (dest: string): Promise<string> => {
+    const rows: StationRow[] = [];
+    for (const feed of feeds) {
+      const res = await (ctx.fetchImpl ?? fetch)(feed.url, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
+      if (!res.ok) throw new Error(`GTFS ${feed.id}: HTTP ${res.status}`);
+      rows.push(...stationsFromGtfs(feed, Buffer.from(await res.arrayBuffer())));
+    }
+    await writeFile(dest, stationsCsv(rows));
+    return feeds.map((f) => new URL(f.url).host).join(', ');
+  };
+}
+
+/** ISED National Broadband Data: two national zips (~400 MB together) → one CSV of GTA dissemination blocks. */
+function isedFetcher(urls: NonNullable<SourceConfig['ised_nbd']>, ctx: FetchContext) {
+  const get = async (u: string): Promise<Buffer> => {
+    const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 900_000)) });
+    if (!res.ok) throw new Error(`ISED HTTP ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  };
+  return async (dest: string): Promise<string> => {
+    const box = { min_lat: 43.4, max_lat: 44.5, min_lng: -80.1, max_lng: -78.6 };
+    await writeFile(dest, broadbandBlocksCsv(await get(urls.phh_url), await get(urls.speeds_url), box));
+    return urls.speeds_url;
   };
 }
 
@@ -96,6 +205,14 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
   const fetchLive =
     ctx.mode === 'live' && source.format === 'statcan_sdmx' && source.live
       ? statcanFetcher(source, source.live, ctx)
+      : ctx.mode === 'live' && source.live === 'ised_nbd' && source.ised_nbd
+      ? isedFetcher(source.ised_nbd, ctx)
+      : ctx.mode === 'live' && source.live === 'gtfs' && source.gtfs_feeds
+      ? gtfsFetcher(source.gtfs_feeds, ctx)
+      : ctx.mode === 'live' && source.join_points && source.live
+      ? joinPointsFetcher(source.live, source.join_points, ctx)
+      : ctx.mode === 'live' && source.arcgis_paged && source.live
+      ? arcgisPagedFetcher(source.live, ctx)
       : ctx.mode === 'live' && source.live === 'overpass'
       ? async (dest: string) => {
           // OVERPASS_URL may list several endpoints (comma-separated); public mirrors are tried in order.
@@ -133,8 +250,13 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
     // §10.2: row count vs last good run; a change over ±20% stops this source (E-10).
     if (ctx.mode === 'live' && got.status === 'fresh') {
       const prev = await lastGood(ctx.rawDir, source.id);
-      if (prev?.meta.rows && Math.abs(parsed.rows - prev.meta.rows) / prev.meta.rows > maxChange && got.dir !== prev.dir) {
-        throw new Error(`row count changed from ${prev.meta.rows} to ${parsed.rows} (more than ${Math.round(maxChange * 100)}%)`);
+      if (prev && got.dir !== prev.dir) {
+        // The last good file is re-read with today's config, so a change to the source's mapping (more census keys,
+        // a new field) doesn't trip the guard; only a change in the publisher's data does.
+        const prevRows = await parseSource(source, prev.file).then((p) => p.rows, () => prev.meta.rows ?? 0);
+        if (prevRows && Math.abs(parsed.rows - prevRows) / prevRows > maxChange) {
+          throw new Error(`row count changed from ${prevRows} to ${parsed.rows} (more than ${Math.round(maxChange * 100)}%)`);
+        }
       }
       if (got.dir) await markGood(got.dir, parsed.rows);
     }
@@ -243,6 +365,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     const missingSources = statuses.filter((s) => s.status === 'missing').map((s) => s.id);
     if (missingSources.length) await blankMissingSourceMetrics(db, version, missingSources);
     await blankOutsideOsmExtent(db, version);
+    if (opts.mode === 'live') await blankOutsideSourceCities(db, version, cfg);
     // Layers whose source is stale are marked so the legend can say "Last updated {date}" (E-09).
     const staleSources = statuses.filter((s) => s.status === 'stale').map((s) => s.id);
     if (staleSources.length) {

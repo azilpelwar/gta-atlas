@@ -33,6 +33,12 @@ const EXTRA_METRICS: Record<string, { label: string; unit: string; direction: 'h
   rail_dist_m: { label: 'Nearest active rail line', unit: 'm', direction: 'neutral' },
   canopy_pct: { label: 'Tree canopy', unit: '% of area', direction: 'higher_better' },
   internet_50_10_pct: { label: 'Road segments with 50/10 Mbps available', unit: '%', direction: 'neutral' },
+  rent_avg: { label: 'Average purpose-built rent (CMHC)', unit: '$ per month', direction: 'neutral' },
+  crime_assault_rate: { label: 'Assaults', unit: 'per 1,000 residents a year', direction: 'lower_better' },
+  crime_bne_rate: { label: 'Break and enters', unit: 'per 1,000 residents a year', direction: 'lower_better' },
+  crime_auto_theft_rate: { label: 'Auto thefts', unit: 'per 1,000 residents a year', direction: 'lower_better' },
+  crime_robbery_rate: { label: 'Robberies', unit: 'per 1,000 residents a year', direction: 'lower_better' },
+  crime_theft_over_rate: { label: 'Thefts over $5,000', unit: 'per 1,000 residents a year', direction: 'lower_better' },
 };
 
 export function metricCatalogue(cfg: PipelineConfig): MetricCatalogue {
@@ -114,6 +120,7 @@ export async function buildMeta(
         status: st?.status ?? 'missing',
         attribution: s.attribution ?? `Contains information from ${s.publisher} (${s.licence}).`,
         limits: cfg.layers.layers.find((l) => l.sources.includes(s.id))?.caveat ?? '',
+        rounded: s.rounded ?? false,
       };
     });
   const censusYears = Object.fromEntries(Object.entries(cfg.census.topics).map(([k, t]) => [k, t.year]));

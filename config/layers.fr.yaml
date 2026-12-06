@@ -13,7 +13,7 @@ layers:
   l10: { name: Type de logement, legend_label: Maisons individuelles, tooltip_label: Maisons individuelles, value_unit: "% des logements", caveat: "" }
   l11: { name: Propriétaires et locataires, legend_label: Ménages propriétaires, tooltip_label: Propriétaires, value_unit: "% des ménages", caveat: "" }
   l12: { name: Abordabilité, legend_label: "Ménages consacrant 30 % ou plus de leur revenu au logement", tooltip_label: "30 % ou plus au logement", value_unit: "% des ménages", caveat: "Recensement de 2021." }
-  l14: { name: Loyers, legend_label: "Loyer moyen des logements locatifs construits à cette fin", tooltip_label: Loyer moyen, value_unit: "$ par mois", caveat: "Appartements locatifs construits à cette fin seulement; exclut les condos et les sous-sols loués. Affiché par zone de la SCHL." }
+  l14: { name: Loyers, legend_label: "Loyer mensuel médian payé par les ménages locataires", tooltip_label: Loyer médian payé, value_unit: "$ par mois", caveat: "Recensement de 2021 : loyer et services publics que les ménages locataires ont déclaré payer, y compris les condos et les sous-sols loués. Ce ne sont pas les loyers demandés aujourd'hui." }
   l15: { name: Hôpitaux, legend_label: "Distance jusqu'à l'hôpital le plus proche", tooltip_label: Hôpital le plus proche, value_unit: "m jusqu'à l'hôpital le plus proche", caveat: "Les cliniques sans rendez-vous proviennent d'OpenStreetMap et peuvent être incomplètes." }
   l16: { name: Épiceries, legend_label: "Distance jusqu'à l'épicerie la plus proche", tooltip_label: Épicerie la plus proche, value_unit: "m jusqu'à l'épicerie la plus proche", caveat: "Cartographie communautaire; peut omettre de petits commerces." }
   l17: { name: Parcs, legend_label: "Superficie de parcs pour 1 000 habitants", tooltip_label: Superficie de parcs, value_unit: "ha pour 1 000 habitants", caveat: "" }
@@ -62,6 +62,13 @@ metrics:
   rail_dist_m: { label: Voie ferrée active la plus proche, unit: m }
   canopy_pct: { label: Couvert forestier, unit: "% du secteur" }
   internet_50_10_pct: { label: Segments de route avec 50/10 Mbit/s, unit: "%" }
+  rent_avg: { label: Loyer moyen des logements locatifs construits à cette fin (SCHL), unit: "$ par mois" }
+  rent_median: { label: Loyer mensuel médian payé, unit: "$ par mois" }
+  crime_assault_rate: { label: Voies de fait, unit: "pour 1 000 habitants par an" }
+  crime_bne_rate: { label: Introductions par effraction, unit: "pour 1 000 habitants par an" }
+  crime_auto_theft_rate: { label: Vols de véhicules, unit: "pour 1 000 habitants par an" }
+  crime_robbery_rate: { label: Vols qualifiés, unit: "pour 1 000 habitants par an" }
+  crime_theft_over_rate: { label: Vols de plus de 5 000 $, unit: "pour 1 000 habitants par an" }
 breakdowns:
   age_bands: { label: Âge, unit: "% des habitants" }
   household_types: { label: Types de ménages, unit: "% des ménages" }

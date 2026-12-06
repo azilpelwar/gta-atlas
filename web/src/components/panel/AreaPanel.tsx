@@ -49,6 +49,7 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
   const city = rec?.city ?? indexEntry?.city ?? 'toronto';
   const unit = rec?.unit ?? indexEntry?.unit;
   const sourceName = new Map(meta.sources.map((s) => [s.id, s.name]));
+  const rounded = new Set(meta.sources.filter((s) => s.rounded).map((s) => s.id));
   const precisionOf = new Map(meta.layers.map((l) => [l.metric, l.precision]));
   const hasMatch = Object.values(priorities).some((w) => w > 0);
   const match = rec && hasMatch ? computeMatch(meta, priorities, pctFromRecord(meta, rec)) : null;
@@ -120,18 +121,19 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
           </div>
         )}
         {q.isPending && <div className="space-y-4 px-5"><SkeletonRows rows={6} label={t('Loading area', 'Chargement du secteur')} /></div>}
-        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} precisionOf={precisionOf} onReport={() => setReporting(true)} />}
+        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} rounded={rounded} precisionOf={precisionOf} onReport={() => setReporting(true)} />}
       </div>
       {rec && <ReportForm area={rec} open={reporting} onClose={() => setReporting(false)} />}
     </aside>
   );
 }
 
-function PanelBody({ meta, rec, pin, sourceName, precisionOf, onReport }: {
+function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport }: {
   meta: Meta;
   rec: AreaRecord;
   pin: { lat: number; lng: number } | null;
   sourceName: Map<string, string>;
+  rounded: Set<string>;
   precisionOf: Map<string, number>;
   onReport: () => void;
 }) {
@@ -161,7 +163,7 @@ function PanelBody({ meta, rec, pin, sourceName, precisionOf, onReport }: {
               <>
                 {sec.note && <p className="pb-1 text-[13px] text-ds-muted">{sec.note}</p>}
                 <div className="divide-y divide-ds-border">
-                  {ms.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} precision={precisionOf.get(m)} sourceName={sourceName.get(rec.metrics[m]!.source)} />)}
+                  {ms.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} precision={precisionOf.get(m)} sourceName={sourceName.get(rec.metrics[m]!.source)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
                 </div>
                 {bs.length > 0 && <div className="mt-4 space-y-5">{bs.map((b) => <BreakdownBars key={b} b={rec.breakdowns[b]!} />)}</div>}
                 {sec.id === 'homes' && rec.nearby_permits.length > 0 && (
@@ -185,7 +187,7 @@ function PanelBody({ meta, rec, pin, sourceName, precisionOf, onReport }: {
       {more.length > 0 && (
         <Section id="more" title={t('More', 'Plus')} icon="chart" defaultOpen={false}>
           <div className="divide-y divide-ds-border">
-            {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} sourceName={sourceName.get(rec.metrics[m]!.source)} />)}
+            {more.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} sourceName={sourceName.get(rec.metrics[m]!.source)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
           </div>
         </Section>
       )}

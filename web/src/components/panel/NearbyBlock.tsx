@@ -4,6 +4,7 @@ import { useNearby } from '@/hooks/api';
 import { fmtDistance, fmtNumber } from '@/lib/format';
 import { S } from '@/lib/strings';
 import { t } from '@/lib/i18n';
+import { useAtlasOptional } from '@/state/atlas';
 
 function SchoolRow({ s }: { s: School }) {
   return (
@@ -42,13 +43,25 @@ const PLACES: [keyof NearbyResponse, string][] = [
 /** FR-11: shown when the panel opens from a search pin. */
 export function NearbyBlock({ pin }: { pin: { lat: number; lng: number } }) {
   const q = useNearby(pin);
+  const atlas = useAtlasOptional();
   if (q.isPending) return <SkeletonRows rows={5} label={t('Loading nearby places', 'Chargement des lieux à proximité')} />;
   if (q.isError) return <Alert tone="error">{t("Couldn't load nearby places.", 'Impossible de charger les lieux à proximité.')} <Button variant="secondary" size="sm" onClick={() => q.refetch()}>{S.panel.retry}</Button></Alert>;
   const d = q.data;
   return (
     <div className="space-y-4">
       {!d.covered && <Alert tone="info">{S.nearby.outside}</Alert>}
-      {d.near_border && <p className="text-[13px] text-ds-muted">Close to the border with {d.near_border.name} ({fmtDistance(d.near_border.distance_m)}).</p>}
+      {d.near_border && (
+        // E-01: an address on a boundary line belongs to one area; name the other one and link to it.
+        <p className="text-[13px] text-ds-muted">
+          {t('Near the border with', 'Près de la limite avec')}{' '}
+          {atlas ? (
+            <button type="button" className="text-ds-accent-text hover:underline" onClick={() => atlas.update({ area: d.near_border!.id })}>{d.near_border.name}</button>
+          ) : (
+            d.near_border.name
+          )}{' '}
+          ({fmtDistance(d.near_border.distance_m)}).
+        </p>
+      )}
       <div>
         <h4 className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">{S.nearby.elementary}</h4>
         <ul className="divide-y divide-ds-border">{d.schools.elementary.map((s) => <SchoolRow key={s.id} s={s} />)}</ul>

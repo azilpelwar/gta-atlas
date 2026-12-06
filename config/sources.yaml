@@ -76,6 +76,7 @@ sources:
 
   - id: census
     name: Census of Population 2021 (profiles)
+    rounded: true
     publisher: Statistics Canada; City of Toronto neighbourhood profiles; City of Mississauga census tables
     licence: Statistics Canada Open Licence; Open Government Licence – Toronto
     page: https://open.toronto.ca/dataset/neighbourhood-profiles/
@@ -89,6 +90,7 @@ sources:
 
   - id: tor_profiles
     name: Neighbourhood Profiles 2021 (158 model)
+    rounded: true
     publisher: City of Toronto
     licence: Open Government Licence – Toronto
     page: https://open.toronto.ca/dataset/neighbourhood-profiles/
@@ -103,6 +105,7 @@ sources:
 
   - id: mis_census
     name: 2021 Census by Mississauga Character Area
+    rounded: true
     publisher: City of Mississauga (Statistics Canada 2021 Census custom tabulation)
     licence: City of Mississauga Open Data Terms of Use (verify before launch); Statistics Canada Open Licence
     page: https://data.mississauga.ca/
@@ -160,6 +163,46 @@ sources:
       immigrant: IS_PI_Imm
       non_immigrant: IS_PI_NImm
       non_permanent_resident: IS_PI_NPR
+      # Phase 2.1. Income groups here are for persons, and education is for ages 15+, so household income and
+      # education (25–64), plus languages (no English column), come from the area's census tracts instead (D-143).
+      shelter_cost_hh: SC_IR
+      shelter_30_hh: SCIR_30PM
+      rent_median: TH_MedMSC
+      vismin_total: VM
+      "vismin:South Asian": VM_SA
+      "vismin:Chinese": VM_Chinese
+      "vismin:Black": VM_Black
+      "vismin:Filipino": VM_Filip
+      "vismin:Arab": VM_Arab
+      "vismin:Latin American": VM_LatAmer
+      "vismin:Southeast Asian": VM_SouthEA
+      "vismin:West Asian": VM_WestA
+      "vismin:Korean": VM_Korean
+      "vismin:Japanese": VM_Japan
+      "vismin:Multiple visible minorities": VM_MVM
+      occ_management: NOC_0
+      occ_business: NOC_1
+      occ_science: NOC_2
+      occ_health: NOC_3
+      occ_education_law: NOC_4
+      occ_arts: NOC_5
+      occ_sales_service: NOC_6
+      occ_trades: NOC_7
+      occ_other: "NOC_8 + NOC_9"
+      ind_professional: NAICS_54
+      ind_health: NAICS_62
+      ind_retail: NAICS_4445
+      ind_finance: NAICS_52
+      ind_education: NAICS_61
+      ind_manufacturing: NAICS_3133
+      ind_construction: NAICS_23
+      ind_public_admin: NAICS_91
+      ind_other: "NAICS_11 + NAICS_21 + NAICS_22 + NAICS_41 + NAICS_4849 + NAICS_51 + NAICS_53 + NAICS_55 + NAICS_56 + NAICS_71 + NAICS_72 + NAICS_81"
+      built_pre1960: PoC_60Less
+      built_1961_1980: PoC_61_80
+      built_1981_2000: "PoC_81_90 + PoC_91_00"
+      built_2001_2010: "PoC_01_05 + PoC_06_00"
+      built_2011_2021: "PoC_11_05 + PoC_16_01"
     min_rows: 30
     fixture: null
     live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/2021_Census_ESRI/FeatureServer/0/query?where=Geog_Cat%3D%27Neighbourhood%27+AND+GEN%3D%27All%27&outFields=*&returnGeometry=false&f=json
@@ -167,6 +210,7 @@ sources:
   # ---- Phase 2 (docs/specs/PHASE-2.md) ----
   - id: statcan_ct
     name: Census Profile 2021 by census tract (Statistics Canada census profile API)
+    rounded: true
     publisher: Statistics Canada
     licence: Statistics Canada Open Licence
     page: https://www12.statcan.gc.ca/census-recensement/2021/dp-pd/prof/index.cfm
@@ -225,11 +269,183 @@ sources:
       owner_hh: "1401"
       renter_hh: "1402"
       dwelling_value_median: "1474"
-      shelter_30_pct: "1453 / 1451 * 100"
+      shelter_cost_hh: "1451"
+      shelter_30_hh: "1453"
+      rent_median: "1480"
       unemployment_rate: "2230"
       non_immigrant: "1514"
       immigrant: "1515"
       non_permanent_resident: "1523"
+      # Phase 2.1: People panel breakdowns (ids from the CL_CHARACTERISTIC codelist, 2021 profile).
+      inc_lt20: "268 + 269 + 270 + 271"
+      inc_20_40: "272 + 273 + 274 + 275"
+      inc_40_60: "276 + 277 + 278"
+      inc_60_80: "279 + 280"
+      inc_80_100: "281 + 282"
+      inc_100_150: "284 + 285"
+      inc_150p: "286"
+      built_pre1960: "1427"
+      built_1961_1980: "1428"
+      built_1981_2000: "1429 + 1430"
+      built_2001_2010: "1431 + 1432"
+      built_2011_2021: "1433 + 1434"
+      edu_none: "2015"
+      edu_highschool: "2016"
+      edu_trades_college: "2018"
+      edu_bachelor: "2025"
+      edu_graduate: "2026 + 2027 + 2028 + 2029"
+      occ_management: "2249"
+      occ_business: "2250"
+      occ_science: "2251"
+      occ_health: "2252"
+      occ_education_law: "2253"
+      occ_arts: "2254"
+      occ_sales_service: "2255"
+      occ_trades: "2256"
+      occ_other: "2257 + 2258"
+      ind_professional: "2273"
+      ind_health: "2277"
+      ind_retail: "2268"
+      ind_finance: "2271"
+      ind_education: "2276"
+      ind_manufacturing: "2266"
+      ind_construction: "2265"
+      ind_public_admin: "2281"
+      ind_other: "2262 + 2263 + 2264 + 2267 + 2269 + 2270 + 2272 + 2274 + 2275 + 2278 + 2279 + 2280"
+      vismin_total: "1669"
+      "vismin:South Asian": "1671"
+      "vismin:Chinese": "1672"
+      "vismin:Black": "1673"
+      "vismin:Filipino": "1674"
+      "vismin:Arab": "1675"
+      "vismin:Latin American": "1676"
+      "vismin:Southeast Asian": "1677"
+      "vismin:West Asian": "1678"
+      "vismin:Korean": "1679"
+      "vismin:Japanese": "1680"
+      "vismin:Multiple visible minorities": "1682"
+      mother_tongue_total: "379"
+      lang_home_total: "721"
+      "mother_tongue:English": "382"
+      "mother_tongue:French": "383"
+      "mother_tongue:Somali": "489"
+      "mother_tongue:Amharic": "492"
+      "mother_tongue:Arabic": "493"
+      "mother_tongue:Assyrian Neo-Aramaic": "495"
+      "mother_tongue:Chaldean Neo-Aramaic": "496"
+      "mother_tongue:Hebrew": "499"
+      "mother_tongue:Khmer (Cambodian)": "504"
+      "mother_tongue:Vietnamese": "505"
+      "mother_tongue:Tagalog (Pilipino, Filipino)": "523"
+      "mother_tongue:Haitian Creole": "527"
+      "mother_tongue:Jamaican English Creole": "528"
+      "mother_tongue:Kannada": "535"
+      "mother_tongue:Malayalam": "536"
+      "mother_tongue:Tamil": "537"
+      "mother_tongue:Telugu": "538"
+      "mother_tongue:Albanian": "544"
+      "mother_tongue:Armenian": "545"
+      "mother_tongue:Bulgarian": "552"
+      "mother_tongue:Macedonian": "554"
+      "mother_tongue:Polish": "555"
+      "mother_tongue:Russian": "556"
+      "mother_tongue:Bosnian": "559"
+      "mother_tongue:Croatian": "560"
+      "mother_tongue:Serbian": "561"
+      "mother_tongue:Ukrainian": "565"
+      "mother_tongue:German": "575"
+      "mother_tongue:Dutch": "581"
+      "mother_tongue:Greek": "592"
+      "mother_tongue:Bengali": "596"
+      "mother_tongue:Gujarati": "597"
+      "mother_tongue:Hindi": "598"
+      "mother_tongue:Marathi": "602"
+      "mother_tongue:Nepali": "603"
+      "mother_tongue:Punjabi (Panjabi)": "607"
+      "mother_tongue:Sindhi": "609"
+      "mother_tongue:Sinhala (Sinhalese)": "610"
+      "mother_tongue:Urdu": "611"
+      "mother_tongue:Kurdish": "615"
+      "mother_tongue:Pashto": "617"
+      "mother_tongue:Dari": "619"
+      "mother_tongue:Iranian Persian": "620"
+      "mother_tongue:Italian": "626"
+      "mother_tongue:Portuguese": "627"
+      "mother_tongue:Romanian": "628"
+      "mother_tongue:Spanish": "629"
+      "mother_tongue:Japanese": "632"
+      "mother_tongue:Korean": "633"
+      "mother_tongue:Igbo": "644"
+      "mother_tongue:Yoruba": "658"
+      "mother_tongue:Hakka": "671"
+      "mother_tongue:Mandarin": "672"
+      "mother_tongue:Wu (Shanghainese)": "675"
+      "mother_tongue:Yue (Cantonese)": "676"
+      "mother_tongue:Chinese, n.o.s.": "677"
+      "mother_tongue:Lao": "689"
+      "mother_tongue:Thai": "690"
+      "mother_tongue:Turkish": "695"
+      "mother_tongue:Hungarian": "702"
+      "lang_home:English": "724"
+      "lang_home:French": "725"
+      "lang_home:Somali": "831"
+      "lang_home:Amharic": "834"
+      "lang_home:Arabic": "835"
+      "lang_home:Assyrian Neo-Aramaic": "837"
+      "lang_home:Chaldean Neo-Aramaic": "838"
+      "lang_home:Hebrew": "841"
+      "lang_home:Khmer (Cambodian)": "846"
+      "lang_home:Vietnamese": "847"
+      "lang_home:Tagalog (Pilipino, Filipino)": "865"
+      "lang_home:Haitian Creole": "869"
+      "lang_home:Jamaican English Creole": "870"
+      "lang_home:Kannada": "877"
+      "lang_home:Malayalam": "878"
+      "lang_home:Tamil": "879"
+      "lang_home:Telugu": "880"
+      "lang_home:Albanian": "886"
+      "lang_home:Armenian": "887"
+      "lang_home:Bulgarian": "894"
+      "lang_home:Macedonian": "896"
+      "lang_home:Polish": "897"
+      "lang_home:Russian": "898"
+      "lang_home:Bosnian": "901"
+      "lang_home:Croatian": "902"
+      "lang_home:Serbian": "903"
+      "lang_home:Ukrainian": "907"
+      "lang_home:German": "917"
+      "lang_home:Dutch": "923"
+      "lang_home:Greek": "934"
+      "lang_home:Bengali": "938"
+      "lang_home:Gujarati": "939"
+      "lang_home:Hindi": "940"
+      "lang_home:Marathi": "944"
+      "lang_home:Nepali": "945"
+      "lang_home:Punjabi (Panjabi)": "949"
+      "lang_home:Sindhi": "951"
+      "lang_home:Sinhala (Sinhalese)": "952"
+      "lang_home:Urdu": "953"
+      "lang_home:Kurdish": "957"
+      "lang_home:Pashto": "959"
+      "lang_home:Dari": "961"
+      "lang_home:Iranian Persian": "962"
+      "lang_home:Italian": "968"
+      "lang_home:Portuguese": "969"
+      "lang_home:Romanian": "970"
+      "lang_home:Spanish": "971"
+      "lang_home:Japanese": "974"
+      "lang_home:Korean": "975"
+      "lang_home:Igbo": "986"
+      "lang_home:Yoruba": "1000"
+      "lang_home:Hakka": "1013"
+      "lang_home:Mandarin": "1014"
+      "lang_home:Wu (Shanghainese)": "1017"
+      "lang_home:Yue (Cantonese)": "1018"
+      "lang_home:Chinese, n.o.s.": "1019"
+      "lang_home:Lao": "1031"
+      "lang_home:Thai": "1032"
+      "lang_home:Turkish": "1037"
+      "lang_home:Hungarian": "1044"
     min_rows: 10000
     fixture: null
     live: https://api.statcan.gc.ca/census-recensement/profile/sdmx/rest/data/STC_CP,DF_CT
@@ -403,32 +619,50 @@ sources:
     live: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=school-information-and-student-demographics
 
   - id: ont_hospitals
-    name: Ontario hospital locations
-    publisher: Government of Ontario
+    name: Ministry of Health Service Provider Locations (hospitals)
+    publisher: Government of Ontario (Ministry of Health)
     licence: Open Government Licence – Ontario
-    page: https://data.ontario.ca/
+    page: https://data.ontario.ca/dataset/ministry-of-health-service-provider-locations-mohserlo
     format: csv
     role: pois
     poi_type: hospital
     refresh: monthly
-    fields: { id: id, name: name, lat: lat, lng: lng }
+    # Live: MOHSERLO hospitals in a GTA box as GeoJSON (read as rows with lat/lng); fixture: CSV. "A|B" = live|fixture.
+    fields: { id: "OGF_ID|id", name: "ENGLISH_NAME|name", lat: lat, lng: lng, kind: SERVICE_TYPE_DETAIL }
     min_rows: 3
+    live: "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open09/MapServer/26/query?where=SERVICE_TYPE%3D%27Hospital%27&outFields=OGF_ID%2CENGLISH_NAME%2CSERVICE_TYPE_DETAIL%2CCOMMUNITY&geometry=-80.2%2C43.3%2C-78.5%2C44.6&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&f=geojson"
     fixture: fixtures/ont_hospitals.csv
-    live: null
+
+  - id: moh_health
+    name: Ministry of Health Service Provider Locations (community health centres, family health teams, nurse practitioner-led clinics)
+    publisher: Government of Ontario (Ministry of Health)
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/dataset/ministry-of-health-service-provider-locations-mohserlo
+    format: csv
+    role: pois
+    poi_type: health_centre
+    refresh: monthly
+    fields: { id: OGF_ID, name: ENGLISH_NAME, lat: lat, lng: lng, kind: SERVICE_TYPE }
+    min_rows: 20
+    fixture: null
+    live: "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open09/MapServer/26/query?where=SERVICE_TYPE+IN+%28%27Community+Health+Centre%27%2C%27Family+Health+Team%27%2C%27Nurse+Practitioner-Led+Clinic%27%29&outFields=OGF_ID%2CENGLISH_NAME%2CSERVICE_TYPE&geometry=-80.2%2C43.3%2C-78.5%2C44.6&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outSR=4326&f=geojson"
 
   - id: ont_childcare
-    name: Licensed child care facilities
-    publisher: Government of Ontario
-    licence: Open Government Licence – Ontario
-    page: https://data.ontario.ca/dataset/licensed-child-care-facilities-in-ontario
+    name: Licensed child care centres (City of Toronto)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/licensed-child-care-centres/
     format: csv
     role: pois
     poi_type: child_care
     refresh: monthly
-    fields: { id: id, name: name, lat: lat, lng: lng, spaces: total_spaces }
+    # The provincial file (data.ontario.ca) has addresses but no coordinates or spaces, so live data is the City of
+    # Toronto's file (point and total licensed spaces); other cities show Not available (D-148). "A|B" = live|fixture.
+    fields: { id: "LOC_ID|id", name: "LOC_NAME|name", lat: lat, lng: lng, spaces: "TOTSPACE|total_spaces" }
+    covers: [toronto]
     min_rows: 10
     fixture: fixtures/ont_childcare.csv
-    live: null
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/69403dde-a0b3-491d-9451-2338806a3bf0
 
   - id: osm
     name: OpenStreetMap extract (amenities, highways, rail, on-ramps)
@@ -470,18 +704,28 @@ sources:
     live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/Park_Boundary/FeatureServer/1/query?where=1%3D1&outFields=*&outSR=4326&f=geojson
 
   - id: gtfs_stations
-    name: Rapid transit stations and frequent stops (TTC, MiWay, GO GTFS)
-    publisher: Toronto Transit Commission; City of Mississauga (MiWay); Metrolinx (GO)
-    licence: Open Government Licence – Toronto; MiWay open data terms; Metrolinx Access and Use Agreement
+    name: Rapid transit stations and frequent stops (TTC, MiWay, GO, Brampton Transit, Durham Region Transit GTFS)
+    publisher: Toronto Transit Commission; City of Mississauga (MiWay); Metrolinx (GO); City of Brampton; Durham Region
+    licence: Open Government Licence – Toronto; MiWay GTFS terms of use; Metrolinx open data licence; CC BY 4.0 (Brampton); Durham Region open data licence (verify before launch)
     page: https://open.toronto.ca/dataset/ttc-routes-and-schedules/
     format: csv
     role: pois
     poi_type: station
     refresh: weekly
+    # Live: each feed's stops get a mode from the routes serving them and a 07:00–09:00 weekday departure count;
+    # 8+ departures (every 15 min, all routes together) = frequent. Only rapid stations and frequent stops are kept.
     fields: { id: stop_id, name: stop_name, lat: stop_lat, lng: stop_lon, mode: mode, frequent: frequent }
     min_rows: 10
+    max_change: 0.3
     fixture: fixtures/gtfs_stations.csv
-    live: null
+    live: gtfs
+    gtfs_feeds:
+      - { id: ttc, url: "https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/7795b45e-e65a-4465-81fc-c36b9dfff169/resource/cfb6b2b8-6191-41e3-bda1-b175c51148cb/download/opendata_ttc_schedules.zip" }
+      # MiWay Transitway stations are bus stops named "<Station> Station ... Platform" (GO station bays excluded).
+      - { id: miway, url: "https://www.miapp.ca/GTFS/google_transit.zip", rapid_name_pattern: "^(?!.*\\bGo\\b).+ Station\\b.*Platform", rapid_mode: transitway }
+      - { id: go, url: "https://assets.metrolinx.com/raw/upload/Documents/Metrolinx/Open%20Data/GO-GTFS.zip" }
+      - { id: brampton, url: "https://www.arcgis.com/sharing/rest/content/items/a355aabd5a8c490186bdce559c9c75fb/data" }
+      - { id: drt, url: "https://maps.durham.ca/OpenDataGTFS/GTFS_Durham_TXT.zip" }
 
   - id: metrolinx_future
     name: Frequent Rapid Transit Network (planned and under construction)
@@ -530,15 +774,17 @@ sources:
     publisher: Toronto and Region Conservation Authority
     licence: TRCA open data terms (verify before launch)
     page: https://trca-camaps.opendata.arcgis.com/
+    # Live: TRCA's published Floodline_TRCA_Polygon layer, "a generalized representation of the regulatory flood plain".
     format: geojson
     role: overlays
     overlay_type: flood
     coverage: true
     refresh: quarterly
-    fields: { id: id, label: name }
+    fields: { id: "OBJECTID|id", label: "Watershed|name" }
     min_rows: 1
+    max_change: 0.3
     fixture: fixtures/trca_flood.geojson
-    live: null
+    live: "https://services1.arcgis.com/d0ZCwU7eGKVeNiEE/arcgis/rest/services/Floodline_TRCA_Polygon/FeatureServer/1/query?where=1%3D1&outFields=OBJECTID%2CWatershed&outSR=4326&maxAllowableOffset=0.00003&geometryPrecision=6&f=geojson"
 
   - id: cvc_flood
     name: Floodplain (Credit Valley Conservation)
@@ -551,23 +797,28 @@ sources:
     overlay_type: flood
     coverage: true
     refresh: quarterly
-    fields: { id: id, label: name }
+    fields: { id: "OBJECTID|id", label: "Creek|Watershed|name" }
     min_rows: 0
+    max_change: 0.3
     fixture: null
-    live: null
+    live: "https://services1.arcgis.com/d0ZCwU7eGKVeNiEE/arcgis/rest/services/Regulatory_Floodplain_areas/FeatureServer/0/query?where=1%3D1&outFields=OBJECTID%2CCreek%2CWatershed&outSR=4326&maxAllowableOffset=0.00003&geometryPrecision=6&f=geojson"
 
   - id: flood_coverage
     name: Flood map coverage areas
-    publisher: TRCA; Credit Valley Conservation
-    licence: As above
-    page: https://trca.ca/
+    publisher: Ontario Ministry of Natural Resources (Land Information Ontario)
+    licence: Open Government Licence – Ontario
+    attribution: "Contains information licensed under the Open Government Licence – Ontario."
+    page: https://geohub.lio.gov.on.ca/datasets/conservation-authority-administrative-area
+    # Live: Ontario's conservation authority boundaries (LIO). An authority's area counts as mapped only when its
+    # flood plain layer is loaded (TRCA, CVC); every other authority's area shows "Flood map not available here".
     format: geojson
     role: coverage
     refresh: quarterly
-    fields: { id: id, label: name, authority: authority, available: available }
+    fields: { id: "OGF_ID|id", label: "COMMON_NAME|name", authority: "COMMON_NAME|authority", available: available }
+    available_values: [TRCA, Toronto and Region Conservation Authority, Credit Valley Conservation]
     min_rows: 1
     fixture: fixtures/flood_coverage.geojson
-    live: null
+    live: "https://ws.lioservices.lrc.gov.on.ca/arcgis2/rest/services/LIO_OPEN_DATA/LIO_Open03/MapServer/11/query?where=1%3D1&geometry=-80.2%2C43.3%2C-78.5%2C44.6&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=OGF_ID%2CCOMMON_NAME&outSR=4326&maxAllowableOffset=0.0002&geometryPrecision=6&f=geojson"
 
   - id: cmhc_rents
     name: Rental Market Survey (average rent by zone and bedroom count)
@@ -584,18 +835,42 @@ sources:
     live: null
 
   - id: tor_permits
-    name: Building permits (active and cleared)
+    name: Building permits (active)
     publisher: City of Toronto
     licence: Open Government Licence – Toronto
     page: https://open.toronto.ca/dataset/building-permits-active-permits/
     format: csv
     role: pois
     poi_type: permit
+    covers: [toronto]
     refresh: monthly
+    # Live: the City's active permits datastore (permit rows carry only GEO_ID, an address point id), joined to the
+    # City's Address Points for coordinates; only permits that create homes are kept.
     fields: { id: PERMIT_NUM, name: STREET_NAME, address: ADDRESS, units: DWELLING_UNITS_CREATED, year: ISSUED_DATE, lat: lat, lng: lng }
+    positive: [DWELLING_UNITS_CREATED]
     min_rows: 10
     fixture: fixtures/tor_permits.csv
-    live: null
+    join_points: { url: "https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/0b3756af-9caf-4f0f-ac28-9c6617adede4?fields=ADDRESS_POINT_ID,geometry", key: GEO_ID, ref_key: ADDRESS_POINT_ID }
+    live: "https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/6d0229af-bc54-46de-9c2b-26759b01dd05?fields=PERMIT_NUM,REVISION_NUM,STREET_NUM,STREET_NAME,STREET_TYPE,GEO_ID,ISSUED_DATE,STATUS,DWELLING_UNITS_CREATED"
+
+  - id: tor_permits_cleared
+    name: Building permits (cleared since 2017)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/building-permits-cleared-permits/
+    format: csv
+    role: pois
+    poi_type: permit
+    covers: [toronto]
+    refresh: monthly
+    # Live: the City's cleared permits datastore (work finished; rows carry only GEO_ID, an address point id), joined
+    # to the City's Address Points for coordinates; only permits that create homes are kept.
+    fields: { id: PERMIT_NUM, name: STREET_NAME, address: ADDRESS, units: DWELLING_UNITS_CREATED, year: ISSUED_DATE, lat: lat, lng: lng }
+    positive: [DWELLING_UNITS_CREATED]
+    min_rows: 0
+    fixture: null
+    join_points: { url: "https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/0b3756af-9caf-4f0f-ac28-9c6617adede4?fields=ADDRESS_POINT_ID,geometry", key: GEO_ID, ref_key: ADDRESS_POINT_ID }
+    live: "https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/a96c0ba4-3026-402b-b09d-5b1268b8f810?fields=PERMIT_NUM,REVISION_NUM,STREET_NUM,STREET_NAME,STREET_TYPE,GEO_ID,ISSUED_DATE,STATUS,DWELLING_UNITS_CREATED"
 
   - id: tor_devapps
     name: Development applications
@@ -625,14 +900,38 @@ sources:
     format: csv
     role: pois
     poi_type: permit
+    covers: [mississauga]
     refresh: monthly
-    fields: { id: BP_NO, name: ADDRESS, address: ADDRESS, units: RES_UNITS, year: ISSUE_DATE, lat: LATITUDE, lng: LONGITUDE }
+    # Live: the City's Issued_Building_Permits feature layer (2018 on), permits that create homes (RES_UNITS > 0),
+    # fetched page by page.
+    fields: { id: BP_NO, name: ADDRESS, address: ADDRESS, units: RES_UNITS, year: ISSUE_DATE, lat: "LATITUDE|lat", lng: "LONGITUDE|lng" }
     min_rows: 5
     fixture: fixtures/mis_permits.csv
-    live: null
+    arcgis_paged: true
+    live: "https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/Issued_Building_Permits/FeatureServer/0/query?where=RES_UNITS%3E0&outFields=OBJECTID%2CBP_NO%2CADDRESS%2CRES_UNITS%2CISSUE_DATE%2CSCOPE%2CBLDG_TYPE&outSR=4326&f=geojson"
+
+  - id: bra_permits
+    name: Building permits
+    publisher: City of Brampton
+    licence: City of Brampton Open Data Licence (verify before launch)
+    page: https://geohub.brampton.ca/
+    format: csv
+    role: pois
+    poi_type: permit
+    covers: [brampton]
+    refresh: monthly
+    # Live: the City's Building_Permits map layer, permits since 2018 that list dwellings, fetched page by page
+    # (builder and contractor columns are not requested).
+    fields: { id: "PERMITNUMBER", name: ADDRESS, address: ADDRESS, units: DWELLINGS, year: ISSUEDATE, lat: lat, lng: lng }
+    positive: [DWELLINGS]
+    min_rows: 0
+    max_change: 0.3
+    fixture: null
+    arcgis_paged: true
+    live: "https://maps1.brampton.ca/arcgis/rest/services/BuildingPermit/Building_Permits/MapServer/0/query?where=DWELLINGS+%3C%3E+%270%27+AND+ISSUEDATE+%3E%3D+DATE+%272018-01-01%27&outFields=OBJECTID%2CPERMITNUMBER%2CADDRESS%2CDWELLINGS%2CISSUEDATE&outSR=4326&f=geojson"
 
   - id: ised_broadband
-    name: National Broadband Data (availability by 250 m road segment)
+    name: National Broadband Data (availability at pseudo-household points, by dissemination block)
     publisher: Innovation, Science and Economic Development Canada
     licence: Open Government Licence – Canada
     page: https://open.canada.ca/data/en/dataset/00a331db-121b-445d-b119-35dbbe3eedd9
@@ -640,10 +939,16 @@ sources:
     role: pois
     poi_type: broadband
     refresh: quarterly
-    fields: { id: id, name: technology, lat: lat, lng: lng, max_down: max_down_mbps, meets: meets_50_10, year: year }
+    # Live: ISED's pseudo-household points (2021) joined to their current speeds, summed per dissemination block:
+    # share of dwellings where 50/10 Mbps is available (wired or wireless).
+    fields: { id: id, name: technology, lat: lat, lng: lng, max_down: max_down_mbps, meets: meets_50_10, share: share_50_10, dwellings: dwellings, year: year }
     min_rows: 10
+    max_change: 0.3
     fixture: fixtures/ised_broadband.csv
-    live: null
+    live: ised_nbd
+    ised_nbd:
+      phh_url: https://ised-isde.canada.ca/app/scr/sittibc/web/api/openData/PHH_2021_CSV.zip
+      speeds_url: https://ised-isde.canada.ca/app/scr/sittibc/web/api/openData/NBD_PHH_Speeds.zip
 
   - id: landsat_lst
     name: Landsat Collection 2 surface temperature (summer composite)

@@ -69,16 +69,57 @@ const geometrySchema = z.object({
   coordinates: z.array(z.unknown()).min(1),
 });
 
-function readCsv(text: string): Record<string, string>[] {
+export function readCsv(text: string): Record<string, string>[] {
   // Line endings are normalised first: the City of Toronto's datastore dumps end the header with CRLF and every
   // other row with LF, and csv-parse takes the delimiter from the first line (so the file read as one row).
   return parseCsv(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), { columns: true, skip_empty_lines: true, relax_column_count: true, trim: true }) as Record<string, string>[];
 }
 
+/**
+ * A GeoJSON FeatureCollection of points (e.g. an ArcGIS query with f=geojson) read as table rows: the properties,
+ * plus `lat` and `lng` from the point. Lets a point source switch between a CSV fixture and a GeoJSON live URL.
+ */
+function pointRows(json: unknown): Record<string, string>[] {
+  const features = (json as { features?: { properties?: Record<string, unknown>; geometry?: { type?: string; coordinates?: unknown[] } }[] }).features;
+  if (!Array.isArray(features)) throw new Error('JSON file is not a GeoJSON FeatureCollection');
+  return features.map((f) => {
+    const row: Record<string, string> = {};
+    for (const [k, v] of Object.entries(f.properties ?? {})) {
+      // ArcGIS date fields arrive as epoch milliseconds: keep them as ISO dates so year parsing works.
+      if (typeof v === 'number' && /date/i.test(k) && Math.abs(v) >= 1e11) row[k] = new Date(v).toISOString().slice(0, 10);
+      else row[k] = v === null || v === undefined ? '' : String(v);
+    }
+    if (f.geometry?.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
+      row.lng ??= String(f.geometry.coordinates[0]);
+      row.lat ??= String(f.geometry.coordinates[1]);
+    }
+    return row;
+  });
+}
+
+/** CSV rows whose point is a GeoJSON string in a `geometry` column (City of Toronto datastore dumps) get lat/lng. */
+function withPointColumns(rows: Record<string, string>[]): Record<string, string>[] {
+  for (const r of rows) {
+    if (r.lat !== undefined || !r.geometry?.startsWith('{')) continue;
+    try {
+      const g = JSON.parse(r.geometry) as { type?: string; coordinates?: number[] };
+      if (g.type === 'Point' && g.coordinates) {
+        r.lng = String(g.coordinates[0]);
+        r.lat = String(g.coordinates[1]);
+      }
+    } catch {
+      // not a geometry: leave the row as it is
+    }
+  }
+  return rows;
+}
+
 /** Some publishers ship a table as XLSX only (e.g. Ontario school data): read its first sheet as CSV-like rows. */
 async function readTable(file: string): Promise<Record<string, string>[]> {
   const buf = await readFile(file);
-  if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return readCsv(buf.toString('utf8'));
+  const head = buf.subarray(0, 64).toString('utf8').trimStart();
+  if (head.startsWith('{')) return pointRows(JSON.parse(buf.toString('utf8')) as unknown);
+  if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return withPointColumns(readCsv(buf.toString('utf8')));
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf as unknown as ArrayBuffer);
@@ -106,6 +147,12 @@ async function readTable(file: string): Promise<Record<string, string>[]> {
   return out;
 }
 
+/** A row's value for a field spec; "A|B" takes the first column present (a fixture and a live file may name it differently). */
+function cell<T>(row: Record<string, T>, spec: string): T | undefined {
+  for (const col of spec.split('|')) if (row[col] !== undefined && row[col] !== null && row[col] !== '') return row[col];
+  return undefined;
+}
+
 function field(source: SourceConfig, key: string): string {
   return source.fields[key] ?? key;
 }
@@ -114,6 +161,7 @@ function passesFilter(source: SourceConfig, row: Record<string, unknown>, now = 
   if (source.filter && !Object.entries(source.filter).every(([col, allowed]) => allowed.includes(String(row[col] ?? '')))) return false;
   // exclude: drop rows whose (trimmed) value is listed, e.g. closed development applications.
   if (source.exclude && Object.entries(source.exclude).some(([col, banned]) => banned.includes(String(row[col] ?? '').trim()))) return false;
+  if (source.positive && !source.positive.every((col) => Number(row[col]) > 0)) return false;
   // recent: keep rows dated within the last N years (the column holds an ISO date or a year).
   if (source.recent) {
     const y = yearOf(row[source.recent.field]);
@@ -245,20 +293,20 @@ export async function parseSource(source: SourceConfig, file: string): Promise<P
       for (const raw of rows) {
         if (!passesFilter(source, raw)) continue;
         if (source.role === 'incidents') {
-          const y = yearOf(raw[field(source, 'year')]);
-          const p = z.object({ lng, lat }).safeParse({ lng: Number(raw[field(source, 'lng')]), lat: Number(raw[field(source, 'lat')]) });
+          const y = yearOf(cell(raw, field(source, 'year')));
+          const p = z.object({ lng, lat }).safeParse({ lng: Number(cell(raw, field(source, 'lng'))), lat: Number(cell(raw, field(source, 'lat'))) });
           if (!p.success || y === null) {
             bad();
             continue;
           }
           const code = source.fields.area_code ? String(raw[source.fields.area_code] ?? '').trim() : '';
-          out.incidents.push({ kind: source.kind ?? 'crime', category: String(raw[field(source, 'category')] ?? ''), year: y, lng: p.data.lng, lat: p.data.lat, areaCode: /^\d{1,3}$/.test(code) ? code.padStart(3, '0') : null });
+          out.incidents.push({ kind: source.kind ?? 'crime', category: String(cell(raw, field(source, 'category')) ?? ''), year: y, lng: p.data.lng, lat: p.data.lat, areaCode: /^\d{1,3}$/.test(code) ? code.padStart(3, '0') : null });
         } else if (source.role === 'pois') {
           const p = z.object({ lng: source.xy_srid ? mtmX : lng, lat: source.xy_srid ? mtmY : lat, id: z.string().min(1).max(80), name: z.string().max(200) }).safeParse({
-            lng: Number(raw[field(source, 'lng')]),
-            lat: Number(raw[field(source, 'lat')]),
-            id: String(raw[field(source, 'id')] ?? '').trim(),
-            name: String(raw[field(source, 'name')] ?? '').trim(),
+            lng: Number(cell(raw, field(source, 'lng'))),
+            lat: Number(cell(raw, field(source, 'lat'))),
+            id: String(cell(raw, field(source, 'id')) ?? '').trim(),
+            name: String(cell(raw, field(source, 'name')) ?? '').trim(),
           });
           if (!p.success) {
             bad();
@@ -267,18 +315,18 @@ export async function parseSource(source: SourceConfig, file: string): Promise<P
           const attrs: Record<string, unknown> = {};
           for (const [k, col] of Object.entries(source.fields)) {
             if (['id', 'name', 'lat', 'lng'].includes(k)) continue;
-            const v = raw[col];
+            const v = cell(raw, col);
             attrs[k] = typeof v === 'string' ? v.trim().slice(0, 300) || null : (v ?? null);
           }
           out.pois.push({ type: source.poi_type ?? 'poi', id: `${source.id}:${p.data.id}`, name: p.data.name || (source.poi_type ?? 'Unnamed'), lng: p.data.lng, lat: p.data.lat, attrs });
         } else if (source.role === 'zones') {
-          const code = String(raw[field(source, 'code')] ?? '').trim();
+          const code = String(cell(raw, field(source, 'code')) ?? '').trim();
           if (!code) {
             bad();
             continue;
           }
-          const v = parseSourceNumber(raw[field(source, 'value')]);
-          out.zones.push({ zoneUnit: source.zone_unit ?? 'area', code, name: String(raw[field(source, 'name')] ?? code), value: v.value, year: String(raw[field(source, 'year')] ?? ''), attrs: { suppressed: v.suppressed }, geometry: null });
+          const v = parseSourceNumber(cell(raw, field(source, 'value')));
+          out.zones.push({ zoneUnit: source.zone_unit ?? 'area', code, name: String(cell(raw, field(source, 'name')) ?? code), value: v.value, year: String(cell(raw, field(source, 'year')) ?? ''), attrs: { suppressed: v.suppressed }, geometry: null });
         } else {
           throw new Error(`csv format does not support role ${source.role}`);
         }
@@ -297,7 +345,7 @@ export async function parseSource(source: SourceConfig, file: string): Promise<P
           continue;
         }
         const geometry = g.data as Geometry;
-        const get = (k: string) => props[field(source, k)];
+        const get = (k: string) => cell(props, field(source, k));
         if (source.role === 'boundary') {
           const code = String(get('code') ?? '').trim();
           const name = String(get('name') ?? '').trim();
@@ -309,7 +357,7 @@ export async function parseSource(source: SourceConfig, file: string): Promise<P
         } else if (source.role === 'parks' || source.role === 'overlays' || source.role === 'coverage') {
           const id = String(get('id') ?? out.parks.length + out.overlays.length + out.coverage.length + 1);
           const attrs: Record<string, unknown> = {};
-          for (const [k, col] of Object.entries(source.fields)) if (!['id', 'label', 'name'].includes(k)) attrs[k] = props[col] ?? null;
+          for (const [k, col] of Object.entries(source.fields)) if (!['id', 'label', 'name'].includes(k)) attrs[k] = cell(props, col) ?? null;
           const row: ShapeRow = { type: source.overlay_type ?? source.role, id: `${source.id}:${id}`, name: String(get('label') ?? get('name') ?? source.name), geometry, attrs };
           if (source.role === 'parks') {
             if (!/Polygon/.test(geometry.type)) {
@@ -317,8 +365,10 @@ export async function parseSource(source: SourceConfig, file: string): Promise<P
               continue;
             }
             out.parks.push(row);
-          } else if (source.role === 'coverage') out.coverage.push(row);
-          else out.overlays.push(row);
+          } else if (source.role === 'coverage') {
+            if (source.available_values) row.attrs.available = source.available_values.includes(String(row.attrs.authority ?? '')) ? 1 : 0;
+            out.coverage.push(row);
+          } else out.overlays.push(row);
         } else if (source.role === 'zones') {
           const code = String(get('code') ?? '').trim();
           if (!code) {

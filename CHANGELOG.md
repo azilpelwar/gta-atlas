@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented here (Keep a Changelog format).
 
+## [0.2.1] - 2026-12-06
+
+Phase 2.1: fills panel sections and layers from data the pipeline already downloads.
+
+### Added
+- People panel on live data in all four cities: occupations, industries, education (25–64), household income
+  groups, dwelling age, languages at home and mother tongue (D-142, D-143).
+- Visible minority groups for Mississauga, Brampton and Durham (D-142).
+- Toronto crime by type in the Safety panel: assaults, break and enters, auto thefts, robberies, thefts over $5,000 (D-146).
+- `rent_median` metric (census median rent paid) in every city.
+- Live sources for layers that had none: hospitals and health centres (Ontario Ministry of Health), Toronto child
+  care, flood plains (TRCA, CVC) with conservation authority coverage, building permits (Toronto active and cleared,
+  Mississauga), transit stations and frequent stops (TTC, MiWay, GO, Brampton Transit, Durham Region Transit GTFS)
+  and internet availability (ISED National Broadband Data) (D-147 to D-151).
+- `npm run spec-check`: compares what the config promises with the built data, per city (docs/SPEC-CHECK.md), and
+  docs/SPEC-AUDIT.md: every SPEC.md requirement with its delivery status.
+- Address panel: the border note links to the neighbouring area (E-01).
+- A census 0 shows as "0 or near 0 (rounded by source)" (E-08, D-152). `/meta` sources have a `rounded` field.
+
+### Changed
+- Rents layer shows census median rent paid per area in all four cities instead of CMHC zones (D-145).
+- `shelter_30_pct` is computed from household counts; Toronto neighbourhoods now have it (D-142).
+- Visible minority and language shares are of all residents, not of the listed groups (D-144).
+- The StatCan census download keeps only GTA tracts.
+- The row-count guard compares against the last good file parsed with today's config, so a config that reads more
+  rows is not mistaken for a broken download.
+- Permit metrics are measured per city; cities without a permit file show "Not available" instead of 0.
+- Internet share is weighted by dwellings.
+
 ## [0.2.0] - 2026-12-06
 
 Phase 2 (CR-1, docs/specs/PHASE-2.md): Brampton, Durham Region, Peel safety, development applications, French.

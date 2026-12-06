@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui';
 import { MAP_NEUTRAL, rampFor, type ThemeName } from '@/design/tokens';
 import { fmtShort, CITY_LABEL, UNIT_LABEL } from '@/lib/format';
 import { S } from '@/lib/strings';
+import { t } from '@/lib/i18n';
 
 /** FR-06: 5 classes with value ranges per city, "Ranked within each city", year, caveat, no data and low confidence. */
 export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { meta: Meta; active: LayerMeta | 'match'; theme: ThemeName; zoom: number; overlays: string[]; tableHref: string }) {
@@ -38,7 +39,7 @@ export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { met
           <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span>
         </div>
       ) : (
-        (['toronto', 'mississauga'] as City[]).map((city) => {
+        (meta.cities?.map((c) => c.id) ?? (['toronto', 'mississauga'] as City[])).map((city) => {
           const unit = unitAtZoom(city, active);
           const breaks = unit ? active.classes[city]?.[unit] : null;
           return (
@@ -83,7 +84,7 @@ export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { met
         <p className="mt-2 text-[12px] leading-snug text-ds-muted">
           {active.year && <span className="tabular-nums">{active.year}. </span>}
           {active.caveat}
-          {active.stale && <span className="text-ds-danger"> Showing the last good data.</span>}
+          {active.stale && <span className="text-ds-danger"> {t('Showing the last good data.', 'Affichage des dernières données valides.')}</span>}
         </p>
       )}
       {onOverlays.length > 0 && (

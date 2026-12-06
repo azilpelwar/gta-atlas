@@ -1,15 +1,16 @@
 import type { LayerMeta, Meta } from '@/api/types';
 import { useArea } from '@/hooks/api';
 import { useDebounced } from '@/hooks/useDebounced';
-import { CITY_LABEL, UNIT_LABEL, fmtShort, fmtValue } from '@/lib/format';
+import { CITY_LABEL, UNIT_LABEL, fmtShort, fmtValue, isCity } from '@/lib/format';
 import { computeMatch, pctFromTileProps } from '@/lib/match';
 import { fmt, S } from '@/lib/strings';
 import type { HoverInfo } from './MapView';
+import { t } from '@/lib/i18n';
 
 /** FR-08: name, unit, active value with units, match score if set, top 3 facts. Follows the pointer. */
 export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover: HoverInfo; active: LayerMeta | 'match'; priorities: Record<string, number> }) {
   const area = useArea(useDebounced(hover.id, 120));
-  const city = hover.city === 'mississauga' ? 'mississauga' : 'toronto';
+  const city = isCity(hover.city) ? hover.city : 'toronto';
   const hasMatch = Object.values(priorities).some((w) => w > 0);
   const match = hasMatch ? computeMatch(meta, priorities, pctFromTileProps(hover.props)) : null;
 
@@ -69,7 +70,7 @@ export function Tooltip({ meta, hover, active, priorities }: { meta: Meta; hover
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[12px] text-ds-muted">Click for details</p>
+      <p className="mt-2 text-[12px] text-ds-muted">{t('Click for details', 'Cliquez pour les détails')}</p>
     </div>
   );
 }

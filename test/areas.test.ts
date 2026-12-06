@@ -65,6 +65,11 @@ describe('GET /areas/:id', () => {
     }
   });
 
+  it('accepts Brampton and Durham tract-area ids (Phase 2) and rejects malformed ones', async () => {
+    expect((await get('/areas/ct_area_5350576.93')).statusCode).toBe(404); // valid shape, not in the fixture data
+    for (const id of ['ct_area_535', 'ct_area_5350576.9', 'ct_area_x350576.93']) expect((await get(`/areas/${id}`)).statusCode).toBe(400);
+  });
+
   it('returns 404 for an unknown id', async () => {
     const res = await get('/areas/tor_nbhd_999');
     expect(res.statusCode).toBe(404);

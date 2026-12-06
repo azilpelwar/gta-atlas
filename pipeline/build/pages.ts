@@ -6,6 +6,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AreaRecord } from '../../src/modules/areas/record.js';
+import { CITY_LABEL, MAIN_UNITS, areaKindLabel } from '../../src/lib/cities.js';
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -18,7 +19,7 @@ function fmt(v: number | null, unit: string): string {
   return `${n} ${unit}`;
 }
 
-const CITY = { toronto: 'Toronto', mississauga: 'Mississauga' } as Record<string, string>;
+const CITY = CITY_LABEL as Record<string, string>;
 const KEY_METRICS = ['population', 'eqao_avg', 'crime_rate', 'transit_dist_m', 'income_median', 'home_value_median', 'families_pct', 'owner_pct', 'shelter_30_pct', 'density', 'park_ha_per_1000', 'heat_delta_c', 'flood_share'];
 
 export function areaPageHtml(a: AreaRecord, siteUrl: string, sourceNames: Record<string, string>): string {
@@ -60,7 +61,7 @@ export function areaPageHtml(a: AreaRecord, siteUrl: string, sourceNames: Record
 <h1>${esc(a.name)}</h1>
 <p>${esc(description)}</p>
 <table>
-<caption>Key facts for ${esc(a.name)} (${esc(a.unit === 'tor_nbhd' ? 'City of Toronto neighbourhood' : 'Mississauga area')})</caption>
+<caption>Key facts for ${esc(a.name)} (${esc(a.unit === 'tor_nbhd' ? 'City of Toronto neighbourhood' : areaKindLabel(a.unit, a.city))})</caption>
 <thead><tr><th scope="col">Measure</th><th scope="col">Value</th><th scope="col">Year</th><th scope="col">Source</th></tr></thead>
 <tbody>
 ${rows}
@@ -79,7 +80,7 @@ export async function writeAreaPages(outDir: string, areas: AreaRecord[], siteUr
   const urls: string[] = [`${siteUrl}/`, `${siteUrl}/sources`, `${siteUrl}/methodology`, `${siteUrl}/about`, `${siteUrl}/areas`];
   let n = 0;
   for (const a of [...areas].sort((x, y) => x.id.localeCompare(y.id))) {
-    if (a.unit !== 'tor_nbhd' && a.unit !== 'mis_area') continue;
+    if (!(MAIN_UNITS as readonly string[]).includes(a.unit)) continue;
     const dir = path.join(outDir, 'pages', a.city, a.slug);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'index.html'), areaPageHtml(a, siteUrl, sourceNames));

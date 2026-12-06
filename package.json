@@ -15,7 +15,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "spec-check": "tsx pipeline/audit/spec-check.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

@@ -31,6 +31,7 @@ async function insertBatched<T>(client: pg.ClientBase, rows: T[], size: number, 
 export function censusAreaId(unit: string, code: string): string {
   if (unit === 'tor_nbhd') return `tor_nbhd_${code.padStart(3, '0')}`;
   if (unit === 'mis_area') return `mis_area_${slugify(misAreaName(code))}`;
+  if (unit === 'ct_area') return `ct_area_${code}`;
   return `ct_${code}`;
 }
 
@@ -62,9 +63,9 @@ export async function stageParsed(client: pg.ClientBase, sourceId: string, p: Pa
     client,
     p.pois,
     10000,
-    `INSERT INTO stg.pois SELECT $1::text, ty, id, n, a::jsonb, ST_SetSRID(ST_MakePoint(x, y), 4326)
+    `INSERT INTO stg.pois SELECT $1::text, ty, id, n, a::jsonb, ST_Transform(ST_SetSRID(ST_MakePoint(x, y), $8::int), 4326)
      FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::float8[], $7::float8[]) AS t(ty, id, n, a, x, y)`,
-    (b) => [sourceId, b.map((r) => r.type), b.map((r) => r.id), b.map((r) => r.name), b.map((r) => JSON.stringify(r.attrs)), b.map((r) => r.lng), b.map((r) => r.lat)],
+    (b) => [sourceId, b.map((r) => r.type), b.map((r) => r.id), b.map((r) => r.name), b.map((r) => JSON.stringify(r.attrs)), b.map((r) => r.lng), b.map((r) => r.lat), p.pointSrid ?? 4326],
   );
   const shapes = async (table: 'parks' | 'overlays', rows: Parsed['parks']) =>
     insertBatched(

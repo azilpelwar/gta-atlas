@@ -44,17 +44,21 @@ export function CostCalculator({ rates, city }: { rates: Rates; city: City }) {
             <span className="font-medium text-ds-text">{S.costs.total}</span>
             <span className="font-medium tabular-nums text-ds-text">{fmtMoney(res.totalLtt)}</span>
           </div>
-          <div className="flex justify-between py-2.5 text-[14px]">
-            <span className="text-ds-muted">{S.costs.propertyTax} ({res.propertyTaxYear}, {(res.propertyTaxRate * 100).toFixed(4)}%)</span>
-            <span className="tabular-nums text-ds-text">{fmtMoney(res.propertyTax)}</span>
-          </div>
+          {res.propertyTax !== null && res.propertyTaxRate !== null ? (
+            <div className="flex justify-between py-2.5 text-[14px]">
+              <span className="text-ds-muted">{S.costs.propertyTax} ({res.propertyTaxYear}, {(res.propertyTaxRate * 100).toFixed(4)}%)</span>
+              <span className="tabular-nums text-ds-text">{fmtMoney(res.propertyTax)}</span>
+            </div>
+          ) : (
+            <p className="py-2.5 text-[13px] text-ds-muted">{S.costs.taxVaries}</p>
+          )}
         </div>
       )}
       <p className="mt-2 text-[12px] text-ds-muted">
         {fmt(S.costs.asOf, { date: rates.as_of })}{' '}
         <a href={rates.ontario_ltt.source} target="_blank" rel="noreferrer" className="hover:underline">Ontario</a>
         {city === 'toronto' && <> · <a href={rates.toronto_mltt.source} target="_blank" rel="noreferrer" className="hover:underline">Toronto</a></>}
-        {' · '}<a href={rates.property_tax[city].source} target="_blank" rel="noreferrer" className="hover:underline">Tax rate</a>
+        {rates.property_tax[city] && <>{' · '}<a href={rates.property_tax[city].source} target="_blank" rel="noreferrer" className="hover:underline">Tax rate</a></>}
       </p>
       {rates.trreb_link?.url && (
         <a href={rates.trreb_link.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-ds-accent-text hover:underline">

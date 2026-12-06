@@ -24,7 +24,9 @@ No accounts and no auth: the API is public and read-only except `POST /reports` 
 
 - Rate limits per IP: 300 requests/min overall, `/search` 60/min, `POST /reports` 5 per 10 minutes. All set by env.
 - Timestamps are ISO 8601 UTC. Distances are metres (integers). Money is whole dollars (integers) in rates config.
-- Area ids: `tor_nbhd_NNN`, `mis_area_<slug>` (e.g. `mis_area_port-credit`), `ct_NNNNNNN.NN`, `peel_div_NN` (docs/DECISIONS.md D-106).
+- Area ids: `tor_nbhd_NNN`, `mis_area_<slug>` (e.g. `mis_area_port-credit`), `ct_area_NNNNNNN.NN` (Brampton and
+  Durham Region main areas, Phase 2, D-132), `ct_NNNNNNN.NN`, `peel_div_NN` (docs/DECISIONS.md D-106).
+- Cities: `toronto`, `mississauga`, `brampton`, `durham` (Phase 2 added the last two; additive).
 - Metric status: `ok`, `suppressed`, `low_confidence`, `not_available`, `stale` (SPEC.md §4).
 
 ---
@@ -71,12 +73,25 @@ The live data version and everything the map needs to start. Cached; responds wi
     { "id": "ont_schools", "name": "School Information and Student Demographics", "publisher": "Government of Ontario",
       "licence": "Open Government Licence – Ontario", "url": "https://data.ontario.ca/…", "unit": "school",
       "period": "2023-2024", "last_refreshed": "2026-12-06", "limits": "Small schools may have hidden results.",
-      "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario." }
+      "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario.", "rounded": false }
   ],
   "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale" } ],
   "rates": { "as_of": "2026-01-01", "…": "see config/rates.yaml" },
   "zoom": { "ct_from": 11, "hex_from": 13 },
-  "coverage_box": { "min_lat": 43.4, "max_lat": 44.1, "min_lng": -80.1, "max_lng": -78.9 }
+  "coverage_box": { "min_lat": 43.4, "max_lat": 44.5, "min_lng": -80.1, "max_lng": -78.6 },
+  "cities": [
+    { "id": "toronto", "label": "Toronto", "bbox": [-79.639, 43.581, -79.115, 43.855] },
+    { "id": "brampton", "label": "Brampton", "bbox": [-79.889, 43.627, -79.63, 43.847] }
+  ],
+  "i18n": {
+    "fr": {
+      "layers": { "l03": { "name": "Écoles", "legend_label": "…", "tooltip_label": "Moyenne OQRE", "value_unit": "% atteignant la norme", "caveat": "…" } },
+      "overlays": { "dev_apps": { "name": "Demandes d'aménagement", "caveat": "…" } },
+      "chips": { "schools": "Écoles" },
+      "metrics": { "dev_apps_1km": { "label": "Demandes d'aménagement actives à moins de 1 km", "unit": "demandes" } },
+      "breakdowns": { "age_bands": { "label": "Âge", "unit": "% des habitants" } }
+    }
+  }
 }
 ```
 
@@ -86,6 +101,11 @@ The live data version and everything the map needs to start. Cached; responds wi
 scored values in that city. Breaks are computed per city and unit after winsorizing at the 1st/99th percentile and
 excluding `low_confidence` areas. `scored[city]` is false when a layer has fewer than 10 units in that city.
 L13 (Languages and origins) never appears in `layers` (panel only).
+
+Phase 2 (additive): `layers[].units`, `classes` and `scored` have a key for every city; `cities` lists the cities
+with areas in this version, in display order, with `[west, south, east, north]` bounding boxes; `i18n.fr` holds the
+French labels from `config/layers.fr.yaml` (D-138); `overlays` includes `dev_apps` (active Toronto development
+applications, points in `overlays.pmtiles` with `type: "dev_app"` and a one-line `label`).
 
 ---
 
@@ -176,7 +196,7 @@ Area names first (from the database), then addresses and postal codes (geocoder,
 
 Everything near a point, plus the area containing it.
 
-- `lat`, `lng`: numbers. Outside the GTA box (lat 43.40–44.10, lng −80.10…−78.90) → 400 `OUT_OF_COVERAGE`.
+- `lat`, `lng`: numbers. Outside the GTA box (lat 43.40–44.50, lng −80.10…−78.60) → 400 `OUT_OF_COVERAGE`.
   Missing or non-numeric → 400 `VALIDATION_ERROR`.
 
 200:
@@ -202,6 +222,7 @@ Everything near a point, plus the area containing it.
   "flood": { "status": "outside", "label": "This address is outside the regulatory flood plain." },
   "noise": { "airport_zone": null, "highway_m": 1200, "rail_m": 350, "label": null },
   "internet": { "technology": "Fibre", "max_down_mbps": 1000, "meets_50_10": true, "year": "2025" },
+  "dev_apps_1km": 14,
   "board_lookup_note": "Confirm your designated school with the board"
 }
 ```
@@ -209,7 +230,9 @@ Everything near a point, plus the area containing it.
 - `flood.status`: `inside`, `near_edge` (within 30 m of the edge), `outside`, or `not_available` (no flood map
   covers the point; never reported as `outside`, AC-17).
 - 3 nearest elementary and 2 nearest secondary schools across all four boards (FR-11).
-- Outside Toronto and Mississauga but inside the box: `covered: false`, `city: null`, `area: null`, schools still
+- `dev_apps_1km`: active City of Toronto development applications within 1 km (D-137); `null` outside Toronto.
+- `ct`: the census tract at the point (`ct_…` in Mississauga, `ct_area_…` in Brampton and Durham).
+- Outside the four cities but inside the box: `covered: false`, `city: null`, `area: null`, schools still
   filled, other fields may be null (E-02).
 
 ---

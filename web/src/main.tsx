@@ -8,6 +8,9 @@ import './index.css';
 import { ToastProvider } from '@/components/Toast';
 import { ApiError } from '@/api/client';
 import { router } from './router';
+import { LANG } from '@/lib/i18n';
+
+document.documentElement.lang = LANG === 'fr' ? 'fr-CA' : 'en-CA';
 
 const queryClient = new QueryClient({
   defaultOptions: {

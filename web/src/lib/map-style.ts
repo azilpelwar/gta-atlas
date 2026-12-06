@@ -7,12 +7,13 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from 'maplibre-gl';
 import type { ChipMeta, City, LayerMeta, Meta } from '@/api/types';
 import { MAP_NEUTRAL, rampFor, type ThemeName } from '@/design/tokens';
+import { CITIES, MAIN_UNIT } from '@/lib/format';
 
 export const CLASS_LOW = 5;
 export const CLASS_NA = 6;
-export const AREA_UNITS = ['tor_nbhd', 'mis_area', 'peel_div', 'ct', 'hex', 'cmhc_zone'] as const;
+export const AREA_UNITS = ['tor_nbhd', 'mis_area', 'ct_area', 'peel_div', 'ct', 'hex', 'cmhc_zone'] as const;
 export type TileUnit = (typeof AREA_UNITS)[number];
-export const CLICKABLE: TileUnit[] = ['tor_nbhd', 'mis_area', 'ct'];
+export const CLICKABLE: TileUnit[] = ['tor_nbhd', 'mis_area', 'ct_area', 'ct'];
 
 export interface UnitView {
   unit: TileUnit;
@@ -25,8 +26,10 @@ export interface UnitView {
 export function unitViews(meta: Meta, layer: LayerMeta | 'match'): UnitView[] {
   const { ct_from, hex_from } = meta.zoom;
   const views: UnitView[] = [];
-  const cities: City[] = ['toronto', 'mississauga'];
-  const unitsFor = (city: City): string[] => (layer === 'match' ? (city === 'toronto' ? ['tor_nbhd', 'ct'] : ['mis_area', 'ct']) : layer.units[city] ?? []);
+  const cities: City[] = [...CITIES];
+  // My match draws each city's main areas, then tracts at street zoom where the city has both.
+  const unitsFor = (city: City): string[] =>
+    layer === 'match' ? (MAIN_UNIT[city] === 'ct_area' ? ['ct_area'] : [MAIN_UNIT[city], 'ct']) : layer.units[city] ?? [];
   for (const city of cities) {
     const units = unitsFor(city);
     const coarse = units.find((u) => u !== 'ct' && u !== 'hex');
@@ -132,7 +135,7 @@ export function dataLayers(meta: Meta, active: LayerMeta | 'match', priorities: 
 export function interactionLayers(meta: Meta, theme: ThemeName): LayerSpecification[] {
   const n = MAP_NEUTRAL[theme];
   const { ct_from } = meta.zoom;
-  const zooms: Record<string, [number, number]> = { tor_nbhd: [7, ct_from], mis_area: [7, ct_from], ct: [ct_from, 24] };
+  const zooms: Record<string, [number, number]> = { tor_nbhd: [7, ct_from], mis_area: [7, ct_from], ct_area: [7, 24], ct: [ct_from, 24] };
   return CLICKABLE.flatMap((u) => [
     { id: `hit-${u}`, type: 'fill', source: 'areas', 'source-layer': u, minzoom: zooms[u]![0], maxzoom: zooms[u]![1], paint: { 'fill-color': '#000', 'fill-opacity': 0 } },
     {
@@ -162,6 +165,7 @@ export function overlayLayers(meta: Meta, on: string[], theme: ThemeName): Layer
     out.push({ id: 'ov-transit-casing', type: 'line', source: 'overlays', 'source-layer': 'overlays', filter: t(['future_transit']), paint: { 'line-color': theme === 'dark' ? '#0f1115' : '#ffffff', 'line-width': 6 } });
     out.push({ id: 'ov-transit', type: 'line', source: 'overlays', 'source-layer': 'overlays', filter: t(['future_transit']), paint: { 'line-color': accent, 'line-width': 3, 'line-dasharray': [2, 1.2] } });
   }
+  if (types.has('dev_app')) out.push({ id: 'ov-devapps', type: 'circle', source: 'overlays', 'source-layer': 'overlays', filter: t(['dev_app']), paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2.5, 14, 5.5], 'circle-color': accent, 'circle-opacity': 0.85, 'circle-stroke-color': theme === 'dark' ? '#0f1115' : '#ffffff', 'circle-stroke-width': 1 } });
   if (types.has('future_station')) out.push({ id: 'ov-station', type: 'circle', source: 'overlays', 'source-layer': 'overlays', filter: t(['future_station']), paint: { 'circle-radius': 5, 'circle-color': theme === 'dark' ? '#0f1115' : '#ffffff', 'circle-stroke-color': accent, 'circle-stroke-width': 2.5 } });
   return out;
 }

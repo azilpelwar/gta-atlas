@@ -28,7 +28,7 @@ describe('cost calculator', () => {
   it('has no municipal tax in Mississauga and uses the assessed value for property tax', () => {
     const r = estimateCosts(META.rates, 'mississauga', 800_000, false, 600_000);
     expect(r.torontoMltt).toBeNull();
-    expect(r.propertyTax).toBe(Math.round(600_000 * META.rates.property_tax.mississauga.residential_rate));
+    expect(r.propertyTax).toBe(Math.round(600_000 * META.rates.property_tax.mississauga!.residential_rate));
   });
 });
 
@@ -80,5 +80,20 @@ describe('fmtBetterThan', () => {
     expect(fmtBetterThan(99.7)).toBe('best in city');
     expect(fmtBetterThan(61.6)).toBe('better than 62%');
     expect(fmtBetterThan(0)).toBe('better than 0%');
+  });
+});
+
+describe('Phase 2 cities and language in the URL', () => {
+  it('accepts Brampton and Durham area ids and a Durham pin', () => {
+    const { state, dropped } = parseState(new URLSearchParams('v=1&a=ct_area_5350576.93&cmp=ct_area_5320009.01&pin=43.900,-78.850&lang=fr'), known);
+    expect(dropped).toEqual([]);
+    expect(state.area).toBe('ct_area_5350576.93');
+    expect(state.compare).toEqual(['ct_area_5320009.01']);
+    expect(state.pin).toEqual({ lat: 43.9, lng: -78.85 });
+  });
+  it('has no property tax rate for Durham Region (varies by municipality)', () => {
+    const r = estimateCosts({ ...META.rates, property_tax: { ...META.rates.property_tax, durham: undefined } }, 'durham', 800_000, false);
+    expect(r.propertyTax).toBeNull();
+    expect(r.torontoMltt).toBeNull();
   });
 });

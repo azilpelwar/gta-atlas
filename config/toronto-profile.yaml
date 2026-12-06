@@ -1,6 +1,6 @@
 # Maps rows of the City of Toronto Neighbourhood Profiles workbook (2021 census, 158-neighbourhood model) to
 # census keys (config/census.yaml). Labels are matched after trimming; "A > B" means the first "B" after row "A".
-# Keys the workbook does not publish per neighbourhood (pop_2016, land_area_km2, shelter_30_pct as a share) are
+# Keys the workbook does not publish per neighbourhood (pop_2016, land_area_km2) are
 # left out, so those metrics show "not available" for Toronto neighbourhoods until another source covers them.
 code_row_label: Neighbourhood Number
 rows:
@@ -53,8 +53,106 @@ rows:
   non_immigrant: Total - Immigrant status and period of immigration for the population in private households - 25% sample data > Non-immigrants
   immigrant: Total - Immigrant status and period of immigration for the population in private households - 25% sample data > Immigrants
   non_permanent_resident: Total - Immigrant status and period of immigration for the population in private households - 25% sample data > Non-permanent residents
+  # Phase 2.1: People panel breakdowns, shelter cost and rent (rows checked against the 2021 workbook).
+  shelter_cost_hh: "Total - Owner and tenant households with household total income greater than zero, in non-farm, non-reserve private dwellings by shelter-cost-to-income ratio - 25% sample data"
+  shelter_30_hh: "Total - Owner and tenant households with household total income greater than zero, in non-farm, non-reserve private dwellings by shelter-cost-to-income ratio - 25% sample data > Spending 30% or more of income on shelter costs"
+  rent_median: "Median monthly shelter costs for rented dwellings ($)"
+  vismin_total: "Total - Visible minority for the population in private households - 25% sample data"
+  mother_tongue_total: "Total - Mother tongue for the population in private households - 25% sample data"
+  lang_home_total: "Total - Language spoken most often at home for the population in private households - 25% sample data"
+  inc_lt20:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > Under $5,000"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $5,000 to $9,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $10,000 to $14,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $15,000 to $19,999"
+  inc_20_40:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $20,000 to $24,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $25,000 to $29,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $30,000 to $34,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $35,000 to $39,999"
+  inc_40_60:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $40,000 to $44,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $45,000 to $49,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $50,000 to $59,999"
+  inc_60_80:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $60,000 to $69,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $70,000 to $79,999"
+  inc_80_100:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $80,000 to $89,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $90,000 to $99,999"
+  inc_100_150:
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $100,000 to $124,999"
+    - "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $125,000 to $149,999"
+  inc_150p: "Total - Household after-tax income groups in 2020 for private households - 25% sample data > $150,000 and over"
+  built_pre1960: "Total - Occupied private dwellings by period of construction - 25% sample data > 1960 or before"
+  built_1961_1980: "Total - Occupied private dwellings by period of construction - 25% sample data > 1961 to 1980"
+  built_1981_2000:
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 1981 to 1990"
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 1991 to 2000"
+  built_2001_2010:
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 2001 to 2005"
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 2006 to 2010"
+  built_2011_2021:
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 2011 to 2015"
+    - "Total - Occupied private dwellings by period of construction - 25% sample data > 2016 to 2021"
+  edu_none: "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > No certificate, diploma or degree"
+  edu_highschool: "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > High (secondary) school diploma or equivalency certificate"
+  edu_trades_college: "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > Postsecondary certificate or diploma below bachelor level"
+  edu_bachelor: "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > Bachelor's degree"
+  edu_graduate:
+    - "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > University certificate or diploma above bachelor level"
+    - "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > Degree in medicine, dentistry, veterinary medicine or optometry"
+    - "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > Master's degree"
+    - "Total - Highest certificate, diploma or degree for the population aged 25 to 64 years in private households - 25% sample data > Earned doctorate"
+  occ_management: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 0 Legislative and senior management occupations"
+  occ_business: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 1 Business, finance and administration occupations"
+  occ_science: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 2 Natural and applied sciences and related occupations"
+  occ_health: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 3 Health occupations"
+  occ_education_law: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 4 Occupations in education, law and social, community and government services"
+  occ_arts: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 5 Occupations in art, culture, recreation and sport"
+  occ_sales_service: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 6 Sales and service occupations"
+  occ_trades: "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 7 Trades, transport and equipment operators and related occupations"
+  occ_other:
+    - "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 8 Natural resources, agriculture and related production occupations"
+    - "Total - Labour force aged 15 years and over by occupation - Broad category - National Occupational Classification (NOC) 2021 - 25% sample data > 9 Occupations in manufacturing and utilities"
+  ind_professional: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 54 Professional, scientific and technical services"
+  ind_health: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 62 Health care and social assistance"
+  ind_retail: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 44-45 Retail trade"
+  ind_finance: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 52 Finance and insurance"
+  ind_education: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 61 Educational services"
+  ind_manufacturing: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 31-33 Manufacturing"
+  ind_construction: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 23 Construction"
+  ind_public_admin: "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 91 Public administration"
+  ind_other:
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 11 Agriculture, forestry, fishing and hunting"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 21 Mining, quarrying, and oil and gas extraction"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 22 Utilities"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 41 Wholesale trade"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 48-49 Transportation and warehousing"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 51 Information and cultural industries"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 53 Real estate and rental and leasing"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 55 Management of companies and enterprises"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 56 Administrative and support, waste management and remediation services"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 71 Arts, entertainment and recreation"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 72 Accommodation and food services"
+    - "Total - Labour force aged 15 years and over by industry - Sectors - North American Industry Classification System (NAICS) 2017 - 25% sample data > 81 Other services (except public administration)"
+  origin_total: "Total - Ethnic or cultural origin for the population in private households - 25% sample data"
 dynamic:
   vismin:
     section_start: Total - Visible minority for the population in private households - 25% sample data
     section_end: Total - Ethnic or cultural origin for the population in private households - 25% sample data
     prefix: "vismin:"
+  # Languages: single responses only (section_end stops before "Multiple responses"); groups ending in
+  # "languages" are skipped by the parser, so the items are individual languages.
+  lang_home:
+    section_start: Total - Language spoken most often at home for the population in private households - 25% sample data
+    section_end: Multiple responses
+    prefix: "lang_home:"
+  mother_tongue:
+    section_start: Total - Mother tongue for the population in private households - 25% sample data
+    section_end: Multiple responses
+    prefix: "mother_tongue:"
+  origin:
+    section_start: Total - Ethnic or cultural origin for the population in private households - 25% sample data
+    section_end: Total - Religion for the population in private households - 25% sample data
+    prefix: "origin:"

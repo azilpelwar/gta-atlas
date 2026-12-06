@@ -16,6 +16,7 @@ import { useArea } from '@/hooks/api';
 import { useReducedMotion, useTheme } from '@/hooks/useTheme';
 import { activeLayerId, readPrefs, useAtlas, writePrefs } from '@/state/atlas';
 import { S } from '@/lib/strings';
+import { CITY_LABEL, MAIN_UNITS } from '@/lib/format';
 
 const CompareView = lazy(() => import('@/components/CompareView').then((m) => ({ default: m.CompareView })));
 
@@ -71,10 +72,10 @@ export function MapPage({ meta }: { meta: Meta }) {
   const active = layerId === 'match' && hasPriorities ? 'match' : (layersById.get(layerId) ?? layersById.get('l03')!);
   const indexEntry = state.area ? meta.areas_index.find((a) => a.id === state.area) : undefined;
 
-  // Area pages: /toronto/:slug and /mississauga/:slug open the panel on that area (FR-18).
+  // Area pages: /<city>/:slug (toronto, mississauga, brampton, durham) open the panel on that area (FR-18).
   const pageArea = params.slug
     ? meta.areas_index.find(
-        (a) => a.slug === params.slug && a.city === params.city && (a.unit === 'tor_nbhd' || a.unit === 'mis_area'),
+        (a) => a.slug === params.slug && a.city === params.city && MAIN_UNITS.includes(a.unit),
       )
     : undefined;
   useEffect(() => {
@@ -85,8 +86,8 @@ export function MapPage({ meta }: { meta: Meta }) {
   }, [pageArea?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (pageArea)
-      document.title = `${pageArea.name}, ${pageArea.city === 'toronto' ? 'Toronto' : 'Mississauga'} | GTA Atlas`;
-    else document.title = 'GTA Atlas: compare Toronto and Mississauga neighbourhoods';
+      document.title = `${pageArea.name}, ${CITY_LABEL[pageArea.city]} | GTA Atlas`;
+    else document.title = 'GTA Atlas: compare GTA neighbourhoods';
   }, [pageArea]);
   // A shared link with a selected area fits the map to it once loaded.
   useEffect(() => {
@@ -196,7 +197,7 @@ export function MapPage({ meta }: { meta: Meta }) {
       className="atlas-map fixed inset-0 overflow-hidden bg-ds-canvas"
       data-panel={panelOpen && desktop ? 'open' : undefined}
     >
-      <h1 className="sr-only">GTA Atlas map of Toronto and Mississauga</h1>
+      <h1 className="sr-only">GTA Atlas map of Toronto, Mississauga, Brampton and Durham Region</h1>
       <MapView
         meta={meta}
         theme={theme}

@@ -68,7 +68,8 @@ export async function parseOverpass(file: string): Promise<{ pois: PoiRow[]; ove
 }
 
 /** Overpass QL for the GTA box: everything parseOverpass understands. */
-export function overpassQuery(bbox = '43.40,-80.10,44.10,-78.90'): string {
+// South, west, north, east: Toronto, Peel and Durham Region (Phase 2 widened it east and north for Durham).
+export function overpassQuery(bbox = '43.40,-80.10,44.60,-78.40'): string {
   return `[out:json][timeout:300];
 (
   nwr["shop"~"^(supermarket|grocery|greengrocer)$"](${bbox});

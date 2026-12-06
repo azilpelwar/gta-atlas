@@ -4,6 +4,7 @@ import type { SearchResult } from '@/api/types';
 import { BrandMark, Button, Icon, ThemeToggle } from '@/components/ui';
 import { S } from '@/lib/strings';
 import { SearchBox } from './SearchBox';
+import { LangSwitch } from '@/components/LangSwitch';
 
 export const SITE_LINKS = [
   { to: '/areas', label: S.footer.areas },
@@ -32,7 +33,7 @@ function Menu() {
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-10 w-10 items-center justify-center rounded-ds text-ds-muted transition-colors hover:bg-ds-canvas hover:text-ds-text">
+      <button type="button" aria-label={S.nav.menu} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-10 w-10 items-center justify-center rounded-ds text-ds-muted transition-colors hover:bg-ds-canvas hover:text-ds-text">
         <Icon name="menu" size={20} />
       </button>
       {open && (
@@ -42,6 +43,7 @@ function Menu() {
               {l.label}
             </Link>
           ))}
+          <div className="border-t border-ds-border px-2 py-1 md:hidden"><LangSwitch /></div>
         </nav>
       )}
     </div>
@@ -53,7 +55,7 @@ export function TopBar({ onPick, onPriorities, onShare, prioritiesOpen }: { onPi
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-40 p-3">
       <div className="map-float pointer-events-auto mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-3 md:px-4">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="GTA Atlas home">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={S.nav.home}>
           <BrandMark icon="map" size={34} />
           <span className="hidden text-[19px] font-medium tracking-tight text-ds-text lg:inline">{S.app.name}</span>
         </Link>
@@ -65,6 +67,7 @@ export function TopBar({ onPick, onPriorities, onShare, prioritiesOpen }: { onPi
           <Button variant="ghost" size="sm" onClick={onShare} className="hidden md:inline-flex">
             <Icon name="share" size={16} /> {S.share.label}
           </Button>
+          <LangSwitch className="hidden md:inline-flex" />
           <span className="hidden md:block"><ThemeToggle /></span>
           <Menu />
         </div>

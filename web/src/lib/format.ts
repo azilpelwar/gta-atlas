@@ -1,4 +1,6 @@
-const nf = (d: number) => new Intl.NumberFormat('en-CA', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+import { LANG, LOCALE } from '@/lib/i18n';
+
+const nf = (d: number) => new Intl.NumberFormat(LOCALE, { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
 export function fmtNumber(v: number | null | undefined, digits = 0): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—';
@@ -6,7 +8,7 @@ export function fmtNumber(v: number | null | undefined, digits = 0): string {
 }
 
 export function fmtMoney(v: number): string {
-  return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(v);
+  return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 }).format(v);
 }
 
 export function fmtDistance(m: number | null | undefined): string {
@@ -20,10 +22,10 @@ export function fmtValue(v: number | null, unit: string, precision?: number): st
   const digits = precision ?? (Math.abs(v) >= 100 ? 0 : 1);
   if (unit.startsWith('$')) {
     const rest = unit.slice(1).trim();
-    return `${fmtMoney(v)}${rest && !/median|value|income/i.test(rest) ? ` ${rest}` : ''}`;
+    return `${fmtMoney(v)}${rest && !/median|value|income|médian|valeur|revenu/i.test(rest) ? ` ${rest}` : ''}`;
   }
-  if (unit.startsWith('%')) return `${fmtNumber(v, digits)}%${unit.length > 1 ? ` ${unit.slice(1).trim()}` : ''}`;
-  if (unit === 'm' || unit.startsWith('m to')) return fmtDistance(v);
+  if (unit.startsWith('%')) return `${pct(v, digits)}${unit.length > 1 ? ` ${unit.slice(1).trim()}` : ''}`;
+  if (unit === 'm' || unit.startsWith('m to') || unit.startsWith('m jusqu')) return fmtDistance(v);
   if (unit.startsWith('°C')) return `${v > 0 ? '+' : ''}${fmtNumber(v, 1)} °C${unit.length > 2 ? ` ${unit.slice(2).trim()}` : ''}`;
   return `${fmtNumber(v, digits)} ${unit}`.trim();
 }
@@ -32,25 +34,37 @@ export function fmtValue(v: number | null, unit: string, precision?: number): st
 export function fmtShort(v: number | null, unit: string, precision?: number): string {
   if (v === null || v === undefined) return '—';
   const digits = precision ?? (Math.abs(v) >= 100 ? 0 : 1);
-  if (unit.startsWith('$')) return Math.abs(v) >= 10000 ? `$${fmtNumber(v / 1000, 0)}k` : fmtMoney(v);
-  if (unit.startsWith('%')) return `${fmtNumber(v, digits)}%`;
-  if (unit === 'm' || unit.startsWith('m to')) return fmtDistance(v);
+  if (unit.startsWith('$')) return Math.abs(v) >= 10000 ? (LANG === 'fr' ? `${fmtNumber(v / 1000, 0)} k$` : `$${fmtNumber(v / 1000, 0)}k`) : fmtMoney(v);
+  if (unit.startsWith('%')) return pct(v, digits);
+  if (unit === 'm' || unit.startsWith('m to') || unit.startsWith('m jusqu')) return fmtDistance(v);
   if (unit.startsWith('°C')) return `${v > 0 ? '+' : ''}${fmtNumber(v, 1)}°`;
   return fmtNumber(v, digits);
 }
 
-export const CITY_LABEL = { toronto: 'Toronto', mississauga: 'Mississauga' } as const;
-export const UNIT_LABEL: Record<string, string> = {
-  tor_nbhd: 'Neighbourhood',
-  mis_area: 'Character area',
-  ct: 'Census tract',
-  peel_div: 'Police division',
-  hex: 'Hex cell',
-  cmhc_zone: 'Rental market zone',
-};
+/** French puts a (non-breaking) space before %. */
+function pct(v: number, digits: number): string {
+  return LANG === 'fr' ? `${fmtNumber(v, digits)}\u00a0%` : `${fmtNumber(v, digits)}%`;
+}
+
+export const CITIES = ['toronto', 'mississauga', 'brampton', 'durham'] as const;
+export const CITY_LABEL: Record<(typeof CITIES)[number], string> =
+  LANG === 'fr'
+    ? { toronto: 'Toronto', mississauga: 'Mississauga', brampton: 'Brampton', durham: 'Région de Durham' }
+    : { toronto: 'Toronto', mississauga: 'Mississauga', brampton: 'Brampton', durham: 'Durham Region' };
+/** A city's main area unit (mirrors src/lib/cities.ts MAIN_UNITS on the API). */
+export const MAIN_UNIT = { toronto: 'tor_nbhd', mississauga: 'mis_area', brampton: 'ct_area', durham: 'ct_area' } as const;
+export const MAIN_UNITS: readonly string[] = ['tor_nbhd', 'mis_area', 'ct_area'];
+export function isCity(s: string | null | undefined): s is keyof typeof CITY_LABEL {
+  return !!s && (CITIES as readonly string[]).includes(s);
+}
+export const UNIT_LABEL: Record<string, string> =
+  LANG === 'fr'
+    ? { tor_nbhd: 'Quartier', mis_area: 'Secteur de caractère', ct_area: 'Secteur de recensement', ct: 'Secteur de recensement', peel_div: 'Division de police', hex: 'Cellule hexagonale', cmhc_zone: 'Zone du marché locatif' }
+    : { tor_nbhd: 'Neighbourhood', mis_area: 'Character area', ct_area: 'Census tract', ct: 'Census tract', peel_div: 'Police division', hex: 'Hex cell', cmhc_zone: 'Rental market zone' };
 
 /** "better than 62%" of the city's areas; the top area reads "best in city" rather than "better than 100%". */
 export function fmtBetterThan(pct: number): string {
   const p = Math.round(pct);
+  if (LANG === 'fr') return p >= 100 ? 'meilleur de la ville' : `mieux que ${p}\u00a0%`;
   return p >= 100 ? 'best in city' : `better than ${p}%`;
 }

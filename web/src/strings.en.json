@@ -1,13 +1,13 @@
 {
   "app": {
     "name": "GTA Atlas",
-    "tagline": "Compare Toronto and Mississauga neighbourhoods with public data",
-    "cities": "Toronto and Mississauga"
+    "tagline": "Compare GTA neighbourhoods with public data",
+    "cities": "Toronto, Mississauga, Brampton and Durham Region"
   },
   "search": {
     "label": "Search an address, postal code or neighbourhood",
     "placeholder": "Address, postal code or neighbourhood",
-    "noResults": "No results in Toronto or Mississauga.",
+    "noResults": "No results in the cities GTA Atlas covers.",
     "tip": "Tip: try a postal code, like M4M 1A1.",
     "unavailable": "Search is unavailable. You can still browse the map.",
     "geocoderDown": "Address search is unavailable right now. Neighbourhood names still work.",
@@ -65,7 +65,7 @@
     "boardNote": "Confirm your designated school with the board",
     "straightLine": "Distances are straight-line, not walking routes.",
     "eqaoHidden": "Results hidden",
-    "outside": "This point is outside Toronto and Mississauga. Schools are shown; other data covers the two cities only."
+    "outside": "This point is outside the cities GTA Atlas covers. Schools are shown; other data covers Toronto, Mississauga, Brampton and Durham Region only."
   },
   "costs": {
     "title": "Costs",
@@ -79,6 +79,7 @@
     "rebate": "First-time buyer rebate",
     "total": "Land transfer tax due on closing",
     "propertyTax": "Estimated annual property tax",
+    "taxVaries": "Property tax rates in Durham Region differ by municipality. Check your municipality's current rate.",
     "asOf": "Rates as of {date}. Estimates only; your lawyer confirms the final amounts.",
     "prices": "Recent prices (TRREB, opens in new tab)",
     "priceError": "Enter a whole dollar amount from $1 to $50,000,000"
@@ -106,7 +107,7 @@
     "newKind": "Census tracts and neighbourhoods can't be compared together, so a new comparison was started."
   },
   "map": {
-    "zoomIn": "Zoom in to Toronto or Mississauga",
+    "zoomIn": "Zoom in to a city GTA Atlas covers",
     "error": "Map couldn't load.",
     "retry": "Retry",
     "listFallback": "Browse areas as a list",
@@ -133,12 +134,12 @@
   "pages": {
     "about": {
       "title": "About GTA Atlas",
-      "description": "A free, non-commercial map for people deciding where to live in Toronto and Mississauga.",
+      "description": "A free, non-commercial map for people deciding where to live in Toronto, Mississauga, Brampton and Durham Region.",
       "body": [
-        "GTA Atlas puts public government data about Toronto and Mississauga neighbourhoods on one map: schools, safety, transit, costs, parks, people and homes.",
+        "GTA Atlas puts public government data about neighbourhoods in Toronto, Mississauga, Brampton and Durham Region on one map: schools, safety, transit, costs, parks, people and homes.",
         "There is no single \"best neighbourhood\" score. You choose what matters to you, and the map shows how each area compares within its own city.",
         "The site has no accounts, no ads and no tracking cookies. It is a personal, non-commercial project, and every number links to its source.",
-        "Other GTA cities will follow once Toronto and Mississauga are solid."
+        "York Region and Halton Region will follow once their census tract boundaries can be loaded."
       ]
     },
     "privacy": {
@@ -180,7 +181,7 @@
       "sections": [
         {
           "title": "Areas",
-          "body": "Toronto uses the City's 158 neighbourhoods. Mississauga uses the City's character areas. When you zoom in, both cities switch to census tracts (small areas of about 2,500 to 8,000 people). Crime and collisions in Toronto switch to small hexagons at street level; crime in Mississauga is published by Peel police division only."
+          "body": "Toronto uses the City's 158 neighbourhoods. Mississauga uses the City's character areas. When you zoom in, both cities switch to census tracts (small areas of about 2,500 to 8,000 people). Crime and collisions in Toronto switch to small hexagons at street level; Brampton and Durham Region use census tracts at every zoom, named after the municipality, community and planning area they sit in. Peel crime is published by census tract (2021) and by police division."
         },
         {
           "title": "Rates",
@@ -218,12 +219,26 @@
     },
     "areas": {
       "title": "All areas",
-      "description": "Every neighbourhood and character area, sorted by the selected measure."
+      "description": "Every neighbourhood, character area and census tract area, sorted by the selected measure."
     },
     "notFound": {
       "title": "Page not found",
       "body": "That page doesn't exist. It may have moved.",
       "action": "Back to the map"
     }
+  },
+  "lang": {
+    "switch": "Français",
+    "switchLabel": "Afficher le site en français",
+    "code": "en"
+  },
+  "nav": {
+    "map": "Map",
+    "areas": "Areas",
+    "methodology": "Methodology",
+    "sources": "Sources",
+    "menu": "Menu",
+    "home": "GTA Atlas home",
+    "notAdvice": "Not advice."
   }
 }

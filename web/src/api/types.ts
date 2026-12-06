@@ -1,7 +1,7 @@
 /** Request and response types, copied from docs/API.md (same field names). */
 
-export type City = 'toronto' | 'mississauga';
-export type Unit = 'tor_nbhd' | 'mis_area' | 'ct' | 'peel_div';
+export type City = 'toronto' | 'mississauga' | 'brampton' | 'durham';
+export type Unit = 'tor_nbhd' | 'mis_area' | 'ct_area' | 'ct' | 'peel_div';
 export type Direction = 'higher_better' | 'lower_better' | 'neutral';
 export type MetricStatus = 'ok' | 'suppressed' | 'low_confidence' | 'not_available' | 'stale';
 
@@ -64,6 +64,8 @@ export interface SourceMeta {
   limits: string;
   status: string;
   attribution: string;
+  /** The publisher rounds its figures, so a 0 may be a small number (E-08). */
+  rounded: boolean;
 }
 
 export interface AreaIndexEntry {
@@ -78,7 +80,7 @@ export interface Rates {
   as_of: string;
   ontario_ltt: { label: string; source: string; brackets: [number | null, number][]; first_time_buyer_rebate_max: number; first_time_buyer_source: string };
   toronto_mltt: { label: string; effective: string; source: string; brackets: [number | null, number][]; first_time_buyer_rebate_max: number; first_time_buyer_source: string };
-  property_tax: Record<City, { year: number; residential_rate: number; source: string }>;
+  property_tax: Partial<Record<City, { year: number; residential_rate: number; source: string }>>;
   limits: { min_price: number; max_price: number };
   trreb_link?: { label: string; url: string };
   [k: string]: unknown;
@@ -99,6 +101,9 @@ export interface Meta {
   zoom: { ct_from: number; hex_from: number; data_min?: number };
   scoring: { min_units_per_city: number; low_conf_population: number; low_conf_events: number };
   coverage_box: { min_lat: number; max_lat: number; min_lng: number; max_lng: number };
+  /** Cities with areas in this version, in display order (Phase 2). */
+  cities?: { id: City; label: string; bbox: [number, number, number, number] }[];
+  i18n?: { fr?: unknown };
 }
 
 export interface Metric {
@@ -197,6 +202,8 @@ export interface NearbyResponse {
   flood: { status: 'inside' | 'near_edge' | 'outside' | 'not_available'; label: string };
   noise: { airport_zone: string | null; highway_m: number | null; rail_m: number | null; label: string | null };
   internet: { technology: string; max_down_mbps: number | null; meets_50_10: boolean; year: string | null } | null;
+  /** Active Toronto development applications within 1 km; null outside Toronto (Phase 2). */
+  dev_apps_1km?: number | null;
   board_lookup_note: string;
 }
 

@@ -5,7 +5,7 @@ No login anywhere (SPEC.md §1). The map screen is full-bleed (D-117); content p
 | Screen | Route | API calls | Status |
 |---|---|---|---|
 | Map | `/` (state in search params, `v=1`) | `GET /meta`, `GET /areas/:id`, `GET /areas?ids=`, `GET /search`, `GET /nearby`, `POST /reports` | todo |
-| Area page | `/toronto/:slug`, `/mississauga/:slug` | same as Map, opened on the area | todo |
+| Area page | `/toronto/:slug`, `/mississauga/:slug`, `/brampton/:slug`, `/durham/:slug` | same as Map, opened on the area | done |
 | Compare | sheet over the map (`compare=` param) | `GET /areas?ids=` | todo |
 | Areas list (no-WebGL fallback, "View as table") | `/areas` | `GET /meta`, `GET /areas/:id` | todo |
 | Sources | `/sources` | `GET /meta` | todo |
@@ -65,3 +65,9 @@ policy (E-32), census 2026 transition, data refresh schedule. Static copy plus t
 ## About, Privacy, Disclaimer, Accessibility
 
 Static copy from `web/src/strings.en.json`. Privacy links the geocoder's privacy terms.
+
+## Language (Phase 2, D-138)
+
+Every screen reads `?lang=fr` (else the saved choice, else English). The EN/FR switch sits in the map top bar
+(desktop), the map menu (phone) and the content-page footer; it reloads the same URL in the other language.
+`<html lang>` is `en-CA` or `fr-CA`. Layer names, legends, caveats and panel labels come from `/meta` `i18n.fr`.

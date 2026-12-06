@@ -1,0 +1,244 @@
+{
+  "app": {
+    "name": "GTA Atlas",
+    "tagline": "Comparez les quartiers de la RGT avec des données publiques",
+    "cities": "Toronto, Mississauga, Brampton et la région de Durham"
+  },
+  "search": {
+    "label": "Rechercher une adresse, un code postal ou un quartier",
+    "placeholder": "Adresse, code postal ou quartier",
+    "noResults": "Aucun résultat dans les villes couvertes par GTA Atlas.",
+    "tip": "Astuce : essayez un code postal, comme M4M 1A1.",
+    "unavailable": "La recherche n'est pas disponible. Vous pouvez quand même parcourir la carte.",
+    "geocoderDown": "La recherche d'adresses n'est pas disponible pour le moment. Les noms de quartiers fonctionnent toujours.",
+    "approximate": "Emplacement approximatif d'après le code postal"
+  },
+  "welcome": {
+    "title": "Qu'est-ce qui compte pour vous?",
+    "body": "Choisissez quelques priorités et la carte colore chaque secteur selon sa correspondance, classé au sein de chaque ville.",
+    "show": "Afficher",
+    "skip": "Passer",
+    "note": "Données de la Ville de Toronto, de la Ville de Mississauga, de l'Ontario, de Statistique Canada et d'autres sources."
+  },
+  "priorities": {
+    "title": "Mes priorités",
+    "weight": "Poids",
+    "clear": "Effacer",
+    "set": "Choisir mes priorités",
+    "off": "Désactivé",
+    "notScored": "{chip} non évalué à {city} : {reason}"
+  },
+  "legend": {
+    "withinCity": "Classé au sein de chaque ville",
+    "noData": "Aucune donnée",
+    "lowConf": "Fiabilité faible",
+    "viewTable": "Voir sous forme de tableau",
+    "sources": "Sources",
+    "matchTitle": "Ma correspondance",
+    "matchLabel": "Note de correspondance sur 100, classée au sein de chaque ville",
+    "notEnough": "Données insuffisantes"
+  },
+  "panel": {
+    "close": "Fermer le panneau du secteur",
+    "compare": "Comparer",
+    "inCompare": "Dans la comparaison",
+    "share": "Partager",
+    "report": "Signaler un problème",
+    "cityMedian": "Médiane de {city} : {value}",
+    "notAvailable": "Non disponible pour ce secteur",
+    "suppressed": "Masqué par l'éditeur pour protéger la confidentialité",
+    "lowConfidence": "Fiabilité faible",
+    "stale": "Mise à jour impossible; affichage des dernières données valides",
+    "couldNotLoad": "Impossible de charger ce secteur.",
+    "retry": "Réessayer",
+    "sourcesTitle": "Sources",
+    "updated": "Données mises à jour le {date}",
+    "match": "Correspondance {score} / 100, classée à {city}",
+    "partialMatch": "Correspondance partielle : {used} priorités sur {chosen}",
+    "nearbyPermits": "Grands permis de construire à proximité",
+    "censusTract": "Les secteurs de recensement sont de petites zones d'environ 2 500 à 8 000 personnes définies par Statistique Canada."
+  },
+  "nearby": {
+    "title": "Près de cette adresse",
+    "elementary": "Écoles élémentaires",
+    "secondary": "Écoles secondaires",
+    "boardNote": "Confirmez l'école désignée auprès du conseil scolaire",
+    "straightLine": "Les distances sont à vol d'oiseau, pas des trajets à pied.",
+    "eqaoHidden": "Résultats masqués",
+    "outside": "Ce point est en dehors des villes couvertes par GTA Atlas. Les écoles sont affichées; les autres données couvrent seulement Toronto, Mississauga, Brampton et la région de Durham."
+  },
+  "costs": {
+    "title": "Coûts",
+    "price": "Prix d'achat",
+    "assessed": "Valeur imposable (facultatif)",
+    "assessedHint": "Indiquée sur votre avis de la SEFM. Si vide, le prix est utilisé.",
+    "ftb": "Premier achat",
+    "empty": "Entrez un prix pour estimer les coûts",
+    "ontario": "Droits de cession immobilière de l'Ontario",
+    "toronto": "Droits de cession immobilière municipaux de Toronto",
+    "rebate": "Remboursement pour premier achat",
+    "total": "Droits de cession payables à la conclusion",
+    "propertyTax": "Impôt foncier annuel estimé",
+    "taxVaries": "Les taux d'impôt foncier de la région de Durham varient selon la municipalité. Vérifiez le taux actuel de votre municipalité.",
+    "asOf": "Taux en date du {date}. Estimations seulement; votre avocat confirme les montants définitifs.",
+    "prices": "Prix récents (TRREB, nouvel onglet)",
+    "priceError": "Entrez un montant en dollars entiers de 1 $ à 50 000 000 $"
+  },
+  "report": {
+    "title": "Signaler un problème",
+    "metric": "Quel chiffre? (facultatif)",
+    "metricAny": "Général / je ne sais pas",
+    "comment": "Qu'est-ce qui semble incorrect?",
+    "email": "Courriel (facultatif, seulement si vous voulez une réponse)",
+    "submit": "Envoyer le signalement",
+    "cancel": "Annuler",
+    "thanks": "Merci. Nous vérifierons dans les 14 jours."
+  },
+  "compare": {
+    "title": "Comparer des secteurs",
+    "tray": "Comparer",
+    "open": "Comparer {n}",
+    "empty": "Ajoutez des secteurs avec + Comparer",
+    "better": "Mieux",
+    "mixed": "Ces secteurs sont dans des villes différentes. Les rangs centiles sont calculés au sein de chaque ville, donc seules les valeurs brutes sont affichées.",
+    "replace": "Vous pouvez comparer jusqu'à 3 secteurs. Choisissez-en un à remplacer.",
+    "remove": "Retirer {name} de la comparaison",
+    "close": "Fermer",
+    "newKind": "Les secteurs de recensement et les quartiers ne peuvent pas être comparés ensemble; une nouvelle comparaison a donc été lancée."
+  },
+  "map": {
+    "zoomIn": "Zoomez sur une ville couverte par GTA Atlas",
+    "error": "La carte n'a pas pu se charger.",
+    "retry": "Réessayer",
+    "listFallback": "Parcourir les secteurs sous forme de liste",
+    "layers": "Couches de la carte",
+    "overlays": "Superpositions",
+    "noWebgl": "Votre navigateur ne peut pas afficher la carte interactive; voici donc la liste des secteurs."
+  },
+  "share": {
+    "label": "Partager",
+    "copied": "Lien copié"
+  },
+  "toast": {
+    "dropped": "Certaines parties de ce lien ne sont plus prises en charge et ont été ignorées."
+  },
+  "footer": {
+    "about": "À propos",
+    "methodology": "Méthodologie",
+    "sources": "Sources",
+    "privacy": "Confidentialité",
+    "disclaimer": "Avertissement",
+    "accessibility": "Accessibilité",
+    "areas": "Tous les secteurs"
+  },
+  "pages": {
+    "about": {
+      "title": "À propos de GTA Atlas",
+      "description": "Une carte gratuite et non commerciale pour les personnes qui choisissent où vivre à Toronto, Mississauga, Brampton ou dans la région de Durham.",
+      "body": [
+        "GTA Atlas réunit sur une seule carte des données publiques sur les quartiers de Toronto, Mississauga, Brampton et de la région de Durham : écoles, sécurité, transport en commun, coûts, parcs, population et logements.",
+        "Il n'existe pas de note unique du « meilleur quartier ». Vous choisissez ce qui compte pour vous, et la carte montre comment chaque secteur se compare au sein de sa propre ville.",
+        "Le site n'a ni comptes, ni publicités, ni témoins de suivi. C'est un projet personnel et non commercial, et chaque chiffre renvoie à sa source.",
+        "La région de York et la région de Halton suivront dès que leurs limites de secteurs de recensement pourront être chargées."
+      ]
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "description": "Ce que GTA Atlas conserve et ce qu'il ne conserve jamais.",
+      "body": [
+        "Aucun compte, aucun témoin de suivi, aucune publicité.",
+        "Les recherches sont envoyées à notre serveur, qui interroge un géocodeur public (Photon, de Komoot, basé sur OpenStreetMap) pour trouver les adresses. Le texte des recherches n'est jamais journalisé. Les résultats sont mis en cache selon un hachage à sens unique du texte, sans votre adresse IP.",
+        "Les liens que vous partagez contiennent la position de la carte, la couche et les priorités, et au plus un point arrondi (environ 100 m). Ils ne contiennent jamais d'adresse.",
+        "Si vous signalez un problème, nous conservons le secteur, votre commentaire et le courriel que vous choisissez de fournir, et nous supprimons les signalements après 12 mois.",
+        "Votre couche et vos priorités sont mémorisées dans votre propre navigateur (localStorage) et ne nous sont jamais envoyées.",
+        "Conditions de confidentialité de Photon : https://photon.komoot.io"
+      ]
+    },
+    "disclaimer": {
+      "title": "Avertissement",
+      "description": "À titre informatif seulement.",
+      "body": [
+        "GTA Atlas est fourni à titre informatif seulement. Il ne s'agit pas de conseils immobiliers, juridiques, fiscaux ou financiers.",
+        "Les données proviennent de sources publiques qui peuvent être incomplètes, périmées ou erronées. Vérifiez auprès des sources officielles, du conseil scolaire, de la ville et d'un professionnel qualifié avant de prendre une décision.",
+        "Les classements comparent uniquement des secteurs de la même ville. Un rang faible ne signifie pas qu'un secteur est mauvais, et un rang élevé ne signifie pas qu'il vous convient.",
+        "Les estimations de coûts utilisent les taux et tranches publiés à la date indiquée; votre avocat confirme les montants définitifs."
+      ]
+    },
+    "accessibility": {
+      "title": "Accessibilité",
+      "description": "GTA Atlas vise la conformité aux WCAG 2.2 AA.",
+      "body": [
+        "Tout ce qui se fait sur la carte peut se faire au clavier : rechercher, choisir une couche avec les flèches, ouvrir un secteur et comparer.",
+        "Chaque coloration de la carte a une version en tableau : « Voir sous forme de tableau » dans la légende liste tous les secteurs triés selon la mesure active.",
+        "Les couleurs sont adaptées au daltonisme et ne sont jamais le seul moyen de transmettre l'information : des valeurs, des étiquettes et du texte les accompagnent toujours.",
+        "Le site suit le thème clair ou sombre de votre système et votre préférence de mouvement réduit.",
+        "Si quelque chose ne fonctionne pas pour vous, utilisez « Signaler un problème » sur n'importe quel secteur pour nous le dire."
+      ]
+    },
+    "methodology": {
+      "title": "Méthodologie",
+      "description": "Comment les chiffres et les couleurs sont produits.",
+      "sections": [
+        {
+          "title": "Secteurs",
+          "body": "Toronto utilise les 158 quartiers de la Ville. Mississauga utilise les secteurs de caractère de la Ville. En zoomant, les deux villes passent aux secteurs de recensement (petites zones d'environ 2 500 à 8 000 personnes). À Toronto, la criminalité et les collisions passent à de petits hexagones à l'échelle de la rue; Brampton et la région de Durham utilisent les secteurs de recensement à tous les niveaux de zoom, nommés d'après la municipalité, la communauté et le secteur de planification où ils se trouvent. La criminalité de Peel est publiée par secteur de recensement (2021) et par division de police."
+        },
+        {
+          "title": "Taux",
+          "body": "Les dénombrements sont convertis en taux pour comparer équitablement les grands et les petits secteurs : crimes pour 1 000 habitants (moyenne sur 3 ans), collisions graves pour 1 000 habitants (total sur 5 ans), hectares de parc pour 1 000 habitants, etc. Les distances sont mesurées à vol d'oiseau depuis le centre du secteur."
+        },
+        {
+          "title": "Classé au sein de chaque ville",
+          "body": "Le rang centile de chaque secteur est calculé parmi les secteurs du même type dans la même ville. Les secteurs de Toronto ne sont jamais classés avec ceux de Mississauga. Les couleurs répartissent les secteurs de chaque ville en cinq groupes de taille égale, après avoir retiré le 1 % le plus extrême à chaque bout pour qu'une valeur aberrante n'écrase pas la carte."
+        },
+        {
+          "title": "Ma correspondance",
+          "body": "Choisissez des priorités et donnez à chacune un poids de 0 à 3. La note de chaque priorité est la moyenne de ses rangs centiles, orientée pour que 100 soit le meilleur. Ma correspondance est la moyenne pondérée de vos priorités, affichée comme « Correspondance 78 / 100 ». S'il manque une donnée pour un secteur, elle est retirée et les poids sont rééquilibrés. Si moins de la moitié de vos priorités ont des données, le secteur affiche « Données insuffisantes ». Une couche comptant moins de 10 secteurs dans une ville n'entre pas dans Ma correspondance pour cette ville."
+        },
+        {
+          "title": "Fiabilité faible",
+          "body": "Les secteurs de moins de 500 habitants, ainsi que les chiffres de criminalité ou de collisions fondés sur moins de 10 événements, sont hachurés et exclus des seuils de couleur, car les taux par habitant y sont trompeurs."
+        },
+        {
+          "title": "Population et origines",
+          "body": "Les détails du recensement sur les langues, l'immigration et les origines apparaissent dans le panneau du secteur à titre informatif seulement. Ils ne servent jamais à colorer la carte, à filtrer ni à calculer une note."
+        },
+        {
+          "title": "Recensement de 2026",
+          "body": "Les thèmes du recensement passent de 2021 à 2026 un à un, à mesure que Statistique Canada les publie. Chaque chiffre indique sa propre année, et un thème ne mélange jamais les années."
+        },
+        {
+          "title": "Mise à jour",
+          "body": "La criminalité, les permis et le transport en commun sont mis à jour chaque mois ou chaque trimestre; les écoles chaque année; les thèmes du recensement à leur publication. Une mise à jour ratée conserve les dernières données valides et l'indique dans le panneau."
+        }
+      ]
+    },
+    "sources": {
+      "title": "Sources",
+      "description": "Chaque jeu de données de la carte, son éditeur et sa date de mise à jour."
+    },
+    "areas": {
+      "title": "Tous les secteurs",
+      "description": "Chaque quartier, secteur de caractère et secteur de recensement, trié selon la mesure choisie."
+    },
+    "notFound": {
+      "title": "Page introuvable",
+      "body": "Cette page n'existe pas. Elle a peut-être été déplacée.",
+      "action": "Retour à la carte"
+    }
+  },
+  "lang": {
+    "switch": "English",
+    "switchLabel": "Show the site in English",
+    "code": "fr"
+  },
+  "nav": {
+    "map": "Carte",
+    "areas": "Secteurs",
+    "methodology": "Méthodologie",
+    "sources": "Sources",
+    "menu": "Menu",
+    "home": "Accueil de GTA Atlas",
+    "notAdvice": "Ceci n'est pas un conseil."
+  }
+}

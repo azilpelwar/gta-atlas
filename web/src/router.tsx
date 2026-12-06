@@ -10,13 +10,14 @@ import { NotFound } from '@/pages/NotFound';
 import { Sources } from '@/pages/Sources';
 import { StaticPage } from '@/pages/StaticPage';
 import { S } from '@/lib/strings';
+import { isCity } from '@/lib/format';
 
 // The map page (and MapLibre, ~280 KB gzipped on its own) loads as a separate chunk, so content pages stay light
 // and the map library downloads in parallel with /meta (docs/DECISIONS.md D-123).
 const loadMap = () => import('@/pages/MapPage').then((m) => ({ default: m.MapPage }));
 const MapPage = lazy(loadMap);
 // Start the download right away on map routes instead of waiting for /meta.
-if (typeof window !== 'undefined' && /^\/($|toronto\/|mississauga\/)/.test(window.location.pathname)) void loadMap();
+if (typeof window !== 'undefined' && /^\/($|toronto\/|mississauga\/|brampton\/|durham\/)/.test(window.location.pathname)) void loadMap();
 
 function MapSkeleton() {
   return (
@@ -56,7 +57,7 @@ function WithMeta({ children }: { children: (meta: Meta) => React.ReactNode }) {
 
 function CityArea() {
   const { city, slug } = useParams();
-  if (city !== 'toronto' && city !== 'mississauga') return <NotFound />;
+  if (!isCity(city)) return <NotFound />;
   return <WithMeta>{(meta) => (meta.areas_index.some((a) => a.city === city && a.slug === slug) ? <LazyMap meta={meta} /> : <NotFound />)}</WithMeta>;
 }
 

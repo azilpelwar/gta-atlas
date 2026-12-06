@@ -12,7 +12,9 @@ tor_nbhd,088,unemployment_rate,12.1
 tor_nbhd,088,dwelling_value_median,1178000
 tor_nbhd,088,owner_hh,1708
 tor_nbhd,088,renter_hh,2051
-tor_nbhd,088,shelter_30_pct,28.86
+tor_nbhd,088,shelter_cost_hh,3759
+tor_nbhd,088,shelter_30_hh,1085
+tor_nbhd,088,rent_median,1633
 tor_nbhd,088,dwellings_total,3759
 tor_nbhd,088,dwelling_detached,1149
 tor_nbhd,088,dwelling_semi,202
@@ -140,7 +142,9 @@ ct,5350001.00,unemployment_rate,9.64
 ct,5350001.00,dwelling_value_median,1200000
 ct,5350001.00,owner_hh,2541
 ct,5350001.00,renter_hh,1725
-ct,5350001.00,shelter_30_pct,25.06
+ct,5350001.00,shelter_cost_hh,4266
+ct,5350001.00,shelter_30_hh,1069
+ct,5350001.00,rent_median,1692
 ct,5350001.00,dwellings_total,4266
 ct,5350001.00,dwelling_detached,1343
 ct,5350001.00,dwelling_semi,136
@@ -268,7 +272,9 @@ ct,5350002.00,unemployment_rate,10
 ct,5350002.00,dwelling_value_median,1242000
 ct,5350002.00,owner_hh,1550
 ct,5350002.00,renter_hh,1394
-ct,5350002.00,shelter_30_pct,24.98
+ct,5350002.00,shelter_cost_hh,2944
+ct,5350002.00,shelter_30_hh,735
+ct,5350002.00,rent_median,1178
 ct,5350002.00,dwellings_total,2944
 ct,5350002.00,dwelling_detached,729
 ct,5350002.00,dwelling_semi,149
@@ -396,7 +402,9 @@ tor_nbhd,095,unemployment_rate,7.93
 tor_nbhd,095,dwelling_value_median,1094000
 tor_nbhd,095,owner_hh,1222
 tor_nbhd,095,renter_hh,983
-tor_nbhd,095,shelter_30_pct,24.69
+tor_nbhd,095,shelter_cost_hh,2205
+tor_nbhd,095,shelter_30_hh,544
+tor_nbhd,095,rent_median,1335
 tor_nbhd,095,dwellings_total,2205
 tor_nbhd,095,dwelling_detached,588
 tor_nbhd,095,dwelling_semi,120
@@ -524,7 +532,9 @@ ct,5350003.00,unemployment_rate,12.15
 ct,5350003.00,dwelling_value_median,1174000
 ct,5350003.00,owner_hh,1410
 ct,5350003.00,renter_hh,1464
-ct,5350003.00,shelter_30_pct,30.75
+ct,5350003.00,shelter_cost_hh,2874
+ct,5350003.00,shelter_30_hh,884
+ct,5350003.00,rent_median,1888
 ct,5350003.00,dwellings_total,2874
 ct,5350003.00,dwelling_detached,432
 ct,5350003.00,dwelling_semi,243
@@ -643,7 +653,9 @@ ct,5350004.00,pop_total,6294
 ct,5350004.00,land_area_km2,8.95
 ct,5350004.00,income_median_aftertax,x
 ct,5350004.00,dwelling_value_median,x
-ct,5350004.00,shelter_30_pct,x
+ct,5350004.00,shelter_30_hh,x
+ct,5350004.00,rent_median,x
+ct,5350004.00,shelter_cost_hh,x
 tor_nbhd,098,pop_total,5013
 tor_nbhd,098,pop_2016,4756
 tor_nbhd,098,land_area_km2,17.9
@@ -657,7 +669,9 @@ tor_nbhd,098,unemployment_rate,11.34
 tor_nbhd,098,dwelling_value_median,1321000
 tor_nbhd,098,owner_hh,1610
 tor_nbhd,098,renter_hh,416
-tor_nbhd,098,shelter_30_pct,27.19
+tor_nbhd,098,shelter_cost_hh,2026
+tor_nbhd,098,shelter_30_hh,551
+tor_nbhd,098,rent_median,1312
 tor_nbhd,098,dwellings_total,2026
 tor_nbhd,098,dwelling_detached,1292
 tor_nbhd,098,dwelling_semi,145
@@ -785,7 +799,9 @@ ct,5350005.00,unemployment_rate,11.67
 ct,5350005.00,dwelling_value_median,1686000
 ct,5350005.00,owner_hh,1978
 ct,5350005.00,renter_hh,886
-ct,5350005.00,shelter_30_pct,18.01
+ct,5350005.00,shelter_cost_hh,2864
+ct,5350005.00,shelter_30_hh,516
+ct,5350005.00,rent_median,1518
 ct,5350005.00,dwellings_total,2864
 ct,5350005.00,dwelling_detached,1302
 ct,5350005.00,dwelling_semi,86
@@ -913,7 +929,9 @@ ct,5350006.00,unemployment_rate,7
 ct,5350006.00,dwelling_value_median,1465000
 ct,5350006.00,owner_hh,1280
 ct,5350006.00,renter_hh,627
-ct,5350006.00,shelter_30_pct,19.87
+ct,5350006.00,shelter_cost_hh,1907
+ct,5350006.00,shelter_30_hh,379
+ct,5350006.00,rent_median,1309
 ct,5350006.00,dwellings_total,1907
 ct,5350006.00,dwelling_detached,906
 ct,5350006.00,dwelling_semi,163
@@ -1041,7 +1059,9 @@ tor_nbhd,066,unemployment_rate,10.57
 tor_nbhd,066,dwelling_value_median,1092000
 tor_nbhd,066,owner_hh,1259
 tor_nbhd,066,renter_hh,1315
-tor_nbhd,066,shelter_30_pct,28.18
+tor_nbhd,066,shelter_cost_hh,2574
+tor_nbhd,066,shelter_30_hh,725
+tor_nbhd,066,rent_median,1788
 tor_nbhd,066,dwellings_total,2574
 tor_nbhd,066,dwelling_detached,322
 tor_nbhd,066,dwelling_semi,152
@@ -1169,7 +1189,9 @@ ct,5350007.00,unemployment_rate,12.83
 ct,5350007.00,dwelling_value_median,1113000
 ct,5350007.00,owner_hh,1284
 ct,5350007.00,renter_hh,1883
-ct,5350007.00,shelter_30_pct,25.88
+ct,5350007.00,shelter_cost_hh,3167
+ct,5350007.00,shelter_30_hh,820
+ct,5350007.00,rent_median,1729
 ct,5350007.00,dwellings_total,3167
 ct,5350007.00,dwelling_detached,715
 ct,5350007.00,dwelling_semi,253
@@ -1297,7 +1319,9 @@ ct,5350008.00,unemployment_rate,11.4
 ct,5350008.00,dwelling_value_median,1266000
 ct,5350008.00,owner_hh,1363
 ct,5350008.00,renter_hh,1033
-ct,5350008.00,shelter_30_pct,25.87
+ct,5350008.00,shelter_cost_hh,2396
+ct,5350008.00,shelter_30_hh,620
+ct,5350008.00,rent_median,1802
 ct,5350008.00,dwellings_total,2396
 ct,5350008.00,dwelling_detached,644
 ct,5350008.00,dwelling_semi,55
@@ -1425,7 +1449,9 @@ tor_nbhd,085,unemployment_rate,9.99
 tor_nbhd,085,dwelling_value_median,1081000
 tor_nbhd,085,owner_hh,1482
 tor_nbhd,085,renter_hh,2109
-tor_nbhd,085,shelter_30_pct,31.04
+tor_nbhd,085,shelter_cost_hh,3591
+tor_nbhd,085,shelter_30_hh,1115
+tor_nbhd,085,rent_median,2017
 tor_nbhd,085,dwellings_total,3591
 tor_nbhd,085,dwelling_detached,954
 tor_nbhd,085,dwelling_semi,248
@@ -1553,7 +1579,9 @@ ct,5350009.00,unemployment_rate,7.96
 ct,5350009.00,dwelling_value_median,1074000
 ct,5350009.00,owner_hh,905
 ct,5350009.00,renter_hh,1302
-ct,5350009.00,shelter_30_pct,30.9
+ct,5350009.00,shelter_cost_hh,2207
+ct,5350009.00,shelter_30_hh,682
+ct,5350009.00,rent_median,1409
 ct,5350009.00,dwellings_total,2207
 ct,5350009.00,dwelling_detached,468
 ct,5350009.00,dwelling_semi,139
@@ -1681,7 +1709,9 @@ ct,5350010.00,unemployment_rate,6.07
 ct,5350010.00,dwelling_value_median,1352000
 ct,5350010.00,owner_hh,1692
 ct,5350010.00,renter_hh,1846
-ct,5350010.00,shelter_30_pct,30.51
+ct,5350010.00,shelter_cost_hh,3538
+ct,5350010.00,shelter_30_hh,1080
+ct,5350010.00,rent_median,1156
 ct,5350010.00,dwellings_total,3538
 ct,5350010.00,dwelling_detached,540
 ct,5350010.00,dwelling_semi,256
@@ -1809,7 +1839,9 @@ tor_nbhd,078,unemployment_rate,6.54
 tor_nbhd,078,dwelling_value_median,743000
 tor_nbhd,078,owner_hh,1643
 tor_nbhd,078,renter_hh,3815
-tor_nbhd,078,shelter_30_pct,44.58
+tor_nbhd,078,shelter_cost_hh,5458
+tor_nbhd,078,shelter_30_hh,2433
+tor_nbhd,078,rent_median,1796
 tor_nbhd,078,dwellings_total,5458
 tor_nbhd,078,dwelling_detached,54
 tor_nbhd,078,dwelling_semi,331
@@ -1937,7 +1969,9 @@ ct,5350011.00,unemployment_rate,8.3
 ct,5350011.00,dwelling_value_median,800000
 ct,5350011.00,owner_hh,1653
 ct,5350011.00,renter_hh,4723
-ct,5350011.00,shelter_30_pct,37.43
+ct,5350011.00,shelter_cost_hh,6376
+ct,5350011.00,shelter_30_hh,2386
+ct,5350011.00,rent_median,1662
 ct,5350011.00,dwellings_total,6376
 ct,5350011.00,dwelling_detached,155
 ct,5350011.00,dwelling_semi,429
@@ -2065,7 +2099,9 @@ ct,5350012.00,unemployment_rate,12.1
 ct,5350012.00,dwelling_value_median,830000
 ct,5350012.00,owner_hh,1133
 ct,5350012.00,renter_hh,2630
-ct,5350012.00,shelter_30_pct,39.67
+ct,5350012.00,shelter_cost_hh,3763
+ct,5350012.00,shelter_30_hh,1493
+ct,5350012.00,rent_median,1781
 ct,5350012.00,dwellings_total,3763
 ct,5350012.00,dwelling_detached,87
 ct,5350012.00,dwelling_semi,373
@@ -2193,7 +2229,9 @@ tor_nbhd,073,unemployment_rate,12.89
 tor_nbhd,073,dwelling_value_median,928000
 tor_nbhd,073,owner_hh,1720
 tor_nbhd,073,renter_hh,2748
-tor_nbhd,073,shelter_30_pct,44.75
+tor_nbhd,073,shelter_cost_hh,4468
+tor_nbhd,073,shelter_30_hh,1999
+tor_nbhd,073,rent_median,1466
 tor_nbhd,073,dwellings_total,4468
 tor_nbhd,073,dwelling_detached,104
 tor_nbhd,073,dwelling_semi,245
@@ -2321,7 +2359,9 @@ ct,5350013.00,unemployment_rate,8.88
 ct,5350013.00,dwelling_value_median,933000
 ct,5350013.00,owner_hh,1350
 ct,5350013.00,renter_hh,3168
-ct,5350013.00,shelter_30_pct,39.15
+ct,5350013.00,shelter_cost_hh,4518
+ct,5350013.00,shelter_30_hh,1769
+ct,5350013.00,rent_median,2216
 ct,5350013.00,dwellings_total,4518
 ct,5350013.00,dwelling_detached,73
 ct,5350013.00,dwelling_semi,287
@@ -2449,7 +2489,9 @@ ct,5350014.00,unemployment_rate,11.8
 ct,5350014.00,dwelling_value_median,728000
 ct,5350014.00,owner_hh,1641
 ct,5350014.00,renter_hh,3896
-ct,5350014.00,shelter_30_pct,38.89
+ct,5350014.00,shelter_cost_hh,5537
+ct,5350014.00,shelter_30_hh,2154
+ct,5350014.00,rent_median,1419
 ct,5350014.00,dwellings_total,5537
 ct,5350014.00,dwelling_detached,131
 ct,5350014.00,dwelling_semi,463
@@ -2577,7 +2619,9 @@ tor_nbhd,070,unemployment_rate,8.78
 tor_nbhd,070,dwelling_value_median,1058000
 tor_nbhd,070,owner_hh,1506
 tor_nbhd,070,renter_hh,1775
-tor_nbhd,070,shelter_30_pct,33.1
+tor_nbhd,070,shelter_cost_hh,3281
+tor_nbhd,070,shelter_30_hh,1086
+tor_nbhd,070,rent_median,1547
 tor_nbhd,070,dwellings_total,3281
 tor_nbhd,070,dwelling_detached,746
 tor_nbhd,070,dwelling_semi,134
@@ -2705,7 +2749,9 @@ ct,5350015.00,unemployment_rate,10.23
 ct,5350015.00,dwelling_value_median,1373000
 ct,5350015.00,owner_hh,1163
 ct,5350015.00,renter_hh,1728
-ct,5350015.00,shelter_30_pct,24.88
+ct,5350015.00,shelter_cost_hh,2891
+ct,5350015.00,shelter_30_hh,719
+ct,5350015.00,rent_median,1417
 ct,5350015.00,dwellings_total,2891
 ct,5350015.00,dwelling_detached,764
 ct,5350015.00,dwelling_semi,92
@@ -2833,7 +2879,9 @@ ct,5350016.00,unemployment_rate,7.48
 ct,5350016.00,dwelling_value_median,1190000
 ct,5350016.00,owner_hh,2028
 ct,5350016.00,renter_hh,1541
-ct,5350016.00,shelter_30_pct,24.35
+ct,5350016.00,shelter_cost_hh,3569
+ct,5350016.00,shelter_30_hh,869
+ct,5350016.00,rent_median,1203
 ct,5350016.00,dwellings_total,3569
 ct,5350016.00,dwelling_detached,965
 ct,5350016.00,dwelling_semi,219
@@ -2961,7 +3009,9 @@ tor_nbhd,160,unemployment_rate,7.14
 tor_nbhd,160,dwelling_value_median,1710000
 tor_nbhd,160,owner_hh,2464
 tor_nbhd,160,renter_hh,468
-tor_nbhd,160,shelter_30_pct,22.19
+tor_nbhd,160,shelter_cost_hh,2932
+tor_nbhd,160,shelter_30_hh,651
+tor_nbhd,160,rent_median,1834
 tor_nbhd,160,dwellings_total,2932
 tor_nbhd,160,dwelling_detached,1716
 tor_nbhd,160,dwelling_semi,223
@@ -3089,7 +3139,9 @@ ct,5350017.00,unemployment_rate,6.9
 ct,5350017.00,dwelling_value_median,1432000
 ct,5350017.00,owner_hh,1421
 ct,5350017.00,renter_hh,588
-ct,5350017.00,shelter_30_pct,20.72
+ct,5350017.00,shelter_cost_hh,2009
+ct,5350017.00,shelter_30_hh,416
+ct,5350017.00,rent_median,1783
 ct,5350017.00,dwellings_total,2009
 ct,5350017.00,dwelling_detached,905
 ct,5350017.00,dwelling_semi,129
@@ -3217,7 +3269,9 @@ ct,5350018.00,unemployment_rate,11.33
 ct,5350018.00,dwelling_value_median,1468000
 ct,5350018.00,owner_hh,1420
 ct,5350018.00,renter_hh,422
-ct,5350018.00,shelter_30_pct,25.91
+ct,5350018.00,shelter_cost_hh,1842
+ct,5350018.00,shelter_30_hh,477
+ct,5350018.00,rent_median,2204
 ct,5350018.00,dwellings_total,1842
 ct,5350018.00,dwelling_detached,722
 ct,5350018.00,dwelling_semi,86
@@ -3345,7 +3399,9 @@ tor_nbhd,165,unemployment_rate,9
 tor_nbhd,165,dwelling_value_median,921000
 tor_nbhd,165,owner_hh,1266
 tor_nbhd,165,renter_hh,3177
-tor_nbhd,165,shelter_30_pct,40.29
+tor_nbhd,165,shelter_cost_hh,4443
+tor_nbhd,165,shelter_30_hh,1790
+tor_nbhd,165,rent_median,1641
 tor_nbhd,165,dwellings_total,4443
 tor_nbhd,165,dwelling_detached,63
 tor_nbhd,165,dwelling_semi,144
@@ -3473,7 +3529,9 @@ ct,5350019.00,unemployment_rate,11.34
 ct,5350019.00,dwelling_value_median,894000
 ct,5350019.00,owner_hh,1633
 ct,5350019.00,renter_hh,2638
-ct,5350019.00,shelter_30_pct,49.31
+ct,5350019.00,shelter_cost_hh,4271
+ct,5350019.00,shelter_30_hh,2106
+ct,5350019.00,rent_median,1877
 ct,5350019.00,dwellings_total,4271
 ct,5350019.00,dwelling_detached,10
 ct,5350019.00,dwelling_semi,178
@@ -3601,7 +3659,9 @@ ct,5350020.00,unemployment_rate,12.2
 ct,5350020.00,dwelling_value_median,709000
 ct,5350020.00,owner_hh,1443
 ct,5350020.00,renter_hh,2785
-ct,5350020.00,shelter_30_pct,47.44
+ct,5350020.00,shelter_cost_hh,4228
+ct,5350020.00,shelter_30_hh,2006
+ct,5350020.00,rent_median,1386
 ct,5350020.00,dwellings_total,4228
 ct,5350020.00,dwelling_detached,32
 ct,5350020.00,dwelling_semi,363
@@ -3729,7 +3789,9 @@ tor_nbhd,168,unemployment_rate,12.33
 tor_nbhd,168,dwelling_value_median,670000
 tor_nbhd,168,owner_hh,19
 tor_nbhd,168,renter_hh,48
-tor_nbhd,168,shelter_30_pct,48.76
+tor_nbhd,168,shelter_cost_hh,67
+tor_nbhd,168,shelter_30_hh,33
+tor_nbhd,168,rent_median,1429
 tor_nbhd,168,dwellings_total,67
 tor_nbhd,168,dwelling_detached,2
 tor_nbhd,168,dwelling_semi,2
@@ -3857,7 +3919,9 @@ ct,5350021.00,unemployment_rate,12.13
 ct,5350021.00,dwelling_value_median,705000
 ct,5350021.00,owner_hh,22
 ct,5350021.00,renter_hh,67
-ct,5350021.00,shelter_30_pct,47.06
+ct,5350021.00,shelter_cost_hh,89
+ct,5350021.00,shelter_30_hh,42
+ct,5350021.00,rent_median,2243
 ct,5350021.00,dwellings_total,89
 ct,5350021.00,dwelling_detached,4
 ct,5350021.00,dwelling_semi,6
@@ -3985,7 +4049,9 @@ ct,5350022.00,unemployment_rate,7.79
 ct,5350022.00,dwelling_value_median,612000
 ct,5350022.00,owner_hh,18
 ct,5350022.00,renter_hh,69
-ct,5350022.00,shelter_30_pct,53.63
+ct,5350022.00,shelter_cost_hh,87
+ct,5350022.00,shelter_30_hh,47
+ct,5350022.00,rent_median,2169
 ct,5350022.00,dwellings_total,87
 ct,5350022.00,dwelling_detached,3
 ct,5350022.00,dwelling_semi,6
@@ -4113,7 +4179,9 @@ tor_nbhd,069,unemployment_rate,9.73
 tor_nbhd,069,dwelling_value_median,1187000
 tor_nbhd,069,owner_hh,1502
 tor_nbhd,069,renter_hh,1770
-tor_nbhd,069,shelter_30_pct,33.44
+tor_nbhd,069,shelter_cost_hh,3272
+tor_nbhd,069,shelter_30_hh,1094
+tor_nbhd,069,rent_median,1214
 tor_nbhd,069,dwellings_total,3272
 tor_nbhd,069,dwelling_detached,560
 tor_nbhd,069,dwelling_semi,152
@@ -4241,7 +4309,9 @@ ct,5350023.00,unemployment_rate,6.35
 ct,5350023.00,dwelling_value_median,1069000
 ct,5350023.00,owner_hh,1989
 ct,5350023.00,renter_hh,1382
-ct,5350023.00,shelter_30_pct,25.09
+ct,5350023.00,shelter_cost_hh,3371
+ct,5350023.00,shelter_30_hh,846
+ct,5350023.00,rent_median,1577
 ct,5350023.00,dwellings_total,3371
 ct,5350023.00,dwelling_detached,336
 ct,5350023.00,dwelling_semi,124
@@ -4369,7 +4439,9 @@ ct,5350024.00,unemployment_rate,12.74
 ct,5350024.00,dwelling_value_median,1382000
 ct,5350024.00,owner_hh,1334
 ct,5350024.00,renter_hh,1314
-ct,5350024.00,shelter_30_pct,29.99
+ct,5350024.00,shelter_cost_hh,2648
+ct,5350024.00,shelter_30_hh,794
+ct,5350024.00,rent_median,1226
 ct,5350024.00,dwellings_total,2648
 ct,5350024.00,dwelling_detached,521
 ct,5350024.00,dwelling_semi,75
@@ -4497,7 +4569,9 @@ mis_area,Meadowvale,unemployment_rate,6.73
 mis_area,Meadowvale,dwelling_value_median,1157000
 mis_area,Meadowvale,owner_hh,2004
 mis_area,Meadowvale,renter_hh,881
-mis_area,Meadowvale,shelter_30_pct,25.28
+mis_area,Meadowvale,shelter_cost_hh,2885
+mis_area,Meadowvale,shelter_30_hh,729
+mis_area,Meadowvale,rent_median,1195
 mis_area,Meadowvale,dwellings_total,2885
 mis_area,Meadowvale,dwelling_detached,1342
 mis_area,Meadowvale,dwelling_semi,236
@@ -4625,7 +4699,9 @@ ct,5350801.01,unemployment_rate,12.23
 ct,5350801.01,dwelling_value_median,1719000
 ct,5350801.01,owner_hh,2671
 ct,5350801.01,renter_hh,1069
-ct,5350801.01,shelter_30_pct,24.64
+ct,5350801.01,shelter_cost_hh,3740
+ct,5350801.01,shelter_30_hh,921
+ct,5350801.01,rent_median,2030
 ct,5350801.01,dwellings_total,3740
 ct,5350801.01,dwelling_detached,2173
 ct,5350801.01,dwelling_semi,256
@@ -4753,7 +4829,9 @@ ct,5350802.02,unemployment_rate,6.29
 ct,5350802.02,dwelling_value_median,1861000
 ct,5350802.02,owner_hh,2043
 ct,5350802.02,renter_hh,637
-ct,5350802.02,shelter_30_pct,23.6
+ct,5350802.02,shelter_cost_hh,2680
+ct,5350802.02,shelter_30_hh,632
+ct,5350802.02,rent_median,1310
 ct,5350802.02,dwellings_total,2680
 ct,5350802.02,dwelling_detached,1038
 ct,5350802.02,dwelling_semi,149
@@ -4881,7 +4959,9 @@ mis_area,Churchill Meadows,unemployment_rate,10.09
 mis_area,Churchill Meadows,dwelling_value_median,1107000
 mis_area,Churchill Meadows,owner_hh,1423
 mis_area,Churchill Meadows,renter_hh,516
-mis_area,Churchill Meadows,shelter_30_pct,26.61
+mis_area,Churchill Meadows,shelter_cost_hh,1939
+mis_area,Churchill Meadows,shelter_30_hh,516
+mis_area,Churchill Meadows,rent_median,1393
 mis_area,Churchill Meadows,dwellings_total,1939
 mis_area,Churchill Meadows,dwelling_detached,1375
 mis_area,Churchill Meadows,dwelling_semi,71
@@ -5009,7 +5089,9 @@ ct,5350803.01,unemployment_rate,6.02
 ct,5350803.01,dwelling_value_median,1316000
 ct,5350803.01,owner_hh,2156
 ct,5350803.01,renter_hh,1088
-ct,5350803.01,shelter_30_pct,22.17
+ct,5350803.01,shelter_cost_hh,3244
+ct,5350803.01,shelter_30_hh,719
+ct,5350803.01,rent_median,1278
 ct,5350803.01,dwellings_total,3244
 ct,5350803.01,dwelling_detached,1510
 ct,5350803.01,dwelling_semi,238
@@ -5137,7 +5219,9 @@ ct,5350804.02,unemployment_rate,12.1
 ct,5350804.02,dwelling_value_median,1631000
 ct,5350804.02,owner_hh,2213
 ct,5350804.02,renter_hh,822
-ct,5350804.02,shelter_30_pct,22.01
+ct,5350804.02,shelter_cost_hh,3035
+ct,5350804.02,shelter_30_hh,668
+ct,5350804.02,rent_median,1245
 ct,5350804.02,dwellings_total,3035
 ct,5350804.02,dwelling_detached,1335
 ct,5350804.02,dwelling_semi,144
@@ -5265,7 +5349,9 @@ mis_area,Streetsville,unemployment_rate,6.83
 mis_area,Streetsville,dwelling_value_median,1125000
 mis_area,Streetsville,owner_hh,2675
 mis_area,Streetsville,renter_hh,1351
-mis_area,Streetsville,shelter_30_pct,25.64
+mis_area,Streetsville,shelter_cost_hh,4026
+mis_area,Streetsville,shelter_30_hh,1032
+mis_area,Streetsville,rent_median,1612
 mis_area,Streetsville,dwellings_total,4026
 mis_area,Streetsville,dwelling_detached,2175
 mis_area,Streetsville,dwelling_semi,154
@@ -5393,7 +5479,9 @@ ct,5350805.01,unemployment_rate,8.32
 ct,5350805.01,dwelling_value_median,1791000
 ct,5350805.01,owner_hh,2468
 ct,5350805.01,renter_hh,567
-ct,5350805.01,shelter_30_pct,26.54
+ct,5350805.01,shelter_cost_hh,3035
+ct,5350805.01,shelter_30_hh,806
+ct,5350805.01,rent_median,1245
 ct,5350805.01,dwellings_total,3035
 ct,5350805.01,dwelling_detached,1663
 ct,5350805.01,dwelling_semi,104
@@ -5521,7 +5609,9 @@ ct,5350806.02,unemployment_rate,6
 ct,5350806.02,dwelling_value_median,1515000
 ct,5350806.02,owner_hh,1766
 ct,5350806.02,renter_hh,595
-ct,5350806.02,shelter_30_pct,19.96
+ct,5350806.02,shelter_cost_hh,2361
+ct,5350806.02,shelter_30_hh,471
+ct,5350806.02,rent_median,1607
 ct,5350806.02,dwellings_total,2361
 ct,5350806.02,dwelling_detached,1220
 ct,5350806.02,dwelling_semi,179
@@ -5649,7 +5739,9 @@ mis_area,City Centre,unemployment_rate,9.41
 mis_area,City Centre,dwelling_value_median,867000
 mis_area,City Centre,owner_hh,1458
 mis_area,City Centre,renter_hh,3432
-mis_area,City Centre,shelter_30_pct,42.16
+mis_area,City Centre,shelter_cost_hh,4890
+mis_area,City Centre,shelter_30_hh,2061
+mis_area,City Centre,rent_median,1680
 mis_area,City Centre,dwellings_total,4890
 mis_area,City Centre,dwelling_detached,7
 mis_area,City Centre,dwelling_semi,211
@@ -5777,7 +5869,9 @@ ct,5350807.01,unemployment_rate,8.14
 ct,5350807.01,dwelling_value_median,883000
 ct,5350807.01,owner_hh,1611
 ct,5350807.01,renter_hh,3508
-ct,5350807.01,shelter_30_pct,49.93
+ct,5350807.01,shelter_cost_hh,5119
+ct,5350807.01,shelter_30_hh,2556
+ct,5350807.01,rent_median,1353
 ct,5350807.01,dwellings_total,5119
 ct,5350807.01,dwelling_detached,7
 ct,5350807.01,dwelling_semi,347
@@ -5905,7 +5999,9 @@ ct,5350808.02,unemployment_rate,10.55
 ct,5350808.02,dwelling_value_median,722000
 ct,5350808.02,owner_hh,2701
 ct,5350808.02,renter_hh,4115
-ct,5350808.02,shelter_30_pct,39.84
+ct,5350808.02,shelter_cost_hh,6816
+ct,5350808.02,shelter_30_hh,2715
+ct,5350808.02,rent_median,1442
 ct,5350808.02,dwellings_total,6816
 ct,5350808.02,dwelling_detached,38
 ct,5350808.02,dwelling_semi,456
@@ -6033,7 +6129,9 @@ mis_area,Malton,unemployment_rate,10.86
 mis_area,Malton,dwelling_value_median,1155000
 mis_area,Malton,owner_hh,1478
 mis_area,Malton,renter_hh,1296
-mis_area,Malton,shelter_30_pct,34.25
+mis_area,Malton,shelter_cost_hh,2774
+mis_area,Malton,shelter_30_hh,950
+mis_area,Malton,rent_median,1488
 mis_area,Malton,dwellings_total,2774
 mis_area,Malton,dwelling_detached,369
 mis_area,Malton,dwelling_semi,144
@@ -6161,7 +6259,9 @@ ct,5350809.01,unemployment_rate,12.85
 ct,5350809.01,dwelling_value_median,1146000
 ct,5350809.01,owner_hh,1665
 ct,5350809.01,renter_hh,1812
-ct,5350809.01,shelter_30_pct,33.2
+ct,5350809.01,shelter_cost_hh,3477
+ct,5350809.01,shelter_30_hh,1154
+ct,5350809.01,rent_median,2199
 ct,5350809.01,dwellings_total,3477
 ct,5350809.01,dwelling_detached,686
 ct,5350809.01,dwelling_semi,281
@@ -6289,7 +6389,9 @@ ct,5350810.02,unemployment_rate,10.69
 ct,5350810.02,dwelling_value_median,1045000
 ct,5350810.02,owner_hh,1484
 ct,5350810.02,renter_hh,2178
-ct,5350810.02,shelter_30_pct,28.23
+ct,5350810.02,shelter_cost_hh,3662
+ct,5350810.02,shelter_30_hh,1034
+ct,5350810.02,rent_median,1344
 ct,5350810.02,dwellings_total,3662
 ct,5350810.02,dwelling_detached,793
 ct,5350810.02,dwelling_semi,235
@@ -6417,7 +6519,9 @@ mis_area,Erin Mills,unemployment_rate,9.54
 mis_area,Erin Mills,dwelling_value_median,1755000
 mis_area,Erin Mills,owner_hh,1485
 mis_area,Erin Mills,renter_hh,691
-mis_area,Erin Mills,shelter_30_pct,20.64
+mis_area,Erin Mills,shelter_cost_hh,2176
+mis_area,Erin Mills,shelter_30_hh,449
+mis_area,Erin Mills,rent_median,1362
 mis_area,Erin Mills,dwellings_total,2176
 mis_area,Erin Mills,dwelling_detached,1265
 mis_area,Erin Mills,dwelling_semi,132
@@ -6545,7 +6649,9 @@ ct,5350811.01,unemployment_rate,11.75
 ct,5350811.01,dwelling_value_median,1167000
 ct,5350811.01,owner_hh,2432
 ct,5350811.01,renter_hh,1226
-ct,5350811.01,shelter_30_pct,20.6
+ct,5350811.01,shelter_cost_hh,3658
+ct,5350811.01,shelter_30_hh,753
+ct,5350811.01,rent_median,1196
 ct,5350811.01,dwellings_total,3658
 ct,5350811.01,dwelling_detached,1611
 ct,5350811.01,dwelling_semi,205
@@ -6673,7 +6779,9 @@ ct,5350812.02,unemployment_rate,11.81
 ct,5350812.02,dwelling_value_median,1344000
 ct,5350812.02,owner_hh,1583
 ct,5350812.02,renter_hh,697
-ct,5350812.02,shelter_30_pct,18.35
+ct,5350812.02,shelter_cost_hh,2280
+ct,5350812.02,shelter_30_hh,418
+ct,5350812.02,rent_median,1910
 ct,5350812.02,dwellings_total,2280
 ct,5350812.02,dwelling_detached,1508
 ct,5350812.02,dwelling_semi,125
@@ -6801,7 +6909,9 @@ mis_area,Lisgar,unemployment_rate,11.57
 mis_area,Lisgar,dwelling_value_median,1331000
 mis_area,Lisgar,owner_hh,1764
 mis_area,Lisgar,renter_hh,737
-mis_area,Lisgar,shelter_30_pct,26.32
+mis_area,Lisgar,shelter_cost_hh,2501
+mis_area,Lisgar,shelter_30_hh,658
+mis_area,Lisgar,rent_median,1287
 mis_area,Lisgar,dwellings_total,2501
 mis_area,Lisgar,dwelling_detached,1098
 mis_area,Lisgar,dwelling_semi,202
@@ -6929,7 +7039,9 @@ ct,5350813.01,unemployment_rate,10.62
 ct,5350813.01,dwelling_value_median,1229000
 ct,5350813.01,owner_hh,2758
 ct,5350813.01,renter_hh,659
-ct,5350813.01,shelter_30_pct,19.45
+ct,5350813.01,shelter_cost_hh,3417
+ct,5350813.01,shelter_30_hh,665
+ct,5350813.01,rent_median,2179
 ct,5350813.01,dwellings_total,3417
 ct,5350813.01,dwelling_detached,1375
 ct,5350813.01,dwelling_semi,200
@@ -7057,7 +7169,9 @@ ct,5350814.02,unemployment_rate,8.33
 ct,5350814.02,dwelling_value_median,1176000
 ct,5350814.02,owner_hh,1850
 ct,5350814.02,renter_hh,687
-ct,5350814.02,shelter_30_pct,22.6
+ct,5350814.02,shelter_cost_hh,2537
+ct,5350814.02,shelter_30_hh,573
+ct,5350814.02,rent_median,1519
 ct,5350814.02,dwellings_total,2537
 ct,5350814.02,dwelling_detached,1313
 ct,5350814.02,dwelling_semi,176
@@ -7185,7 +7299,9 @@ mis_area,Cooksville,unemployment_rate,6.58
 mis_area,Cooksville,dwelling_value_median,1330000
 mis_area,Cooksville,owner_hh,1593
 mis_area,Cooksville,renter_hh,1643
-mis_area,Cooksville,shelter_30_pct,28.89
+mis_area,Cooksville,shelter_cost_hh,3236
+mis_area,Cooksville,shelter_30_hh,935
+mis_area,Cooksville,rent_median,2082
 mis_area,Cooksville,dwellings_total,3236
 mis_area,Cooksville,dwelling_detached,389
 mis_area,Cooksville,dwelling_semi,275
@@ -7313,7 +7429,9 @@ ct,5350815.01,unemployment_rate,10.09
 ct,5350815.01,dwelling_value_median,1226000
 ct,5350815.01,owner_hh,1394
 ct,5350815.01,renter_hh,1303
-ct,5350815.01,shelter_30_pct,28.96
+ct,5350815.01,shelter_cost_hh,2697
+ct,5350815.01,shelter_30_hh,781
+ct,5350815.01,rent_median,1939
 ct,5350815.01,dwellings_total,2697
 ct,5350815.01,dwelling_detached,294
 ct,5350815.01,dwelling_semi,91
@@ -7441,7 +7559,9 @@ ct,5350816.02,unemployment_rate,8.6
 ct,5350816.02,dwelling_value_median,1202000
 ct,5350816.02,owner_hh,1897
 ct,5350816.02,renter_hh,1941
-ct,5350816.02,shelter_30_pct,28.69
+ct,5350816.02,shelter_cost_hh,3838
+ct,5350816.02,shelter_30_hh,1101
+ct,5350816.02,rent_median,1256
 ct,5350816.02,dwellings_total,3838
 ct,5350816.02,dwelling_detached,455
 ct,5350816.02,dwelling_semi,261
@@ -7569,7 +7689,9 @@ mis_area,Mineola,unemployment_rate,8.54
 mis_area,Mineola,dwelling_value_median,1593000
 mis_area,Mineola,owner_hh,2129
 mis_area,Mineola,renter_hh,903
-mis_area,Mineola,shelter_30_pct,26.86
+mis_area,Mineola,shelter_cost_hh,3032
+mis_area,Mineola,shelter_30_hh,814
+mis_area,Mineola,rent_median,2234
 mis_area,Mineola,dwellings_total,3032
 mis_area,Mineola,dwelling_detached,1493
 mis_area,Mineola,dwelling_semi,231
@@ -7697,7 +7819,9 @@ ct,5350817.01,unemployment_rate,8.65
 ct,5350817.01,dwelling_value_median,1436000
 ct,5350817.01,owner_hh,2593
 ct,5350817.01,renter_hh,765
-ct,5350817.01,shelter_30_pct,24.96
+ct,5350817.01,shelter_cost_hh,3358
+ct,5350817.01,shelter_30_hh,838
+ct,5350817.01,rent_median,2196
 ct,5350817.01,dwellings_total,3358
 ct,5350817.01,dwelling_detached,1998
 ct,5350817.01,dwelling_semi,224
@@ -7825,7 +7949,9 @@ ct,5350818.02,unemployment_rate,10.53
 ct,5350818.02,dwelling_value_median,1748000
 ct,5350818.02,owner_hh,2471
 ct,5350818.02,renter_hh,553
-ct,5350818.02,shelter_30_pct,25.91
+ct,5350818.02,shelter_cost_hh,3024
+ct,5350818.02,shelter_30_hh,784
+ct,5350818.02,rent_median,1938
 ct,5350818.02,dwellings_total,3024
 ct,5350818.02,dwelling_detached,1090
 ct,5350818.02,dwelling_semi,247
@@ -7953,7 +8079,9 @@ mis_area,Port Credit,unemployment_rate,8.41
 mis_area,Port Credit,dwelling_value_median,1141000
 mis_area,Port Credit,owner_hh,1511
 mis_area,Port Credit,renter_hh,1495
-mis_area,Port Credit,shelter_30_pct,32.18
+mis_area,Port Credit,shelter_cost_hh,3006
+mis_area,Port Credit,shelter_30_hh,967
+mis_area,Port Credit,rent_median,1272
 mis_area,Port Credit,dwellings_total,3006
 mis_area,Port Credit,dwelling_detached,786
 mis_area,Port Credit,dwelling_semi,223
@@ -8081,7 +8209,9 @@ ct,5350819.01,unemployment_rate,7.85
 ct,5350819.01,dwelling_value_median,1331000
 ct,5350819.01,owner_hh,1670
 ct,5350819.01,renter_hh,1498
-ct,5350819.01,shelter_30_pct,33.72
+ct,5350819.01,shelter_cost_hh,3168
+ct,5350819.01,shelter_30_hh,1068
+ct,5350819.01,rent_median,1766
 ct,5350819.01,dwellings_total,3168
 ct,5350819.01,dwelling_detached,469
 ct,5350819.01,dwelling_semi,122
@@ -8209,7 +8339,9 @@ ct,5350820.02,unemployment_rate,10.82
 ct,5350820.02,dwelling_value_median,1116000
 ct,5350820.02,owner_hh,1702
 ct,5350820.02,renter_hh,2283
-ct,5350820.02,shelter_30_pct,29.43
+ct,5350820.02,shelter_cost_hh,3985
+ct,5350820.02,shelter_30_hh,1173
+ct,5350820.02,rent_median,1195
 ct,5350820.02,dwellings_total,3985
 ct,5350820.02,dwelling_detached,590
 ct,5350820.02,dwelling_semi,269

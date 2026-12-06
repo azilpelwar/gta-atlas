@@ -41,4 +41,4 @@ export function catalogueOf(live: LiveMeta): MetricCatalogue {
   return live.meta.catalogue ?? {};
 }
 
-export const DEFAULT_COVERAGE: CoverageBox = { min_lat: 43.4, max_lat: 44.1, min_lng: -80.1, max_lng: -78.9 };
+export const DEFAULT_COVERAGE: CoverageBox = { min_lat: 43.4, max_lat: 44.5, min_lng: -80.1, max_lng: -78.6 };

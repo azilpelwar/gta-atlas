@@ -4,7 +4,7 @@ import { catalogueOf, getLive } from '../meta/live.js';
 import { loadAreaRecords, type AreaRecord } from './record.js';
 import { unitOf } from './schema.js';
 
-const COMPARE_LEVEL: Record<string, string> = { tor_nbhd: 'area', mis_area: 'area', ct: 'ct', peel_div: 'peel_div' };
+const COMPARE_LEVEL: Record<string, string> = { tor_nbhd: 'area', mis_area: 'area', ct_area: 'area', ct: 'ct', peel_div: 'peel_div' };
 
 export async function getArea(db: Queryable, id: string): Promise<AreaRecord> {
   const live = await getLive(db);

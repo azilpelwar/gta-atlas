@@ -27,7 +27,7 @@ jobs:
         env:
           SKIP_E2E: '0'
           DATABASE_URL: postgres://app:app@127.0.0.1:55432/app_test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots

@@ -15,7 +15,7 @@ describe('Legend availability (D-173)', () => {
     return { ...l, classes: { ...l.classes, mississauga: { mis_area: null, ct: null } }, availability };
   };
   const show = (l: LayerMeta) =>
-    render(<MemoryRouter><Legend meta={{ ...base, layers: [l] }} active={l} theme="light" zoom={9} overlays={[]} tableHref="/areas" /></MemoryRouter>);
+    render(<MemoryRouter><Legend meta={{ ...base, layers: [l] }} active={l} theme="light" zoom={10} overlays={[]} tableHref="/areas" defaultOpen /></MemoryRouter>);
 
   it('says when no public source covers a city instead of a bare "No data"', () => {
     show(layer({ toronto: 'ok', mississauga: 'no_source' }));

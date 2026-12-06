@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiMock } from '@/test/api-mock';
 import { AREA, META, pending, renderWith } from '@/test/render';
-import { AreaPanel } from './AreaPanel';
+import { AreaPanel, openSections } from './AreaPanel';
 
 vi.mock('@/api/client', async (orig) => ({ ...(await orig<typeof import('@/api/client')>()), api: (await import('@/test/api-mock')).apiMock }));
 
@@ -59,5 +59,28 @@ describe('AreaPanel', () => {
     const link = screen.getByRole('link', { name: /Major Crime Indicators/ });
     expect(link).toHaveAttribute('href', '/sources#tps_mci');
     expect(link.parentElement).toHaveTextContent('2023-2025');
+  });
+
+  it("opens the active layer's section and folds the others to one line, in the same order (D-177)", async () => {
+    apiMock.area.mockResolvedValue(AREA);
+    const income = META.layers.find((l) => l.id === 'l08')!;
+    const first = renderWith(<AreaPanel {...props} active={income} />);
+    const people = await screen.findByRole('button', { name: /^People/ });
+    expect(people).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^Safety/ })).toHaveAttribute('aria-expanded', 'false');
+    const order = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
+    expect(order.findIndex((x) => x.startsWith('Safety'))).toBeLessThan(order.findIndex((x) => x.startsWith('People')));
+    const safety = META.layers.find((l) => l.id === 'l01')!;
+    first.unmount();
+    renderWith(<AreaPanel {...props} active={safety} />);
+    expect(await screen.findByRole('button', { name: /^Safety/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^People/ })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('also opens the section of each overlay that is on, and the calculator with a Homes layer (D-177)', () => {
+    const safety = META.layers.find((l) => l.id === 'l01')!;
+    expect([...(openSections(META, safety, {}, ['dev_apps']) ?? [])]).toEqual(['safety', 'homes']);
+    expect(openSections(META, undefined, {}, ['dev_apps'])).toBeNull();
+    expect([...(openSections(META, safety, {}, ['unknown']) ?? [])]).toEqual(['safety']);
   });
 });

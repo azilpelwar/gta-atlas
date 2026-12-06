@@ -64,6 +64,7 @@ export async function buildMeta(
   scores: ScoreSummary,
   sourceStatus: SourceStatus[],
   builtAt: string,
+  districtClasses: Record<string, number[] | null> = {},
 ): Promise<Record<string, unknown>> {
   const statusOf = new Map(sourceStatus.map((s) => [s.id, s]));
   const stale = (ids: string[]) => ids.some((id) => statusOf.get(id)?.status === 'stale');
@@ -129,6 +130,8 @@ export async function buildMeta(
       phase: 1,
       year: scores.years[l.id] ?? '',
       classes: scores.classes[l.id] ?? {},
+      // Zoomed-out district view (D-176): one GTA-wide set of breaks.
+      district_classes: districtClasses[l.id] ?? null,
       scored: scores.scored[l.id] ?? Object.fromEntries(CITIES.map((c) => [c, false])),
       stale: stale(l.sources),
       availability: Object.fromEntries(CITIES.map((c) => [c, availability(l, c)])),

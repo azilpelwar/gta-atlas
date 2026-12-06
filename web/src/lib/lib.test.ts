@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { META } from '@/test/render';
+import { districtUntil, interactionLayers, levelAtZoom, unitViews } from '@/lib/map-style';
+import { dockGroups } from '@/components/map/LayerDock';
+
 import { estimateCosts, marginalTax } from './costs';
 import { fmtDistance, fmtMoney, fmtValue, fmtValueParts } from './format';
 import { computeMatch } from './match';
@@ -112,5 +115,51 @@ describe('fmtValueParts (panel figure + unit)', () => {
     expect(fmtValueParts(11.6, 'per 1,000 residents')).toEqual({ num: '11.6', unit: 'per 1,000 residents' });
     expect(fmtValueParts(45, '% of households')).toEqual({ num: '45%', unit: 'of households' });
     expect(fmtValueParts(null, 'm')).toEqual({ num: '—', unit: '' });
+  });
+});
+
+
+describe('zoom levels (D-176)', () => {
+  const meta = { ...META, zoom: { ct_from: 11, hex_from: 13, data_min: 8, district_until: 10 } };
+  const schools = { ...meta.layers.find((l) => l.id === 'l03')!, district_classes: [60, 65, 68, 70, 72, 78] };
+  const rents = { ...meta.layers.find((l) => l.id === 'l14')!, district_classes: null };
+
+  it('draws districts below district_until, then main areas, then tracts', () => {
+    const v = unitViews(meta, schools);
+    expect(v.find((x) => x.unit === 'district')).toMatchObject({ minzoom: 7, maxzoom: 10 });
+    expect(v.find((x) => x.unit === 'tor_nbhd')).toMatchObject({ minzoom: 10, maxzoom: 11 });
+    expect(v.find((x) => x.unit === 'ct')).toMatchObject({ minzoom: 11 });
+    expect(levelAtZoom(meta, schools, 9)).toBe('district');
+    expect(levelAtZoom(meta, schools, 10.5)).toBe('area');
+    expect(levelAtZoom(meta, schools, 12)).toBe('tract');
+  });
+
+  it('keeps layers without district values (CMHC zones) at their own unit', () => {
+    expect(districtUntil(meta, rents)).toBeNull();
+    expect(unitViews(meta, rents).some((x) => x.unit === 'district')).toBe(false);
+  });
+
+  it('makes districts clickable only while they are drawn', () => {
+    const ids = interactionLayers(meta, 'light', schools).map((l) => [l.id, (l as { minzoom?: number }).minzoom, (l as { maxzoom?: number }).maxzoom]);
+    expect(ids).toContainEqual(['hit-district', 7, 10]);
+    expect(ids).toContainEqual(['hit-tor_nbhd', 10, 11]);
+    const without = interactionLayers(meta, 'light', rents).map((l) => l.id);
+    expect(without).not.toContain('hit-district');
+  });
+
+  it('works with versions built before districts existed', () => {
+    const old = { ...meta, zoom: { ct_from: 11, hex_from: 13 } };
+    expect(unitViews(old, schools).some((x) => x.unit === 'district')).toBe(false);
+  });
+});
+
+describe('dock topics (D-177)', () => {
+  it('groups dock layers under the panel section names, My match first when priorities are set', () => {
+    const g = dockGroups(META, true);
+    expect(g[0]!.id).toBe('match');
+    expect(g.find((x) => x.id === 'safety')!.items.map((i) => i.id)).toEqual(['l01', 'l02']);
+    const all = g.flatMap((x) => x.items.map((i) => i.id));
+    expect(new Set(all).size).toBe(all.length);
+    expect(dockGroups(META, false).some((x) => x.id === 'match')).toBe(false);
   });
 });

@@ -32,6 +32,7 @@ test.describe('Phase 2: French and development applications', () => {
     await skipWelcome(page);
     await page.goto('/?v=1&a=tor_nbhd_070');
     await waitForMap(page);
+    await page.getByRole('button', { name: /^Overlays/ }).click();
     await page.getByRole('button', { name: /Development applications/ }).click();
     await expect(page).toHaveURL(/ov=dev_apps/);
     await page.waitForFunction(() => !!(window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown } }).__atlasMap?.getLayer('ov-devapps'));

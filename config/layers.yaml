@@ -6,6 +6,7 @@ zoom:
   ct_from: 11       # §4 Zoom rules: 11–12.9 district view uses census tracts
   hex_from: 13      # 13+ street view uses hex counts for Toronto crime / collisions
   data_min: 8       # E-30: below this, data layers are hidden
+  district_until: 10 # D-176: below this, cities show as ~16 districts ranked GTA-wide; neighbourhoods from here
 
 dock_order: [match, l03, l01, l02, l04, l12, l09, l14, l07, l06, l08, l15, l16, l17, l19, l20, l23, l24, l26]
 

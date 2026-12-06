@@ -46,9 +46,21 @@ describe('Map screen', () => {
   it('switches layers from the dock', async () => {
     localStorage.setItem('gta-atlas:prefs', JSON.stringify({ welcomed: true }));
     renderWith(<MapPage meta={META} />, { withState: true });
-    const dock = screen.getByRole('radiogroup', { name: /layers/i });
-    await userEvent.click(within(dock).getByRole('radio', { name: /Safety/ }));
+    // Topics first (D-177): the Safety tab switches to its first layer and shows only that topic's layers.
+    await userEvent.click(screen.getByRole('tab', { name: /Safety/ }));
     expect(screen.getByTestId('map')).toHaveAttribute('data-active', 'l01');
+    const dock = screen.getByRole('radiogroup', { name: /layers/i });
+    expect(within(dock).queryByRole('radio', { name: /Schools/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dock).getByRole('radio', { name: /Road safety/ }));
+    expect(screen.getByTestId('map')).toHaveAttribute('data-active', 'l02');
+  });
+
+  it('keeps overlays behind one menu button', async () => {
+    localStorage.setItem('gta-atlas:prefs', JSON.stringify({ welcomed: true }));
+    renderWith(<MapPage meta={META} />, { withState: true });
+    expect(screen.queryByRole('group', { name: /overlays/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Overlays/ }));
+    expect(screen.getByRole('group', { name: /overlays/i })).toBeInTheDocument();
   });
 
   it('opens the area panel when an area is selected (loading, then data)', async () => {

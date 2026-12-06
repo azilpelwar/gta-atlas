@@ -8,6 +8,12 @@ All notable changes to this project are documented here (Keep a Changelog format
 - Ethnic or cultural origins in the People panel for Mississauga, Brampton, Durham and every census tract, not
   only Toronto neighbourhoods (D-175): Mississauga City census columns `EO_*` and 100 StatCan tract origins. No
   migration, no endpoint change; the `ethnic_origins` breakdown unit now says people can report more than one.
+- Zoomed-out district view (D-176): below zoom 10 the map shows about 16 districts (Toronto's former
+  municipalities, Durham's municipalities, Mississauga, Brampton), coloured on one GTA-wide scale. New tile layer
+  `district`, new `/meta` fields `layers[].district_classes` and `zoom.district_until` (additive). No migration.
+- Simpler map page (D-177): topic tabs over the layer cards, an Overlays menu, a compact legend with Details, a
+  level chip ("Showing districts · zoom in for neighbourhoods"). The area panel opens the active layer's section and
+  folds the others to one line, in a fixed order.
 - Data outside Toronto: Ontario licensed child care for Mississauga, Brampton and Durham, geocoded and cached
   (`on_childcare`, D-159); Mississauga site plan and Brampton development applications for `dev_apps_1km` and the
   overlay (D-160); Toronto former-municipality districts (`tor_districts`).
@@ -29,6 +35,8 @@ All notable changes to this project are documented here (Keep a Changelog format
 ### Fixed
 - Ontario child care outside Toronto (`on_childcare`) loads again. data.ontario.ca dropped "English" from its monthly
   resource names ("October 2026"), so the CKAN lookup found no file. `ckan_match` now accepts both forms.
+- Tiles now cover the data's full extent: Durham and north Brampton had no tiles at street zoom (D-176).
+- Moved source pages updated in `config/sources.yaml`; Durham school board lookups added (D-178).
 - Search privacy (D-171): the web container's nginx access log no longer records query strings (searched addresses,
   search-pin coordinates); `/api/` error-log lines are limited to `crit`; nginx passes its request id to the API.
   The API's error log keeps type, code, message and stack only. The red-team log probe now reads `app` and `web`.

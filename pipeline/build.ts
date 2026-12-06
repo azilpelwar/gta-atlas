@@ -33,6 +33,7 @@ import {
 } from './transforms.js';
 import { buildMeta, metricCatalogue, type SourceStatus } from './meta.js';
 import { buildTiles } from './build/tiles.js';
+import { buildDistricts } from './build/districts.js';
 import { writeAreaPages } from './build/pages.js';
 import { approve, discard, liveVersion, nextVersionId, prune } from './versions.js';
 import { PublicationBlocked } from './audit/gate.js';
@@ -476,7 +477,8 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     alerts.push(...quality.alerts);
     if (quality.hold) log.warn('quality gate: version held for review', { raw_names: quality.raw_names.length, regressions: quality.coverage_regressions.length });
     const scores = await scoreLayers(db, version, cfg);
-    const meta = await buildMeta(db, version, cfg, scores, statuses, builtAt);
+    const districts = await buildDistricts(db, version, cfg);
+    const meta = await buildMeta(db, version, cfg, scores, statuses, builtAt, districts.classes);
 
     const dir = path.join(opts.dataDir, version);
     await mkdir(dir, { recursive: true });

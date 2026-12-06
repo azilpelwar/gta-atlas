@@ -135,8 +135,8 @@ None asks the agent to do anything. Not followed as instructions; read as produc
 - Decision: the pipeline writes `tiles/<version>/table.json` (id, name, city, unit, slug, population, and per layer
   the value, percentile and status) next to the tiles; `/meta` links it as `tiles.table`. It is static and
   immutable per version, served by nginx. School board "find your school" links: TDSB and TCDSB point at their
-  address lookups; DPCDSB, PDSB, Viamonde and MonAvenir point at the board home pages until a stable lookup URL is
-  confirmed.
+  address lookups; DDSB and DCDSB (Durham, added with D-178) point at their "find my school" pages; DPCDSB, PDSB,
+  Viamonde and MonAvenir point at the board home pages until a stable lookup URL is confirmed.
 - Trade-off: one extra ~30 KB download for the table view; the API stays small.
 
 ## D-123 JavaScript budget vs the spec's stack
@@ -560,3 +560,43 @@ the unit says so and a list can add up to more than 100%. The Toronto-only scope
 **Trade-off.** 13 more StatCan requests per live build. A Mississauga character area's top 10 comes from the City's
 20 columns, so an origin outside Mississauga's top 20 cannot appear there. Origin labels are StatCan's own (they
 include responses such as "Hindu", "Sikh" or "Jewish", which StatCan counts as ethnic or cultural origins).
+## D-176 Zoomed-out district tier, ranked across the GTA
+**Context.** SPEC.md §4 zoom rules only go finer (neighbourhoods → census tracts at `ct_from` 11, Toronto crime →
+hex at `hex_from` 13), and Brampton and Durham show census tracts at every zoom (D-132). At the opening view this
+reads as hundreds of small shapes, and the zoom switch is invisible. Ankur asked for a zoom-based breakup and chose
+(2026-12-06) to colour a new zoomed-out tier ranked on one GTA-wide scale.
+**Decision.** Below `zoom.district_until` (10, `config/layers.yaml`) the map draws about 16 districts: Toronto's 6
+former municipalities, Durham's municipalities, and Mississauga and Brampton as whole cities (until ward boundaries
+are loaded). A district's value is the population-weighted mean of its main areas' values (`ok`, `stale` and
+`low_confidence` only); its class breaks (`layers[].district_classes` in `/meta`) and percentiles are computed across
+all districts, an exception to "rank within each city" that the legend states ("Districts, ranked across the GTA").
+Districts are tile-only (`district` layer in `areas.pmtiles`, z8–10): no area record, no panel; clicking one zooms
+in. Layers with no district values (CMHC rent zones, police divisions) keep their own unit at every zoom. A level
+chip at the top says what is shown and what zooming in shows next. The tile writer's bounds are now the data extent
+instead of a fixed Toronto/Mississauga box, which also fixes missing Durham and north Brampton tiles at street zoom.
+**Trade-off.** A population-weighted mean of neighbourhood medians is an approximation of a district median. GTA-wide
+ranking at the district tier and per-city ranking below it can colour the same place differently; the legend says
+which applies.
+
+## D-177 Map UI: progressive disclosure
+**Context.** Ankur found the map page too dense: every layer card, every overlay chip, a full legend and footer links
+were on screen at once, and the area panel opened every section.
+**Decision.** No feature removed; each is one step away. The dock is a row of topic tabs (the panel's sections, with
+My match first) and only the chosen topic's layer cards. Overlays sit behind one "Overlays (n)" button. The legend
+shows the ramp, low and high values and the scope line; "Details" opens per-city breaks, keys, caveat, table and
+sources. Footer links stay in the menu only. The area panel keeps one fixed section order; the active layer's section
+(for My match, the chosen priorities' sections) and the sections of overlays that are on open, the others fold to
+their title and one headline figure. Costs opens with a Homes layer or when no layer is set.
+**Trade-off.** One more click to reach overlays, legend details and folded sections.
+
+## D-178 Moved source pages
+**Context.** Several `page:` links in `config/sources.yaml` had moved (Toronto Police portal now redirects to
+data.tps.ca, Peel Police restructured its site, CVC's geohub shows a default server page) or pointed at generic
+portals.
+**Decision.** Each `page:` now points at the current official dataset page (Toronto open data for TPS datasets, the
+Mississauga, Brampton, TRCA and CVC ArcGIS Hub item pages, Peel Police's reports and crime-statistics pages, the
+Pearson and Billy Bishop noise pages). Download URLs the pipeline fetches were not changed. Durham board lookups were
+added (D-122).
+**Trade-off.** Hub item URLs change if an agency republishes a dataset under a new item id; the weekly fetch report
+does not check `page:` links.
+

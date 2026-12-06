@@ -6,7 +6,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { loadPipelineConfig, type PipelineConfig, type SourceConfig } from './config.js';
-import { acquire, lastGood, markGood, type FetchContext } from './fetch.js';
+import { acquire, lastGood, markGood, retrying, type FetchContext } from './fetch.js';
+import { assertOk, realSleep, type AttemptRecord, type FailureKind, type RetryPolicy } from './retry.js';
+import { writeFetchReport, type FetchReportEntry } from './report.js';
 import { parseSource, readCsv, type Parsed } from './sources/parse.js';
 import { broadbandBlocksCsv } from './sources/broadband.js';
 import { stationsCsv, stationsFromGtfs, type StationRow } from './sources/gtfs.js';
@@ -53,6 +55,12 @@ export interface BuildOptions {
   log?: Logger;
   mailer?: Mailer;
   fetchImpl?: typeof fetch;
+  /** Tries per request and backoff for downloads (PIPELINE_RETRY_ATTEMPTS, PIPELINE_RETRY_BASE_MS). */
+  retry?: RetryPolicy;
+  /** Backoff between rounds over the Overpass mirrors (PIPELINE_OVERPASS_RETRY_BASE_MS). */
+  overpassRetry?: RetryPolicy;
+  /** Tests pass a no-op so backoff waits don't slow the suite. */
+  sleep?: (ms: number) => Promise<void>;
   configOverride?: (cfg: PipelineConfig) => PipelineConfig;
 }
 
@@ -65,6 +73,8 @@ export interface BuildResult {
   pages?: number;
   contentHash?: string;
   error?: string;
+  /** Path of this run's fetch report (raw/_reports/…md), written for every live build. */
+  fetchReport?: string;
 }
 
 const ROLE_ORDER = ['boundary', 'census', 'incidents', 'pois', 'parks', 'osm', 'overlays', 'coverage', 'zones', 'grid'];
@@ -74,21 +84,27 @@ const ROLE_ORDER = ['boundary', 'census', 'incidents', 'pois', 'parks', 'osm', '
  * geography filter that works on CT prefixes), written as one CSV. `live` is the dataflow base URL.
  */
 function statcanFetcher(source: SourceConfig, base: string, ctx: FetchContext) {
+  const ua = `GTA-Atlas-pipeline/1.0${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}`;
   return async (dest: string): Promise<string> => {
     // Characteristic ids are the numbers in each spec, after dropping a share's trailing "* 100" multiplier.
     const ids = [...new Set(Object.values(source.census_keys ?? {}).flatMap((spec) => spec.replace(/\*\s*100\s*$/, '').match(/\d+/g) ?? []))].sort((a, b) => Number(a) - Number(b));
     const parts: string[] = [];
+    const chunks = Math.ceil(ids.length / 8);
     for (let i = 0; i < ids.length; i += 8) {
       const url = `${base.replace(/\/$/, '')}/A5..1.${ids.slice(i, i + 8).join('+')}.1`;
-      const res = await (ctx.fetchImpl ?? fetch)(url, {
-        // Node's fetch sends accept-language: *, which this API rejects with HTTP 500; ask for English.
-        headers: { accept: 'application/vnd.sdmx.data+csv;version=1.0.0', 'accept-language': 'en', 'user-agent': `GTA-Atlas-pipeline/1.0${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}` },
-        signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 180_000)),
+      // Each request returns every tract in Canada (several MB), so a dropped connection mid-body is the usual failure.
+      const text = await retrying(ctx, `${source.id} request ${i / 8 + 1}/${chunks}`, async () => {
+        const res = await (ctx.fetchImpl ?? fetch)(url, {
+          // Node's fetch sends accept-language: *, which this API rejects with HTTP 500; ask for English.
+          headers: { accept: 'application/vnd.sdmx.data+csv;version=1.0.0', 'accept-language': 'en', 'user-agent': ua },
+          signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 180_000)),
+        });
+        assertOk(res, `StatCan API request ${i / 8 + 1}/${chunks}`);
+        return res.text();
       });
-      if (!res.ok) throw new Error(`StatCan API HTTP ${res.status}`);
       // The API returns every tract in Canada; keep only the tracts of the configured CMAs so the raw file stays
       // small (a line whose column count doesn't match the header is kept for the parser to judge).
-      const lines = (await res.text()).replace(/\r\n?/g, '\n').trimEnd().split('\n');
+      const lines = text.replace(/\r\n?/g, '\n').trimEnd().split('\n');
       const header = lines[0] ?? '';
       const geoCol = header.split(',').indexOf('ALT_GEO_CODE');
       const prefixes = source.ct_prefixes ?? [];
@@ -120,12 +136,14 @@ function arcgisPagedFetcher(url: string, ctx: FetchContext) {
       u.searchParams.set('resultOffset', String(offset));
       u.searchParams.set('resultRecordCount', String(page));
       if (!u.searchParams.has('orderByFields')) u.searchParams.set('orderByFields', 'OBJECTID');
-      const res = await (ctx.fetchImpl ?? fetch)(u.toString(), {
-        headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' },
-        signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 120_000)),
-      });
-      if (!res.ok) throw new Error(`ArcGIS HTTP ${res.status}`);
-      const json = (await res.json()) as { features?: unknown[]; exceededTransferLimit?: boolean; properties?: { exceededTransferLimit?: boolean }; error?: { message?: string } };
+      const json = (await retrying(ctx, `${new URL(url).host} page ${i + 1}`, async () => {
+        const res = await (ctx.fetchImpl ?? fetch)(u.toString(), {
+          headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' },
+          signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 120_000)),
+        });
+        assertOk(res, 'ArcGIS');
+        return res.json();
+      })) as { features?: unknown[]; exceededTransferLimit?: boolean; properties?: { exceededTransferLimit?: boolean }; error?: { message?: string } };
       if (json.error || !Array.isArray(json.features)) throw new Error(`ArcGIS error: ${json.error?.message ?? 'no features array'}`);
       features.push(...json.features);
       offset += json.features.length;
@@ -143,11 +161,12 @@ function arcgisPagedFetcher(url: string, ctx: FetchContext) {
  * empty coordinates and are dropped by validation.
  */
 function joinPointsFetcher(url: string, join: { url: string; key: string; ref_key: string }, ctx: FetchContext) {
-  const get = async (u: string): Promise<string> => {
-    const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${new URL(u).host}`);
-    return res.text();
-  };
+  const get = (u: string): Promise<string> =>
+    retrying(ctx, new URL(u).host, async () => {
+      const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
+      assertOk(res, new URL(u).host);
+      return res.text();
+    });
   return async (dest: string): Promise<string> => {
     const rows = readCsv(await get(url));
     const points = new Map<string, [number, number]>();
@@ -172,14 +191,22 @@ function joinPointsFetcher(url: string, join: { url: string; key: string; ref_ke
   };
 }
 
-/** GTFS feeds → one CSV of rapid stations and frequent stops (pipeline/sources/gtfs.ts). Any feed failing fails the source. */
+/**
+ * GTFS feeds → one CSV of rapid stations and frequent stops (pipeline/sources/gtfs.ts). Each feed is retried on its
+ * own; any feed still failing fails the source, and the error names the feed.
+ */
 function gtfsFetcher(feeds: NonNullable<SourceConfig['gtfs_feeds']>, ctx: FetchContext) {
   return async (dest: string): Promise<string> => {
     const rows: StationRow[] = [];
     for (const feed of feeds) {
-      const res = await (ctx.fetchImpl ?? fetch)(feed.url, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
-      if (!res.ok) throw new Error(`GTFS ${feed.id}: HTTP ${res.status}`);
-      rows.push(...stationsFromGtfs(feed, Buffer.from(await res.arrayBuffer())));
+      const zip = await retrying(ctx, `GTFS ${feed.id}`, async () => {
+        const res = await (ctx.fetchImpl ?? fetch)(feed.url, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 300_000)) });
+        assertOk(res, `GTFS ${feed.id}`);
+        return Buffer.from(await res.arrayBuffer());
+      }).catch((err: Error) => {
+        throw Object.assign(new Error(`GTFS ${feed.id} (${new URL(feed.url).host}): ${err.message}`, { cause: err }), { kind: (err as { kind?: FailureKind }).kind });
+      });
+      rows.push(...stationsFromGtfs(feed, zip));
     }
     await writeFile(dest, stationsCsv(rows));
     return feeds.map((f) => new URL(f.url).host).join(', ');
@@ -188,11 +215,12 @@ function gtfsFetcher(feeds: NonNullable<SourceConfig['gtfs_feeds']>, ctx: FetchC
 
 /** ISED National Broadband Data: two national zips (~400 MB together) → one CSV of GTA dissemination blocks. */
 function isedFetcher(urls: NonNullable<SourceConfig['ised_nbd']>, ctx: FetchContext) {
-  const get = async (u: string): Promise<Buffer> => {
-    const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 900_000)) });
-    if (!res.ok) throw new Error(`ISED HTTP ${res.status}`);
-    return Buffer.from(await res.arrayBuffer());
-  };
+  const get = (u: string): Promise<Buffer> =>
+    retrying(ctx, `ISED ${u.split('/').pop()}`, async () => {
+      const res = await (ctx.fetchImpl ?? fetch)(u, { headers: { 'user-agent': 'GTA-Atlas-pipeline/1.0' }, signal: AbortSignal.timeout(Math.max(ctx.timeoutMs, 900_000)) });
+      assertOk(res, 'ISED');
+      return Buffer.from(await res.arrayBuffer());
+    });
   return async (dest: string): Promise<string> => {
     const box = { min_lat: 43.4, max_lat: 44.5, min_lng: -80.1, max_lng: -78.6 };
     await writeFile(dest, broadbandBlocksCsv(await get(urls.phh_url), await get(urls.speeds_url), box));
@@ -200,7 +228,13 @@ function isedFetcher(urls: NonNullable<SourceConfig['ised_nbd']>, ctx: FetchCont
   };
 }
 
-async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: FetchContext): Promise<{ parsed: Parsed | null; status: SourceStatus }> {
+interface FetchTrace {
+  attempts: AttemptRecord[];
+  failureKind?: FailureKind;
+  stage: 'download' | 'validate' | null; // where it failed, if it did
+}
+
+async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: FetchContext): Promise<{ parsed: Parsed | null; status: SourceStatus; trace: FetchTrace }> {
   const maxChange = source.max_change ?? cfg.sourceDefaults.max_change;
   const fetchLive =
     ctx.mode === 'live' && source.format === 'statcan_sdmx' && source.live
@@ -215,30 +249,37 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
       ? arcgisPagedFetcher(source.live, ctx)
       : ctx.mode === 'live' && source.live === 'overpass'
       ? async (dest: string) => {
-          // OVERPASS_URL may list several endpoints (comma-separated); public mirrors are tried in order.
+          // OVERPASS_URL may list several endpoints (comma-separated). Each round tries every mirror once; rounds are
+          // spaced by the Overpass backoff (30 s, 60 s, ...) because the public servers shed load with 502/504.
           const endpoints = (process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter').split(',').map((e) => e.trim()).filter(Boolean);
-          const errors: string[] = [];
-          for (const endpoint of endpoints) {
-            try {
-              const res = await (ctx.fetchImpl ?? fetch)(endpoint, {
-                method: 'POST',
-                headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'GTA-Atlas-pipeline/1.0' },
-                body: `data=${encodeURIComponent(overpassQuery())}`,
-                signal: AbortSignal.timeout(600_000),
-              });
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              await writeFile(dest, new Uint8Array(await res.arrayBuffer()));
-              return endpoint;
-            } catch (err) {
-              errors.push(`${new URL(endpoint).host}: ${(err as Error).message}`);
+          const policy = ctx.overpassRetry ?? { attempts: ctx.retry?.attempts ?? 3, baseDelayMs: 30_000 };
+          return retrying(ctx, 'Overpass (all mirrors)', async () => {
+            let last: unknown;
+            for (const endpoint of endpoints) {
+              try {
+                return await retrying(ctx, `Overpass ${new URL(endpoint).host}`, async () => {
+                  const res = await (ctx.fetchImpl ?? fetch)(endpoint, {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'GTA-Atlas-pipeline/1.0' },
+                    body: `data=${encodeURIComponent(overpassQuery())}`,
+                    signal: AbortSignal.timeout(600_000),
+                  });
+                  assertOk(res, new URL(endpoint).host);
+                  await writeFile(dest, new Uint8Array(await res.arrayBuffer()));
+                  return endpoint;
+                }, { attempts: 1, baseDelayMs: 0 });
+              } catch (err) {
+                last = err;
+              }
             }
-          }
-          throw new Error(`Overpass failed (${errors.join('; ')})`);
+            throw last;
+          }, policy);
         }
       : undefined;
   const got = await acquire(source, ctx, fetchLive);
   const base: SourceStatus = { id: source.id, status: 'missing', last_refreshed: null, checksum: null, url: got.url, rows: 0, error: got.error };
-  if (!got.file) return { parsed: null, status: base };
+  const trace: FetchTrace = { attempts: got.attempts ?? [], failureKind: got.failureKind, stage: got.error ? 'download' : null };
+  if (!got.file) return { parsed: null, status: base, trace };
 
   const tryParse = async (file: string) => {
     const parsed = await parseSource(source, file);
@@ -263,16 +304,18 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
     return {
       parsed,
       status: { ...base, status: got.status === 'fallback' ? 'stale' : 'ok', last_refreshed: got.fetchedAt, checksum: got.checksum, rows: parsed.rows },
+      trace,
     };
   } catch (err) {
     const message = (err as Error).message;
     if (ctx.mode === 'fixtures') throw new Error(`${source.id}: ${message}`, { cause: err });
     const prev = await lastGood(ctx.rawDir, source.id);
+    const failed: FetchTrace = { ...trace, failureKind: 'other', stage: 'validate' };
     if (prev && prev.file !== got.file) {
       const parsed = await tryParse(prev.file);
-      return { parsed, status: { ...base, status: 'stale', last_refreshed: prev.meta.fetched_at, checksum: prev.meta.checksum, rows: parsed.rows, error: message } };
+      return { parsed, status: { ...base, status: 'stale', last_refreshed: prev.meta.fetched_at, checksum: prev.meta.checksum, rows: parsed.rows, error: message }, trace: failed };
     }
-    return { parsed: null, status: { ...base, status: 'missing', error: message } };
+    return { parsed: null, status: { ...base, status: 'missing', error: message }, trace: failed };
   }
 }
 
@@ -309,16 +352,22 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     log,
     fetchImpl: opts.fetchImpl,
     only: opts.only,
+    retry: opts.retry,
+    overpassRetry: opts.overpassRetry,
+    attemptLog: [],
+    sleep: opts.sleep ?? realSleep,
   };
   const sources = cfg.sources.filter((s) => s.enabled).sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
   const statuses: SourceStatus[] = [];
   const parsedBySource = new Map<string, Parsed>();
   const alerts: string[] = [];
+  const reportEntries: FetchReportEntry[] = [];
 
   for (const s of sources) {
     log.info('source', { id: s.id });
-    const { parsed, status } = await acquireAndParse(s, cfg, ctx);
+    const { parsed, status, trace } = await acquireAndParse(s, cfg, ctx);
     statuses.push(status);
+    reportEntries.push({ id: s.id, name: s.name, status: status.status, rows: status.rows, error: status.error, last_refreshed: status.last_refreshed, has_live_url: Boolean(s.live), ...trace });
     if (parsed) parsedBySource.set(s.id, parsed);
     // A discovered file names its school year (…2024_25…): use it as the period shown next to the numbers.
     if (s.period && opts.mode === 'live' && status.url) {
@@ -328,11 +377,21 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     if (status.status === 'stale') alerts.push(`${s.id}: refresh failed (${status.error}); using the last good data from ${status.last_refreshed?.slice(0, 10)}`);
     if (status.status === 'missing' && opts.mode === 'live' && (s.live || status.error)) alerts.push(`${s.id}: no data available${status.error ? ` (${status.error})` : ''}`);
   }
+  // Written before anything can stop the build, so a failed run still says why each source failed.
+  let fetchReport: string | undefined;
+  if (opts.mode === 'live') {
+    fetchReport = await writeFetchReport(opts.rawDir, reportEntries, opts.builtAt ?? new Date().toISOString()).catch((err: Error) => {
+      log.warn('could not write the fetch report', { error: err.message });
+      return undefined;
+    });
+    if (fetchReport) log.info('fetch report written', { path: fetchReport });
+  }
+  const reportNote = fetchReport ? `\n\nWhy sources failed, with every try: ${fetchReport}` : '';
   const boundaries = ['tor_nbhd', 'mis_area'].filter((id) => !parsedBySource.has(id));
   if (boundaries.length) {
     const error = `required boundary source(s) missing: ${boundaries.join(', ')}`;
-    await mailer.send({ subject: 'GTA Atlas pipeline failed', text: error });
-    return { status: 'failed', version: null, sources: statuses, alerts: [...alerts, error], error };
+    await mailer.send({ subject: 'GTA Atlas pipeline failed', text: error + reportNote });
+    return { status: 'failed', version: null, sources: statuses, alerts: [...alerts, error], error, fetchReport };
   }
 
   const pool = new pg.Pool({ connectionString: opts.databaseUrl, max: 2, statement_timeout: 0 });
@@ -401,7 +460,7 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     if (live && live.content_hash === hash) {
       await discard(db, opts.dataDir, version);
       log.info('no change since the live version', { live: live.version });
-      return { status: 'no_change', version: live.version, sources: statuses, alerts, contentHash: hash };
+      return { status: 'no_change', version: live.version, sources: statuses, alerts, contentHash: hash, fetchReport };
     }
     const report = { mode: opts.mode, sources: statuses, alerts, tiles, pages, areas: ids.length };
     await db.query(`UPDATE data_versions SET content_hash = $2, meta = $3, report = $4, census_years = $5 WHERE version = $1`, [version, hash, meta, report, meta.census_years]);
@@ -414,14 +473,14 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     }
     await prune(db, opts.dataDir, opts.keepVersions ?? 5);
     const summary = `Version ${version} ${status}. ${ids.length} areas, ${pages} area pages.\n\nSources:\n${statuses.map((s) => `- ${s.id}: ${s.status}${s.rows ? ` (${s.rows} rows)` : ''}${s.error ? ` — ${s.error}` : ''}`).join('\n')}${alerts.length ? `\n\nAlerts:\n${alerts.map((a) => `- ${a}`).join('\n')}` : ''}`;
-    await mailer.send({ subject: `GTA Atlas data ${version}: ${status}${alerts.length ? ` with ${alerts.length} alert(s)` : ''}`, text: summary });
-    return { status, version, sources: statuses, alerts, tiles, pages, contentHash: hash };
+    await mailer.send({ subject: `GTA Atlas data ${version}: ${status}${alerts.length ? ` with ${alerts.length} alert(s)` : ''}`, text: summary + reportNote });
+    return { status, version, sources: statuses, alerts, tiles, pages, contentHash: hash, fetchReport };
   } catch (err) {
     const error = (err as Error).message;
     log.error('build failed', { error, version });
     if (version) await discard(db, opts.dataDir, version).catch(() => undefined);
-    await mailer.send({ subject: 'GTA Atlas pipeline failed', text: `${error}\n\nThe live version was not changed.` }).catch(() => undefined);
-    return { status: 'failed', version: null, sources: statuses, alerts: [...alerts, error], error };
+    await mailer.send({ subject: 'GTA Atlas pipeline failed', text: `${error}\n\nThe live version was not changed.${reportNote}` }).catch(() => undefined);
+    return { status: 'failed', version: null, sources: statuses, alerts: [...alerts, error], error, fetchReport };
   } finally {
     db.release();
     await pool.end();

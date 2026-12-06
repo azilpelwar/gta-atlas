@@ -201,3 +201,35 @@ describe('failures and fallbacks', () => {
     await expect(pool.query(`UPDATE data_versions SET status = 'live'`)).rejects.toThrow();
   });
 });
+
+describe('unknown population', () => {
+  it('does not call an area with no census count "few residents" (only a known small count is)', async () => {
+    const { loadPipelineConfig } = await import('../../pipeline/config.js');
+    const { markLowConfidence } = await import('../../pipeline/transforms.js');
+    const { metricCatalogue } = await import('../../pipeline/meta.js');
+    const { loadAreaRecords } = await import('../../src/modules/areas/record.js');
+    const cfg = await loadPipelineConfig(path.resolve('config'));
+    const v = 'v20261206';
+    const row = (await pool.query(
+      `SELECT a.id, a.population, m.metric_id FROM areas a JOIN area_metrics m ON m.area_id = a.id AND m.version = a.version
+        WHERE a.version = $1 AND a.unit = 'ct' AND m.status = 'ok' AND m.metric_id <> 'population' LIMIT 1`, [v])).rows[0] as { id: string; population: number; metric_id: string };
+    const statusOf = async () => (await pool.query(`SELECT status FROM area_metrics WHERE version = $1 AND area_id = $2 AND metric_id = $3`, [v, row.id, row.metric_id])).rows[0].status as string;
+    const reasonOf = async () => (await loadAreaRecords(pool, v, [row.id], metricCatalogue(cfg)))[0]!.low_confidence_reason;
+    const client = await pool.connect();
+    try {
+      await pool.query(`UPDATE areas SET population = NULL WHERE version = $1 AND id = $2`, [v, row.id]);
+      await markLowConfidence(client, v, cfg);
+      expect(await statusOf()).toBe('ok');
+      expect(await reasonOf()).toBeNull();
+
+      await pool.query(`UPDATE areas SET population = 100 WHERE version = $1 AND id = $2`, [v, row.id]);
+      await markLowConfidence(client, v, cfg);
+      expect(await statusOf()).toBe('low_confidence');
+      expect(await reasonOf()).toContain('Few residents');
+    } finally {
+      await pool.query(`UPDATE areas SET population = $3 WHERE version = $1 AND id = $2`, [v, row.id, row.population]);
+      await pool.query(`UPDATE area_metrics SET status = 'ok' WHERE version = $1 AND area_id = $2 AND metric_id = $3`, [v, row.id, row.metric_id]);
+      client.release();
+    }
+  });
+});

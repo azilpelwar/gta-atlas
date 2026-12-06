@@ -88,13 +88,25 @@ export async function loadAreaRecords(db: Queryable, version: string, ids: strin
       `SELECT area_id, breakdown_id, items, year, source_id, status FROM area_breakdowns WHERE version = $1 AND area_id = ANY($2::text[]) ORDER BY breakdown_id`,
       [version, found],
     ),
+    // Nearby permits follow the recent-construction metric's rules (SPEC.md §5 L24, D-149, D-174): only areas whose
+    // city has a permit source (the metric has a value), only permits issued in the metric's period, only the area's
+    // own city's permits, and a permit in both Toronto files (active, then cleared) once. Largest first, so the
+    // major permits (10+ new homes) counted in the panel lead the list.
     () => db.query<{ area_id: string; address: string; units: number | null; year: number | null; distance_m: number }>(
       `SELECT a.id AS area_id, x.address, x.units, x.year, x.distance_m FROM areas a
+         JOIN area_metrics m ON m.version = a.version AND m.area_id = a.id AND m.metric_id = 'major_permits_1km' AND m.value IS NOT NULL
         CROSS JOIN LATERAL (
-          SELECT coalesce(p.attrs->>'address', p.name) AS address, nullif(p.attrs->>'units', '')::float8::int AS units,
-                 substring(p.attrs->>'year' from '\\d{4}')::int AS year, round(ST_Distance(p.geom::geography, a.centroid::geography))::int AS distance_m
-            FROM pois p WHERE p.version = a.version AND p.type = 'permit' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000)
-           ORDER BY nullif(p.attrs->>'units', '')::float8 DESC NULLS LAST, p.id LIMIT 5) x
+          SELECT * FROM (
+            SELECT DISTINCT ON (split_part(p.id, ':', 2))
+                   coalesce(p.attrs->>'address', p.name) AS address, nullif(p.attrs->>'units', '')::float8::int AS units,
+                   substring(p.attrs->>'year' from '\\d{4}')::int AS year, round(ST_Distance(p.geom::geography, a.centroid::geography))::int AS distance_m,
+                   p.id
+              FROM pois p
+             WHERE p.version = a.version AND p.type = 'permit' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000)
+               AND coalesce(p.attrs->>'city', a.city) = a.city
+               AND substring(p.attrs->>'year' from '\\d{4}')::int BETWEEN substring(m.year from '^\\d{4}')::int AND substring(m.year from '\\d{4}$')::int
+             ORDER BY split_part(p.id, ':', 2), p.source_id) d
+           ORDER BY d.units DESC NULLS LAST, d.year DESC, d.id LIMIT 5) x
         WHERE a.version = $1 AND a.id = ANY($2::text[]) AND a.unit <> 'peel_div'`,
       [version, found],
     ),

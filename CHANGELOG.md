@@ -5,6 +5,23 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Publication gate (D-172): `approve`, by hand or from `build --approve`, runs the spec check on the exact candidate
+  of a live build; a gap not accepted in `config/spec-check.yaml` by a decision or blocker id keeps the last good
+  version live (build status `blocked`, exit 1, alert email, report in `<data>/<version>/spec-check.md`).
+  New job `run.js check <version>`. No migration; `data_versions.report.gate` holds the verdict.
+- `/meta` availability (D-173, additive): `layers[].availability[city]` and `overlays[].rows`. The legend explains why
+  a city has no colours, and an overlay with no data says "No data in this build" instead of drawing nothing.
+
+### Fixed
+- Search privacy (D-171): the web container's nginx access log no longer records query strings (searched addresses,
+  search-pin coordinates); `/api/` error-log lines are limited to `crit`; nginx passes its request id to the API.
+  The API's error log keeps type, code, message and stack only. The red-team log probe now reads `app` and `web`.
+- Brampton and Durham area pages (`/brampton/{slug}`, `/durham/{slug}`) are served as pre-rendered HTML with the
+  same headers as Toronto and Mississauga; unknown slugs return a real 404 (they returned the app shell with 200).
+- Homes panel permit list (D-174): same period, city and permit-number rules as the recent-construction metrics,
+  heading names the period, and the major-permit count says "10+ new homes". `nearby_permits` is now documented.
+- Noise index: with no airport contours loaded, "0% in an airport noise zone" is no longer averaged in as a measured
+  zero (D-173).
 - Fetch report: every live build writes `raw/_reports/fetch-<time>.md` (and `.json`, plus `latest.md`) saying why
   each source failed, with the real cause of every try, the failure kind and what to do; `pipeline/run.js report`
   prints it and the alert email names it (D-153).

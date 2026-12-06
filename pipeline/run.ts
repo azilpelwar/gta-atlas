@@ -1,7 +1,8 @@
 /**
  * Pipeline job entry (SPEC.md §10, §15): `node dist/pipeline/run.js <job> [args]` or `npm run pipeline -- <job>`.
  *   build [--mode fixtures|live] [--only a,b] [--approve]   fetch, validate, transform, stage a new version
- *   approve <version>                                        make a staged version live
+ *   approve <version>                                        make a staged version live (live builds pass the spec-check gate first)
+ *   check <version>                                          run the publication gate on a version without approving it
  *   rollback                                                 make the previous version live again
  *   versions                                                 list versions
  *   report                                                   print the last live build's fetch report (why sources failed)
@@ -17,6 +18,7 @@ import { migrate } from '../src/db/migrate.js';
 import { sendDigest } from '../src/modules/reports/service.js';
 import { runBuild } from './build.js';
 import { approve, rollback } from './versions.js';
+import { publicationGate, recordGate } from './audit/gate.js';
 import { loadPipelineConfig } from './config.js';
 import { consoleLogger } from './util.js';
 
@@ -45,14 +47,29 @@ export async function main(argv: string[]): Promise<number> {
           overpassRetry: { attempts: cfg.PIPELINE_RETRY_ATTEMPTS, baseDelayMs: cfg.PIPELINE_OVERPASS_RETRY_BASE_MS },
         });
         console.log(JSON.stringify({ status: res.status, version: res.version, alerts: res.alerts, error: res.error, fetch_report: res.fetchReport }, null, 2));
-        return res.status === 'failed' ? 1 : 0;
+        // blocked = built and staged, but the spec-check gate kept the last good version live (D-172).
+        return res.status === 'failed' || res.status === 'blocked' ? 1 : 0;
       }
       case 'approve': {
         const v = args[0];
         if (!v || !/^v\d{8}(-\d+)?$/.test(v)) throw new Error('usage: approve vYYYYMMDD[-n]');
-        await approve(pool, path.resolve(cfg.DATA_DIR), v);
+        await approve(pool, path.resolve(cfg.DATA_DIR), v, { repoDir });
         console.log(`${v} is live`);
         return 0;
+      }
+      case 'check': {
+        const v = args[0];
+        if (!v || !/^v\d{8}(-\d+)?$/.test(v)) throw new Error('usage: check vYYYYMMDD[-n]');
+        const client = await pool.connect();
+        try {
+          const result = await publicationGate(client, repoDir, v);
+          await recordGate(client, path.resolve(cfg.DATA_DIR), result);
+          console.log(result.markdown);
+          console.log(result.ok ? `${v}: approvable` : `${v}: blocked (${result.blocking.length} gap(s))`);
+          return result.ok ? 0 : 1;
+        } finally {
+          client.release();
+        }
       }
       case 'rollback': {
         const v = await rollback(pool, path.resolve(cfg.DATA_DIR));
@@ -86,7 +103,7 @@ export async function main(argv: string[]): Promise<number> {
         return 0;
       }
       default:
-        console.error('usage: run.ts build|approve|rollback|versions|report|digest|release-watch');
+        console.error('usage: run.ts build|approve|check|rollback|versions|report|digest|release-watch');
         return 2;
     }
   } finally {

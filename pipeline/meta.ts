@@ -3,7 +3,14 @@ import type pg from 'pg';
 import type { PipelineConfig } from './config.js';
 import type { ScoreSummary } from './transforms.js';
 import type { MetricCatalogue } from '../src/modules/areas/record.js';
-import { CITIES, CITY_LABEL, MAIN_UNITS } from '../src/lib/cities.js';
+import { CITIES, CITY_LABEL, MAIN_UNITS, type City } from '../src/lib/cities.js';
+
+/**
+ * ok: coloured for ≥ 90% of populated areas; partial: some areas only (e.g. flood maps cover part of Durham);
+ * no_source: no source in this build covers the city; not_loaded: the source covers it but has no data in this
+ * build (no live URL, or the download failed with no earlier file); not_offered: the spec does not promise it there.
+ */
+export type LayerAvailability = 'ok' | 'partial' | 'no_source' | 'not_loaded' | 'not_offered';
 
 export interface SourceStatus {
   id: string;
@@ -26,7 +33,7 @@ const EXTRA_METRICS: Record<string, { label: string; unit: string; direction: 'h
   community_dist_m: { label: 'Nearest community centre', unit: 'm', direction: 'lower_better' },
   park_500m_share: { label: 'Land within 500 m of a park', unit: '% of area', direction: 'higher_better' },
   childcare_spaces_per_100: { label: 'Licensed child care spaces', unit: 'per 100 children aged 0–4', direction: 'higher_better' },
-  major_permits_1km: { label: 'Major building permits within 1 km', unit: 'permits, 5 years', direction: 'neutral' },
+  major_permits_1km: { label: 'Major building permits within 1 km (10+ new homes)', unit: 'permits, 5 years', direction: 'neutral' },
   dev_apps_1km: { label: 'Active development applications within 1 km', unit: 'applications', direction: 'neutral' },
   nef_share: { label: 'Area inside an airport noise zone (NEF 25+)', unit: '% of area', direction: 'lower_better' },
   highway_dist_m: { label: 'Nearest highway', unit: 'm', direction: 'neutral' },
@@ -76,6 +83,28 @@ export async function buildMeta(
     const e = extOf.get(c)!;
     return { id: c, label: CITY_LABEL[c], bbox: [round(e.x1), round(e.y1), round(e.x2), round(e.y2)] };
   });
+  // Availability for the active build (D-173): per layer and city, whether the map can colour it and, if not, why;
+  // per overlay, how many features this build holds. The UI explains empty layers and overlays from this.
+  const shares = await db.query<{ metric_id: string; city: string; share: number }>(
+    `SELECT m.metric_id, a.city, (count(*) FILTER (WHERE m.value IS NOT NULL))::float8 / count(*) AS share
+       FROM area_metrics m JOIN areas a ON a.version = m.version AND a.id = m.area_id
+      WHERE m.version = $1 AND a.unit = ANY($2::text[]) AND coalesce(a.population, 0) > 0 GROUP BY 1, 2`,
+    [v, [...MAIN_UNITS]],
+  );
+  const shareOf = new Map(shares.rows.map((r) => [`${r.metric_id}|${r.city}`, r.share]));
+  const availability = (l: PipelineConfig['layers']['layers'][number], c: City): LayerAvailability => {
+    if (l.units[c].length === 0) return 'not_offered';
+    const share = shareOf.get(`${l.metric}|${c}`) ?? 0;
+    if (share > 0) return share < 0.9 ? 'partial' : 'ok';
+    const srcs = cfg.sources.filter((s) => l.sources.includes(s.id));
+    return srcs.length > 0 && srcs.every((s) => s.covers?.length && !s.covers.includes(c)) ? 'no_source' : 'not_loaded';
+  };
+  const overlayRows = new Map<string, number>();
+  for (const r of (await db.query<{ type: string; n: number }>(
+    `SELECT type, count(*)::int AS n FROM overlays WHERE version = $1 GROUP BY type
+     UNION ALL SELECT type, count(*)::int FROM pois WHERE version = $1 GROUP BY type`,
+    [v],
+  )).rows) overlayRows.set(r.type, (overlayRows.get(r.type) ?? 0) + r.n);
   const layers = cfg.layers.layers
     .filter((l) => l.enabled)
     .map((l) => ({
@@ -102,6 +131,7 @@ export async function buildMeta(
       classes: scores.classes[l.id] ?? {},
       scored: scores.scored[l.id] ?? Object.fromEntries(CITIES.map((c) => [c, false])),
       stale: stale(l.sources),
+      availability: Object.fromEntries(CITIES.map((c) => [c, availability(l, c)])),
     }));
   const sources = cfg.sources
     .filter((s) => s.enabled)
@@ -137,7 +167,7 @@ export async function buildMeta(
     },
     dock_order: cfg.layers.dock_order,
     layers,
-    overlays: cfg.layers.overlays.filter((o) => o.enabled).map((o) => ({ ...o, stale: stale(o.sources) })),
+    overlays: cfg.layers.overlays.filter((o) => o.enabled).map((o) => ({ ...o, stale: stale(o.sources), rows: o.types.filter((t) => !t.endsWith('_unavailable')).reduce((n, t) => n + (overlayRows.get(t) ?? 0), 0) })),
     chips: cfg.layers.chips,
     sources,
     cities,

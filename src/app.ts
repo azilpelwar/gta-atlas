@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -18,6 +18,8 @@ import { createGeocoder, type Geocoder } from './modules/search/geocoder.js';
 export interface AppOptions {
   config?: Partial<Config>;
   geocoder?: Geocoder;
+  /** Tests capture the real log output here (privacy checks); production logs to stdout. */
+  logStream?: NodeJS.WritableStream;
 }
 
 declare module 'fastify' {
@@ -31,6 +33,7 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
   const app = Fastify({
     logger: {
       level: cfg.LOG_LEVEL,
+      ...(opts.logStream ? { stream: opts.logStream } : {}),
       // Search queries, report bodies and emails are never logged (SPEC.md §11 Privacy, §16 Security).
       redact: {
         paths: ['req.headers.authorization', 'req.headers.cookie', 'req.body', 'req.query', 'body.email', 'email'],
@@ -40,6 +43,11 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
         req(req) {
           // Log the route path only, never the query string.
           return { method: req.method, url: req.url.split('?')[0], id: req.id };
+        },
+        // Errors keep their type, code, message and stack only: driver errors carry extra fields (pg `detail`,
+        // `where`, `parameters`; a failed fetch's URL) that can hold a search query or an email.
+        err(err: FastifyError) {
+          return { type: err.name, code: err.code, statusCode: err.statusCode, message: err.message, stack: err.stack ?? '' };
         },
       },
     },

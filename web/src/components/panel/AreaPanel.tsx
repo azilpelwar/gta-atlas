@@ -168,7 +168,8 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport 
                 {bs.length > 0 && <div className="mt-4 space-y-5">{bs.map((b) => <BreakdownBars key={b} b={rec.breakdowns[b]!} />)}</div>}
                 {sec.id === 'homes' && rec.nearby_permits.length > 0 && (
                   <div className="mt-4">
-                    <p className="text-[13px] font-medium text-ds-text">{S.panel.nearbyPermits}</p>
+                    <p className="text-[13px] font-medium text-ds-text">{fmt(S.panel.nearbyPermits, { period: (rec.metrics.major_permits_1km?.year ?? '').replace('-', '–') })}</p>
+                    <p className="text-[12px] text-ds-muted">{S.panel.nearbyPermitsNote}</p>
                     <ul className="mt-1 divide-y divide-ds-border">
                       {rec.nearby_permits.map((p, i) => (
                         <li key={`${p.address}-${i}`} className="flex justify-between gap-3 py-2 text-[13px]">

@@ -187,7 +187,15 @@ describe('failures and fallbacks', () => {
 
   it('approves a staged version and rolls back to the previous one', async () => {
     const staged = (await pool.query(`SELECT version FROM data_versions WHERE status = 'staged' ORDER BY version DESC LIMIT 1`)).rows[0].version as string;
-    await approve(pool, DATA, staged);
+    // This version came from a live-mode build, so approve runs the publication gate; the fixtures cover two cities
+    // only, so this test accepts every gap the gate finds (the gate itself is tested below).
+    const { publicationGate } = await import('../../pipeline/audit/gate.js');
+    const { loadExpectations } = await import('../../pipeline/audit/spec-check.js');
+    const exp = await loadExpectations(path.resolve('.'));
+    const c = await pool.connect();
+    const found = await publicationGate(c, path.resolve('.'), staged, exp).finally(() => c.release());
+    const acceptAll = { ...exp, accepted: [...(exp.accepted ?? []), ...found.blocking.map((g) => ({ key: g.key, cities: [g.cityId], ref: 'B-7', why: 'fixtures' }))] };
+    await approve(pool, DATA, staged, { repoDir: path.resolve('.'), expectations: acceptAll });
     expect((await pool.query(`SELECT version FROM data_versions WHERE status = 'live'`)).rows[0].version).toBe(staged);
     expect(await readlink(path.join(DATA, 'live'))).toBe(staged);
     const back = await rollback(pool, DATA);
@@ -199,6 +207,85 @@ describe('failures and fallbacks', () => {
 
   it('refuses two live versions at the database level', async () => {
     await expect(pool.query(`UPDATE data_versions SET status = 'live'`)).rejects.toThrow();
+  });
+});
+
+describe('publication gate (D-172)', () => {
+  const liveNow = async () => (await pool.query(`SELECT version FROM data_versions WHERE status = 'live'`)).rows[0].version as string;
+
+  it('blocks a manual approve of a live-mode version with unaccepted gaps, then approves it once they are accepted', async () => {
+    const before = await liveNow();
+    const cand = (await pool.query(`SELECT version FROM data_versions WHERE status <> 'live' ORDER BY version DESC LIMIT 1`)).rows[0].version as string;
+    await pool.query(`UPDATE data_versions SET report = report || '{"mode":"live"}'::jsonb WHERE version = $1`, [cand]);
+    const { PublicationBlocked } = await import('../../pipeline/audit/gate.js');
+    const { loadExpectations } = await import('../../pipeline/audit/spec-check.js');
+    const exp = await loadExpectations(path.resolve('.'));
+
+    // The fixtures have no Brampton or Durham areas: every promise for those cities is an unaccepted gap.
+    const err = await approve(pool, DATA, cand, { repoDir: path.resolve('.'), expectations: exp }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PublicationBlocked);
+    const blocked = (err as InstanceType<typeof PublicationBlocked>).result;
+    expect(blocked.blocking.some((g) => g.cityId === 'brampton')).toBe(true);
+    expect(await liveNow()).toBe(before);
+    expect(await readlink(path.join(DATA, 'live'))).toBe(before);
+    const gate = (await pool.query(`SELECT report->'gate' AS g FROM data_versions WHERE version = $1`, [cand])).rows[0].g;
+    expect(gate.ok).toBe(false);
+    expect(await readFile(path.join(DATA, cand, 'spec-check.md'), 'utf8')).toContain('BLOCKED');
+
+    // Accepted by a recorded blocker: the same version now goes live, and the gate record names the reference.
+    const accepted = [...(exp.accepted ?? []), ...blocked.blocking.map((g) => ({ key: g.key, cities: [g.cityId], ref: 'B-7', why: 'test' }))];
+    await approve(pool, DATA, cand, { repoDir: path.resolve('.'), expectations: { ...exp, accepted } });
+    expect(await liveNow()).toBe(cand);
+    const ok = (await pool.query(`SELECT report->'gate' AS g FROM data_versions WHERE version = $1`, [cand])).rows[0].g;
+    expect(ok.ok).toBe(true);
+    expect(ok.accepted.some((a: { ref: string }) => a.ref === 'B-7')).toBe(true);
+    // Rollback restores the last good version without a new check.
+    await rollback(pool, DATA);
+    expect(await liveNow()).toBe(before);
+  });
+
+  it('ignores an accepted entry without a decision or blocker reference', async () => {
+    const { publicationGate } = await import('../../pipeline/audit/gate.js');
+    const { loadExpectations } = await import('../../pipeline/audit/spec-check.js');
+    const exp = await loadExpectations(path.resolve('.'));
+    const c = await pool.connect();
+    try {
+      const first = await publicationGate(c, path.resolve('.'), await liveNow(), exp);
+      const g = first.blocking[0]!;
+      const res = await publicationGate(c, path.resolve('.'), await liveNow(), { ...exp, accepted: [...(exp.accepted ?? []), { key: g.key, cities: [g.cityId], ref: 'because', why: 'x' }] });
+      expect(res.blocking.length).toBe(first.blocking.length);
+    } finally {
+      c.release();
+    }
+  });
+
+  it('keeps the last good version live when an automatic publication is blocked', async () => {
+    const before = await liveNow();
+    const res = await runBuild(base({
+      stamp: '20261208', forceGate: true,
+      configOverride: (cfg) => ({ ...cfg, layers: { ...cfg.layers, layers: cfg.layers.layers.map((l, i) => (i === 0 ? { ...l, caveat: `${l.caveat} (gate test)` } : l)) } }),
+    }));
+    expect(res.status).toBe('blocked');
+    expect(res.alerts.some((a) => a.includes('publication of') && a.includes('blocked'))).toBe(true);
+    expect(await liveNow()).toBe(before);
+    expect((await pool.query(`SELECT status FROM data_versions WHERE version = $1`, [res.version])).rows[0].status).toBe('staged');
+  }, 120_000);
+
+  it('accepts every gap of the last live build (docs/audit/SPEC-CHECK-REPORT.md) by a recorded reference', async () => {
+    const { REF_PATTERN } = await import('../../pipeline/audit/gate.js');
+    const { loadExpectations } = await import('../../pipeline/audit/spec-check.js');
+    const exp = await loadExpectations(path.resolve('.'));
+    const docs = (await Promise.all(['docs/DECISIONS.md', 'docs/auto/BLOCKERS.md', 'SPEC.md'].map((f) => readFile(path.resolve(f), 'utf8')))).join('\n');
+    for (const a of exp.accepted ?? []) {
+      expect(a.ref).toMatch(REF_PATTERN);
+      expect(docs).toContain(a.ref);
+    }
+    const report = await readFile(path.resolve('docs/audit/SPEC-CHECK-REPORT.md'), 'utf8');
+    const ids: Record<string, string> = { Toronto: 'toronto', Mississauga: 'mississauga', Brampton: 'brampton', 'Durham Region': 'durham', all: 'all' };
+    const gaps = [...report.split('## Coverage')[0]!.matchAll(/^\| (?:layer dock|layer panel|panel metric|overlay|points|breakdown) \| (.+?) \| (.+?) \|/gm)]
+      .map((m) => ({ key: /\((\w+)\)/.exec(m[1]!)?.[1] ?? m[1]!, city: ids[m[2]!]! }));
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const g of gaps) expect(exp.accepted?.some((a) => a.key === g.key && a.cities.includes(g.city)), `${g.key} ${g.city}`).toBe(true);
   });
 });
 

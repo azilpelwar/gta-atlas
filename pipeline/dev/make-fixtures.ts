@@ -361,8 +361,19 @@ async function main() {
     ...pick('mississauga', 4).map((c, i) => { const [lng, lat] = randomPointIn(c); return { stop_id: `go_${i}`, stop_name: `${c.name} GO`, stop_lat: lat, stop_lon: lng, mode: i < 2 ? 'go' : 'transitway', frequent: 1 }; }),
     ...cells.flatMap((c, ci) => Array.from({ length: 3 }, (_, i) => { const [lng, lat] = randomPointIn(c); return { stop_id: `bus_${ci}_${i}`, stop_name: `${c.name} bus stop ${i + 1}`, stop_lat: lat, stop_lon: lng, mode: 'bus', frequent: i < 2 ? 1 : 0 }; })),
   ]));
+  // L24 regression (D-174): beside South Parkdale's centre, an old large permit (2015, outside the 5-year period)
+  // and an in-period small one. The panel's nearby list must show the small one and never the old one.
+  const permitRegression = () => {
+    const c = cells.find((x) => x.city === 'toronto' && x.name === 'South Parkdale')!;
+    const lng = round((c.x0 + c.x1) / 2, 6);
+    const lat = round((c.y0 + c.y1) / 2, 6);
+    return [
+      { PERMIT_NUM: 'TOLD1', ADDRESS: '1 Old Tower Rd', STREET_NAME: c.name, DWELLING_UNITS_CREATED: 900, ISSUED_DATE: '2015-06-15', lat, lng: round(lng + 0.001, 6) },
+      { PERMIT_NUM: 'TNEW1', ADDRESS: '2 Small Infill Rd', STREET_NAME: c.name, DWELLING_UNITS_CREATED: 2, ISSUED_DATE: '2025-06-15', lat: round(lat + 0.001, 6), lng },
+    ];
+  };
   await out('tor_permits.csv', csv(cells.filter((c) => c.city === 'toronto').flatMap((c, ci) =>
-    Array.from({ length: int(1, 4) }, (_, i) => { const [lng, lat] = randomPointIn(c); return { PERMIT_NUM: `T${ci}${i}`, ADDRESS: `${int(1, 999)} ${c.name.split(/[- ]/)[0]} St`, STREET_NAME: c.name, DWELLING_UNITS_CREATED: c.profile === 'downtown' ? int(80, 400) : int(1, 30), ISSUED_DATE: `${int(2021, 2025)}-06-15`, lat, lng }; }))));
+    Array.from({ length: int(1, 4) }, (_, i) => { const [lng, lat] = randomPointIn(c); return { PERMIT_NUM: `T${ci}${i}`, ADDRESS: `${int(1, 999)} ${c.name.split(/[- ]/)[0]} St`, STREET_NAME: c.name, DWELLING_UNITS_CREATED: c.profile === 'downtown' ? int(80, 400) : int(1, 30), ISSUED_DATE: `${int(2021, 2025)}-06-15`, lat, lng }; })).concat(permitRegression())));
   await out('mis_permits.csv', csv(cells.filter((c) => c.city === 'mississauga').flatMap((c, ci) =>
     Array.from({ length: int(1, 3) }, (_, i) => { const [lng, lat] = randomPointIn(c); return { BP_NO: `M${ci}${i}`, ADDRESS: `${int(1, 999)} ${c.name.split(' ')[0]} Rd`, RES_UNITS: c.profile === 'downtown' ? int(100, 500) : int(1, 20), ISSUE_DATE: `${int(2021, 2025)}-03-01`, LATITUDE: lat, LONGITUDE: lng }; }))));
   await out('ised_broadband.csv', csv(cells.flatMap((c, ci) =>

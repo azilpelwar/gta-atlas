@@ -55,7 +55,7 @@ metrics:
   community_dist_m: { label: Centre communautaire le plus proche, unit: m }
   park_500m_share: { label: Territoire à moins de 500 m d'un parc, unit: "% du secteur" }
   childcare_spaces_per_100: { label: Places en garde agréée, unit: "pour 100 enfants de 0 à 4 ans" }
-  major_permits_1km: { label: Grands permis de construire à moins de 1 km, unit: "permis, 5 ans" }
+  major_permits_1km: { label: "Grands permis de construire à moins de 1 km (10+ logements neufs)", unit: "permis, 5 ans" }
   dev_apps_1km: { label: Demandes d'aménagement actives à moins de 1 km, unit: demandes }
   nef_share: { label: Secteur en zone de bruit aéroportuaire (NEF 25+), unit: "% du secteur" }
   highway_dist_m: { label: Autoroute la plus proche, unit: m }

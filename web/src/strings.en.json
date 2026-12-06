@@ -36,7 +36,11 @@
     "sources": "Sources",
     "matchTitle": "My match",
     "matchLabel": "Match score out of 100, ranked within each city",
-    "notEnough": "Not enough data"
+    "notEnough": "Not enough data",
+    "partial": "Covers part of {city} only",
+    "noSource": "No public data source covers {city}",
+    "notLoaded": "Not available in this build: the source could not be loaded",
+    "notOffered": "Not offered for {city}"
   },
   "panel": {
     "close": "Close area panel",
@@ -55,7 +59,8 @@
     "updated": "Data updated {date}",
     "match": "Match {score} / 100, ranked within {city}",
     "partialMatch": "Partial match: {used} of {chosen} priorities",
-    "nearbyPermits": "Larger building permits nearby",
+    "nearbyPermits": "Largest home permits within 1 km, issued {period}",
+    "nearbyPermitsNote": "Same permits, period and city as the counts above. Major permits are those with 10 or more new homes.",
     "censusTract": "Census tracts are small areas of about 2,500 to 8,000 people defined by Statistics Canada."
   },
   "nearby": {
@@ -113,7 +118,9 @@
     "listFallback": "Browse areas as a list",
     "layers": "Map layers",
     "overlays": "Overlays",
-    "noWebgl": "Your browser can't show the interactive map, so here is the list of areas."
+    "noWebgl": "Your browser can't show the interactive map, so here is the list of areas.",
+    "overlayUnavailable": "No data in this build",
+    "overlayUnavailableHint": "{name}: no data in this build. The source could not be loaded or is not published."
   },
   "share": {
     "label": "Share",

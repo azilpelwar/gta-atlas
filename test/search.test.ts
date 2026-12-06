@@ -112,3 +112,37 @@ describe('GET /search', () => {
     await a2.close();
   });
 });
+
+describe('GET /search logging (SPEC.md §11 Privacy, §16 Security)', () => {
+  it('never writes the query to the log, on success, validation errors, geocoder outages or crashes', async () => {
+    const { Writable } = await import('node:stream');
+    const lines: string[] = [];
+    const stream = new Writable({ write(chunk, _enc, cb) { lines.push(String(chunk)); cb(); } });
+    const boom: Geocoder = { name: 'fixture', search: async () => { throw Object.assign(new Error('driver failed'), { detail: 'Key (q)=(zqmarker42 crash)' }); } };
+    const logged = await testApp({ config: { LOG_LEVEL: 'info' }, logStream: stream });
+    const crashing = await testApp({ config: { LOG_LEVEL: 'info' }, logStream: stream, geocoder: boom });
+    try {
+      const ok = await search('100 Queen St E zqmarker42', logged);
+      expect(ok.statusCode).toBe(200);
+      const tooShort = await logged.inject({ method: 'GET', url: '/search?q=zq', remoteAddress: ip() });
+      expect(tooShort.statusCode).toBe(400);
+      const tooLong = await search(`zqmarker42 ${'x'.repeat(300)}`, logged);
+      expect(tooLong.statusCode).toBe(400);
+      const outage = await search('geocoder down', logged);
+      expect(outage.json().geocoder).toBe('unavailable');
+      const crash = await search('12 zqmarker42 crash', crashing);
+      expect([200, 500]).toContain(crash.statusCode);
+    } finally {
+      await logged.close();
+      await crashing.close();
+    }
+    const out = lines.join('');
+    // The log still says what happened: method, path without the query, status, request id.
+    expect(out).toMatch(/"url":"\/search"/);
+    expect(out).toMatch(/"statusCode":200/);
+    expect(out).toMatch(/"reqId":"[\w-]+"/);
+    expect(out).not.toContain('zqmarker42');
+    expect(out).not.toContain('Queen');
+    expect(out).not.toMatch(/geocoder down|geocoder%20down/);
+  });
+});

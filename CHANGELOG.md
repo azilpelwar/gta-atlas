@@ -4,7 +4,16 @@ All notable changes to this project are documented here (Keep a Changelog format
 
 ## [Unreleased]
 
+### Added
+- Fetch report: every live build writes `raw/_reports/fetch-<time>.md` (and `.json`, plus `latest.md`) saying why
+  each source failed, with the real cause of every try, the failure kind and what to do; `pipeline/run.js report`
+  prints it and the alert email names it (D-153).
+
 ### Changed
+- Live downloads that had a single try now retry with exponential backoff: the StatCan census API (per request), GTFS
+  feeds (per feed, and the error names the feed), Overpass (rounds over the mirrors, 30 s then 60 s apart), ArcGIS
+  pages, joined point files and ISED broadband. A 4xx is not retried. New env vars `PIPELINE_RETRY_ATTEMPTS` (3),
+  `PIPELINE_RETRY_BASE_MS` (2000) and `PIPELINE_OVERPASS_RETRY_BASE_MS` (30000). No API, migration or data format change.
 - Web dependencies: maplibre-gl 5 → 6 (D-154) and Tailwind CSS 3 → 4 (D-155). No API or behaviour change;
   WebGL2 is now required for the map (browsers without it get the list view).
 

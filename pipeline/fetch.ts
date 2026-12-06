@@ -6,6 +6,7 @@ import { mkdir, readdir, readFile, stat, writeFile, copyFile } from 'node:fs/pro
 import path from 'node:path';
 import type { SourceConfig } from './config.js';
 import { sha256, type Logger } from './util.js';
+import { assertOk, describeError, classify, withRetry, type AttemptRecord, type FailureKind, type RetryPolicy } from './retry.js';
 
 export interface Acquired {
   sourceId: string;
@@ -16,6 +17,9 @@ export interface Acquired {
   dir: string | null; // raw/<id>/<stamp> folder, for writing the .ok marker after validation
   status: 'fresh' | 'fallback' | 'missing';
   error?: string;
+  /** Live downloads: every try made for this source (for the fetch report). */
+  attempts?: AttemptRecord[];
+  failureKind?: FailureKind;
 }
 
 export interface FetchContext {
@@ -29,6 +33,20 @@ export interface FetchContext {
   fetchImpl?: typeof fetch;
   /** Live mode: only these sources are downloaded; the rest reuse their last good file (weekly jobs). */
   only?: string[];
+  /** Tries per request and backoff (PIPELINE_RETRY_*); defaults to 3 tries, 2 s then 4 s. */
+  retry?: RetryPolicy;
+  /** Backoff for the public Overpass servers, which are often overloaded (PIPELINE_OVERPASS_RETRY_BASE_MS). */
+  overpassRetry?: RetryPolicy;
+  /** Every try made in this run, appended by withRetry; acquire() slices out each source's share. */
+  attemptLog?: AttemptRecord[];
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export const DEFAULT_RETRY: RetryPolicy = { attempts: 3, baseDelayMs: 2000 };
+
+/** withRetry bound to the run's policy, log and attempt log. */
+export function retrying<T>(ctx: FetchContext, label: string, fn: (attempt: number) => Promise<T>, policy: RetryPolicy = ctx.retry ?? DEFAULT_RETRY): Promise<T> {
+  return withRetry(label, policy, { log: ctx.log, attemptLog: ctx.attemptLog, sleep: ctx.sleep }, fn);
 }
 
 function userAgent(ctx: FetchContext): string {
@@ -76,36 +94,27 @@ export async function markGood(dir: string, rows: number): Promise<void> {
   await writeFile(path.join(dir, '.ok'), '');
 }
 
-async function download(url: string, dest: string, ctx: FetchContext, init: RequestInit = {}): Promise<number> {
+async function download(url: string, dest: string, ctx: FetchContext, label: string, init: RequestInit = {}): Promise<number> {
   const f = ctx.fetchImpl ?? fetch;
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ctx.timeoutMs);
-    try {
-      const res = await f(url, { ...init, signal: ctrl.signal, headers: { 'user-agent': userAgent(ctx), ...(init.headers ?? {}) } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = new Uint8Array(await res.arrayBuffer());
-      if (buf.byteLength === 0) throw new Error('empty response');
-      await writeFile(dest, buf);
-      return buf.byteLength;
-    } catch (err) {
-      lastErr = err;
-      if (attempt < 3) await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+  return retrying(ctx, label, async () => {
+    const res = await f(url, { ...init, signal: AbortSignal.timeout(ctx.timeoutMs), headers: { 'user-agent': userAgent(ctx), ...(init.headers ?? {}) } });
+    assertOk(res, new URL(url).host);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength === 0) throw new Error('empty response');
+    await writeFile(dest, buf);
+    return buf.byteLength;
+  });
 }
 
 /** Resolves `discover:ckan:<package_show URL>` to the newest CSV/XLSX resource URL of a CKAN package. */
-async function discoverCkan(spec: string, ctx: FetchContext): Promise<string> {
+async function discoverCkan(spec: string, ctx: FetchContext, label: string): Promise<string> {
   const api = spec.replace(/^discover:ckan:/, '');
   const f = ctx.fetchImpl ?? fetch;
-  const res = await f(api, { headers: { 'user-agent': userAgent(ctx) } });
-  if (!res.ok) throw new Error(`CKAN HTTP ${res.status}`);
-  const body = (await res.json()) as { result?: { resources?: { url: string; format: string; name: string; last_modified?: string; created?: string }[] } };
+  const body = (await retrying(ctx, `${label} (CKAN lookup)`, async () => {
+    const res = await f(api, { headers: { 'user-agent': userAgent(ctx) }, signal: AbortSignal.timeout(ctx.timeoutMs) });
+    assertOk(res, 'CKAN');
+    return res.json();
+  })) as { result?: { resources?: { url: string; format: string; name: string; last_modified?: string; created?: string }[] } };
   // English resources only: Ontario publishes each table twice (…_en.xlsx and …_fr.xlsx).
   const french = (r: { name: string; url: string }) => /(^|[_\-\s])(fr|french|français)([_\-.\s]|$)/i.test(`${r.name} ${r.url.split('/').pop() ?? ''}`);
   const resources = (body.result?.resources ?? []).filter((r) => /csv|xlsx/i.test(r.format) && !french(r));
@@ -170,24 +179,29 @@ export async function acquire(source: SourceConfig, ctx: FetchContext, fetchLive
   await mkdir(dir, { recursive: true });
   const fileName = `${source.id}.${extFor(source)}`;
   const dest = path.join(dir, fileName);
+  ctx.attemptLog ??= [];
+  const from = ctx.attemptLog.length;
+  const attempts = () => ctx.attemptLog!.slice(from);
   try {
     let url = source.live;
     if (fetchLive) url = await fetchLive(dest);
     else {
-      if (url.startsWith('discover:ckan:')) url = await discoverCkan(url, ctx);
-      await download(url, dest, ctx);
+      if (url.startsWith('discover:ckan:')) url = await discoverCkan(url, ctx, source.id);
+      await download(url, dest, ctx, source.id);
     }
     const bytes = await readFile(dest);
     const checksum = sha256(bytes);
     const meta: RawMeta = { url, fetched_at: fetchedAt, checksum, file: fileName, bytes: bytes.byteLength };
     await writeFile(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
-    return { sourceId: source.id, file: dest, checksum, url, fetchedAt, dir, status: 'fresh' };
+    return { sourceId: source.id, file: dest, checksum, url, fetchedAt, dir, status: 'fresh', attempts: attempts() };
   } catch (err) {
-    const message = (err as Error).message;
-    ctx.log.warn('fetch failed, using last good file', { source: source.id, error: message });
+    const message = describeError(err);
+    const failureKind = (err as { kind?: FailureKind }).kind ?? classify(err);
+    ctx.log.warn('fetch failed, using last good file', { source: source.id, kind: failureKind, error: message });
     const good = await lastGood(ctx.rawDir, source.id);
-    if (!good) return { sourceId: source.id, file: null, checksum: null, url: source.live, fetchedAt, dir: null, status: 'missing', error: message };
-    return { sourceId: source.id, file: good.file, checksum: good.meta.checksum, url: good.meta.url, fetchedAt: good.meta.fetched_at, dir: null, status: 'fallback', error: message };
+    const failed = { error: message, failureKind, attempts: attempts() };
+    if (!good) return { sourceId: source.id, file: null, checksum: null, url: source.live, fetchedAt, dir: null, status: 'missing', ...failed };
+    return { sourceId: source.id, file: good.file, checksum: good.meta.checksum, url: good.meta.url, fetchedAt: good.meta.fetched_at, dir: null, status: 'fallback', ...failed };
   }
 }
 

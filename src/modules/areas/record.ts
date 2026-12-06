@@ -133,7 +133,8 @@ export async function loadAreaRecords(db: Queryable, version: string, ids: strin
       const cat = catalogue[`breakdown:${b.breakdown_id}`] ?? { label: b.breakdown_id, unit: '%' };
       bs[b.breakdown_id] = { label: cat.label, unit: cat.unit, year: b.year, source: b.source_id, status: b.status, items: b.items };
     }
-    const small = a.unit !== 'peel_div' && (a.population ?? 0) < lowPopulation;
+    // An unknown population (census source not loaded) is not a small one: only a known count under the floor is.
+    const small = a.unit !== 'peel_div' && a.population !== null && a.population < lowPopulation;
     return {
       id: a.id,
       unit: a.unit,

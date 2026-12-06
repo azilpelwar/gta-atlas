@@ -393,6 +393,20 @@ publish technology or exact speeds in this file.
 **Decision.** Sources marked `rounded: true` (the census files) show a 0 as "0 or near 0" with a note (E-08).
 **Trade-off.** None.
 
+## D-153 Download retries and the fetch report
+**Context.** A local live build lost three sources in one run: the StatCan census API ("fetch failed"), the GTFS
+feeds ("terminated") and OpenStreetMap (Overpass 502/504). Plain file downloads already retried 3 times, but these
+three used their own download code with one try each, and Node's fetch hid the real cause behind those two words.
+**Decision.** Every live request goes through `withRetry` (pipeline/retry.ts): 3 tries, waits of 2 s then 4 s
+(`PIPELINE_RETRY_ATTEMPTS`, `PIPELINE_RETRY_BASE_MS`). The StatCan API is retried per request and each GTFS feed on
+its own; Overpass retries rounds over all mirrors 30 s then 60 s apart (`PIPELINE_OVERPASS_RETRY_BASE_MS`). A 4xx is
+not retried (the URL or API changed; waiting cannot fix it). Each try is recorded with its real cause and a failure
+kind, and every live build writes `raw/_reports/fetch-<time>.md` (+ `.json`, `latest.md`) listing each failed
+source with its cause, what it means, what to do, and every try. `pipeline/run.js report` prints the latest one.
+The alert email names the report.
+**Trade-off.** A source that is truly down now costs a few extra minutes per run (most for Overpass). The report sits
+under `raw/`, not the served data folder, because it names hosts and raw errors.
+
 ## D-154 MapLibre GL JS 6
 **Context.** maplibre-gl 6 is ESM only, has no default export, and needs its worker URL set when bundled. It also
 slices vector tiles past their maxzoom instead of overscaling them, which changes `queryRenderedFeatures` results.

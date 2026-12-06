@@ -818,7 +818,8 @@ sources:
     # Active sites in Peel and Durham are geocoded (street address, else postal code; pipeline/sources/geocoded.ts)
     # and give child care counts outside Toronto; spaces per 100 children stay Toronto-only (D-159).
     geocode_xlsx:
-      ckan_match: "^[a-z]+ \\d{4} english$"
+      # monthly tables: "October 2026" (was "October 2026 English" until mid-2026)
+      ckan_match: "^[a-z]+ \\d{4}( english)?$"
       municipalities: [Mississauga, Brampton, Pickering, Ajax, Whitby, Oshawa, Bowmanville, Courtice, Newcastle, Orono, Clarington, Uxbridge, Port Perry, Scugog, Beaverton, Cannington, Sunderland, Brock, Brooklin]
     fields: { id: id, name: name, lat: lat, lng: lng, address: address, city: city, precision: precision }
     covers: [mississauga, brampton, durham]

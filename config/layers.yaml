@@ -16,7 +16,7 @@ layers:
     kind: dock
     metric: crime_rate
     direction: lower_better
-    ramp: blue
+    ramp: safety
     value_unit: "per 1,000 residents, 3-yr avg"
     legend_label: Major crimes per 1,000 residents
     tooltip_label: Major crimes
@@ -30,7 +30,7 @@ layers:
     kind: dock
     metric: ksi_rate
     direction: lower_better
-    ramp: blue
+    ramp: safety
     value_unit: "per 1,000 residents, 5-yr total"
     legend_label: Serious pedestrian and cyclist collisions per 1,000 residents
     tooltip_label: Serious collisions
@@ -44,7 +44,7 @@ layers:
     kind: dock
     metric: eqao_avg
     direction: higher_better
-    ramp: blue
+    ramp: schools
     value_unit: "% at or above standard"
     legend_label: Students at or above the provincial standard (avg. Grade 3/6)
     tooltip_label: EQAO average
@@ -58,7 +58,7 @@ layers:
     kind: dock
     metric: transit_dist_m
     direction: lower_better
-    ramp: blue
+    ramp: transit
     value_unit: "m to rapid transit"
     legend_label: Distance to the nearest rapid transit station
     tooltip_label: Rapid transit
@@ -72,7 +72,7 @@ layers:
     kind: dock
     metric: density
     direction: neutral
-    ramp: blue
+    ramp: people
     value_unit: "residents per km²"
     legend_label: Residents per km²
     tooltip_label: Density
@@ -86,7 +86,7 @@ layers:
     kind: dock
     metric: families_pct
     direction: neutral
-    ramp: blue
+    ramp: people
     value_unit: "% of households"
     legend_label: Households with children
     tooltip_label: Households with children
@@ -100,7 +100,7 @@ layers:
     kind: dock
     metric: income_median
     direction: neutral
-    ramp: blue
+    ramp: people
     value_unit: "$ median after-tax household income"
     legend_label: Median after-tax household income
     tooltip_label: Median household income
@@ -114,7 +114,7 @@ layers:
     kind: dock
     metric: home_value_median
     direction: neutral
-    ramp: blue
+    ramp: housing
     value_unit: "$ owner-estimated value"
     legend_label: Median owner-estimated dwelling value
     tooltip_label: Owner-estimated value
@@ -128,7 +128,7 @@ layers:
     kind: panel
     metric: detached_pct
     direction: neutral
-    ramp: blue
+    ramp: people
     value_unit: "% of dwellings"
     legend_label: Detached houses
     tooltip_label: Detached houses
@@ -142,7 +142,7 @@ layers:
     kind: panel
     metric: owner_pct
     direction: neutral
-    ramp: blue
+    ramp: people
     value_unit: "% of households"
     legend_label: Owner households
     tooltip_label: Owners
@@ -156,7 +156,7 @@ layers:
     kind: dock
     metric: shelter_30_pct
     direction: lower_better
-    ramp: blue
+    ramp: housing
     value_unit: "% of households"
     legend_label: Households spending 30%+ of income on shelter
     tooltip_label: Spending 30%+ on shelter
@@ -170,7 +170,7 @@ layers:
     kind: dock
     metric: rent_median
     direction: neutral
-    ramp: blue
+    ramp: housing
     value_unit: "$ per month"
     legend_label: Median monthly rent paid by renter households
     tooltip_label: Median rent paid
@@ -184,7 +184,7 @@ layers:
     kind: dock
     metric: hospital_dist_m
     direction: lower_better
-    ramp: blue
+    ramp: amenities
     value_unit: "m to nearest hospital"
     legend_label: Distance to the nearest hospital
     tooltip_label: Nearest hospital
@@ -198,7 +198,7 @@ layers:
     kind: dock
     metric: grocery_dist_m
     direction: lower_better
-    ramp: blue
+    ramp: amenities
     value_unit: "m to nearest grocery store"
     legend_label: Distance to the nearest grocery store
     tooltip_label: Nearest grocery
@@ -212,7 +212,7 @@ layers:
     kind: dock
     metric: park_ha_per_1000
     direction: higher_better
-    ramp: blue
+    ramp: amenities
     value_unit: "ha per 1,000 residents"
     legend_label: Park area per 1,000 residents
     tooltip_label: Park area
@@ -226,7 +226,7 @@ layers:
     kind: panel
     metric: library_dist_m
     direction: lower_better
-    ramp: blue
+    ramp: amenities
     value_unit: "m to nearest library"
     legend_label: Distance to the nearest library
     tooltip_label: Nearest library
@@ -240,7 +240,7 @@ layers:
     kind: dock
     metric: amenity_count
     direction: higher_better
-    ramp: blue
+    ramp: amenities
     value_unit: "daily needs within 800 m"
     legend_label: Daily needs within about a 10-minute walk
     tooltip_label: Daily needs nearby
@@ -254,7 +254,7 @@ layers:
     kind: dock
     metric: onramp_dist_m
     direction: lower_better
-    ramp: blue
+    ramp: transit
     value_unit: "m to nearest on-ramp"
     legend_label: Straight-line distance to the nearest highway on-ramp
     tooltip_label: Nearest on-ramp
@@ -268,7 +268,7 @@ layers:
     kind: panel
     metric: noise_score
     direction: lower_better
-    ramp: blue
+    ramp: environment
     value_unit: "exposure index 0–100"
     legend_label: Noise exposure index
     tooltip_label: Noise exposure
@@ -282,21 +282,21 @@ layers:
     kind: dock
     metric: childcare_count_1km
     direction: higher_better
-    ramp: blue
+    ramp: schools
     value_unit: "licensed centres within 1 km"
     legend_label: Licensed child care centres within 1 km
     tooltip_label: Child care centres nearby
     precision: 0
     units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
-    caveat: "Licensed centres only; doesn't show waitlists or vacancies."
-    sources: [ont_childcare]
+    caveat: "Licensed centres only; doesn't show waitlists or vacancies. Outside Toronto, centres are placed by their address (geocoded), and spaces are not published."
+    sources: [ont_childcare, on_childcare]
   - id: l24
     name: Recent construction
     icon: crane
     kind: dock
     metric: new_units_5y
     direction: neutral
-    ramp: blue
+    ramp: housing
     value_unit: "new homes permitted, last 5 years"
     legend_label: New residential units with building permits, last 5 years
     tooltip_label: New homes permitted
@@ -310,7 +310,7 @@ layers:
     kind: panel
     metric: flood_share
     direction: lower_better
-    ramp: blue
+    ramp: environment
     value_unit: "% of land in flood plain"
     legend_label: Share of land inside the regulatory flood plain
     tooltip_label: In flood plain
@@ -324,7 +324,7 @@ layers:
     kind: dock
     metric: heat_delta_c
     direction: lower_better
-    ramp: heat
+    ramp: diverging
     value_unit: "°C vs city average (surface)"
     legend_label: Summer surface temperature compared with the city average
     tooltip_label: Surface temperature vs city
@@ -362,8 +362,8 @@ overlays:
     name: Development applications
     icon: crane
     types: [dev_app]
-    caveat: "Active City of Toronto applications (not closed or refused, submitted in the last 5 years). An application isn't an approval. Toronto only."
-    sources: [tor_devapps]
+    caveat: "Active applications submitted in the last 5 years: Toronto (all types), Mississauga (site plans), Brampton (official plan, zoning, subdivision and site plans). An application isn't an approval. Durham: not available."
+    sources: [tor_devapps, mis_devapps, bra_devapps, bra_siteplans]
 
 # §6 Priority chips. Weights inside a chip are relative.
 chips:

@@ -16,7 +16,8 @@ scope:
   crime_robbery_rate: { cities: [toronto], why: "D-146" }
   crime_theft_over_rate: { cities: [toronto], why: "D-146" }
   crime_rate: { cities: [toronto, mississauga, brampton], why: "PHASE-2.md §3.4: Durham Regional Police publish no area data (B-2)" }
-  dev_apps_1km: { cities: [toronto], why: "PHASE-2.md P2-5: City of Toronto applications only" }
+  dev_apps_1km: { cities: [toronto, mississauga, brampton], why: "PHASE-2.md P2-5 + D-160: Toronto, Mississauga and Brampton application files; Durham municipalities publish none" }
+  childcare_spaces_per_100: { cities: [toronto], why: "D-159: only the City of Toronto file has licensed spaces; Ontario's file has none" }
   ethnic_origins: { cities: [toronto], why: "SPEC.md §5 People panel: City of Toronto profiles only" }
   pop_change_pct: { cities: [mississauga, brampton, durham], why: "The Toronto 158-model workbook has no 2016 population (config/toronto-profile.yaml)" }
   rent_avg: { cities: [toronto, mississauga], why: "SPEC.md §5 L14: CMHC rental zones, Toronto and Mississauga" }

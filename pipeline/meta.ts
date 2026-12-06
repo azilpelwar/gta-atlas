@@ -60,8 +60,8 @@ export async function buildMeta(
 ): Promise<Record<string, unknown>> {
   const statusOf = new Map(sourceStatus.map((s) => [s.id, s]));
   const stale = (ids: string[]) => ids.some((id) => statusOf.get(id)?.status === 'stale');
-  const index = await db.query<{ id: string; unit: string; city: string; name: string; slug: string }>(
-    `SELECT id, unit, city, name, slug FROM areas WHERE version = $1 AND unit = ANY($2::text[]) ORDER BY city, name`,
+  const index = await db.query<{ id: string; unit: string; city: string; name: string; slug: string; district: string | null }>(
+    `SELECT id, unit, city, name, slug, district FROM areas WHERE version = $1 AND unit = ANY($2::text[]) ORDER BY city, name`,
     [v, [...MAIN_UNITS]],
   );
   // Cities with main areas in this version, in display order, with their bounding box (for the city picker).
@@ -85,7 +85,7 @@ export async function buildMeta(
       kind: l.kind,
       metric: l.metric,
       direction: l.direction,
-      scale: l.ramp === 'heat' ? 'diverging' : 'sequential',
+      scale: l.ramp === 'diverging' ? 'diverging' : 'sequential',
       ramp: l.ramp,
       // Configured units that actually have data in this version (e.g. no census tracts until StatCan is loaded).
       units: Object.fromEntries(

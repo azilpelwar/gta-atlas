@@ -18,16 +18,29 @@ export function fmtDistance(m: number | null | undefined): string {
 
 /** Value plus the metric's unit: "45% of households", "$2,100 per month", "860 m", "+1.2 °C vs city average". */
 export function fmtValue(v: number | null, unit: string, precision?: number): string {
-  if (v === null || v === undefined) return '—';
+  const p = fmtValueParts(v, unit, precision);
+  return p.unit ? `${p.num} ${p.unit}` : p.num;
+}
+
+/**
+ * fmtValue split into the figure and the words after it, so the panel can set the figure in medium-weight tabular
+ * numerals and the unit in regular weight. `${num} ${unit}` is always the same string fmtValue returns.
+ */
+export function fmtValueParts(v: number | null, unit: string, precision?: number): { num: string; unit: string } {
+  if (v === null || v === undefined) return { num: '—', unit: '' };
   const digits = precision ?? (Math.abs(v) >= 100 ? 0 : 1);
   if (unit.startsWith('$')) {
     const rest = unit.slice(1).trim();
-    return `${fmtMoney(v)}${rest && !/median|value|income|médian|valeur|revenu/i.test(rest) ? ` ${rest}` : ''}`;
+    return { num: fmtMoney(v), unit: rest && !/median|value|income|médian|valeur|revenu/i.test(rest) ? rest : '' };
   }
-  if (unit.startsWith('%')) return `${pct(v, digits)}${unit.length > 1 ? ` ${unit.slice(1).trim()}` : ''}`;
-  if (unit === 'm' || unit.startsWith('m to') || unit.startsWith('m jusqu')) return fmtDistance(v);
-  if (unit.startsWith('°C')) return `${v > 0 ? '+' : ''}${fmtNumber(v, 1)} °C${unit.length > 2 ? ` ${unit.slice(2).trim()}` : ''}`;
-  return `${fmtNumber(v, digits)} ${unit}`.trim();
+  if (unit.startsWith('%')) return { num: pct(v, digits), unit: unit.slice(1).trim() };
+  if (unit === 'm' || unit.startsWith('m to') || unit.startsWith('m jusqu')) {
+    const d = fmtDistance(v);
+    const at = d.lastIndexOf(' ');
+    return { num: d.slice(0, at), unit: d.slice(at + 1) };
+  }
+  if (unit.startsWith('°C')) return { num: `${v > 0 ? '+' : ''}${fmtNumber(v, 1)}`, unit: `°C${unit.length > 2 ? ` ${unit.slice(2).trim()}` : ''}` };
+  return { num: fmtNumber(v, digits), unit: unit.trim() };
 }
 
 /** Short form for tight spaces (legend breaks, compare cells): number and symbol only. */

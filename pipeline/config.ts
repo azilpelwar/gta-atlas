@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-const unitEnum = z.enum(['tor_nbhd', 'mis_area', 'ct_area', 'ct', 'peel_div', 'hex', 'cmhc_zone', 'label_area', 'muni']);
+const unitEnum = z.enum(['tor_nbhd', 'mis_area', 'ct_area', 'ct', 'peel_div', 'hex', 'cmhc_zone', 'label_area', 'muni', 'district']);
 const direction = z.enum(['higher_better', 'lower_better', 'neutral']);
 
 export const layerSchema = z.object({
@@ -13,7 +13,7 @@ export const layerSchema = z.object({
   kind: z.enum(['dock', 'panel']),
   metric: z.string(),
   direction,
-  ramp: z.enum(['blue', 'heat']),
+  ramp: z.enum(['safety', 'schools', 'transit', 'people', 'housing', 'amenities', 'environment', 'diverging']),
   value_unit: z.string(),
   legend_label: z.string(),
   tooltip_label: z.string(),
@@ -90,6 +90,9 @@ export const sourceSchema = z
     arcgis_paged: z.boolean().optional(),
     // CSV without coordinates: add lat/lng by joining `key` to `ref_key` in a CSV of points (GeoJSON `geometry` column).
     join_points: z.object({ url: z.string().url(), key: z.string(), ref_key: z.string() }).optional(),
+    // live is an XLSX of addresses (Ontario licensed child care): keep active sites in these municipalities and
+    // geocode them (pipeline/sources/geocoded.ts, D-159). ckan_match picks the monthly table by resource name.
+    geocode_xlsx: z.object({ municipalities: z.array(z.string()).min(1), ckan_match: z.string().optional() }).optional(),
     // keep only rows whose listed columns hold a number above 0 (e.g. permits that create homes).
     positive: z.array(z.string()).optional(),
     // live: gtfs — the GTFS feeds turned into rapid stations and frequent stops (pipeline/sources/gtfs.ts).

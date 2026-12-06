@@ -25,6 +25,22 @@ sources:
     fixture: fixtures/tor_nbhd.geojson
     live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/fc443770-ef0a-4025-9c2c-2cb558bfab00/resource/0719053b-28b7-48ea-b863-068823a93aaa/download/neighbourhoods-4326.geojson
 
+  - id: tor_districts
+    name: Former municipality boundaries (Etobicoke, North York, Scarborough, York, East York, Old Toronto)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/former-municipality-boundaries/
+    format: geojson
+    role: boundary
+    unit: district
+    city: toronto
+    refresh: yearly
+    # Names only: each neighbourhood is labelled with the former municipality holding its centre (D-158).
+    fields: { code: AREA_SHORT_CODE, name: AREA_NAME }
+    min_rows: 6
+    fixture: fixtures/tor_districts.geojson
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/833937f6-e190-49a2-9835-80137cf88c41/resource/4eadc3a3-bafa-44cf-a43f-f99a7fa98eb4/download/former-municipality-boundaries-data-4326.geojson
+
   - id: mis_area
     name: Official Plan Character Areas
     publisher: City of Mississauga
@@ -664,6 +680,28 @@ sources:
     fixture: fixtures/ont_childcare.csv
     live: https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/69403dde-a0b3-491d-9451-2338806a3bf0
 
+  - id: on_childcare
+    name: Licensed child care facilities in Ontario (geocoded)
+    publisher: Government of Ontario (Ministry of Education)
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/dataset/licensed-child-care-facilities-in-ontario
+    format: csv
+    role: pois
+    poi_type: child_care
+    refresh: monthly
+    # The provincial file lists every licensed site with its address and postal code but no coordinates or spaces.
+    # Active sites in Peel and Durham are geocoded (street address, else postal code; pipeline/sources/geocoded.ts)
+    # and give child care counts outside Toronto; spaces per 100 children stay Toronto-only (D-159).
+    geocode_xlsx:
+      ckan_match: "^[a-z]+ \\d{4} english$"
+      municipalities: [Mississauga, Brampton, Pickering, Ajax, Whitby, Oshawa, Bowmanville, Courtice, Newcastle, Orono, Clarington, Uxbridge, Port Perry, Scugog, Beaverton, Cannington, Sunderland, Brock, Brooklin]
+    fields: { id: id, name: name, lat: lat, lng: lng, address: address, city: city, precision: precision }
+    covers: [mississauga, brampton, durham]
+    min_rows: 300
+    max_change: 0.3
+    fixture: fixtures/on_childcare.csv
+    live: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=licensed-child-care-facilities-in-ontario
+
   - id: osm
     name: OpenStreetMap extract (amenities, highways, rail, on-ramps)
     publisher: OpenStreetMap contributors
@@ -891,6 +929,66 @@ sources:
     max_change: 0.5
     fixture: fixtures/tor_devapps.csv
     live: https://ckan0.cf.opendata.inter.prod-toronto.ca/datastore/dump/8907d8ed-c515-4ce9-b674-9f8c6eefcf0d
+
+  - id: mis_devapps
+    name: Site plan applications (active)
+    publisher: City of Mississauga
+    licence: City of Mississauga Open Data Terms of Use (verify before launch)
+    page: https://data.mississauga.ca/
+    format: csv
+    role: pois
+    poi_type: dev_app
+    covers: [mississauga]
+    refresh: weekly
+    # Active site plan applications submitted in the last 5 years (as D-137). Parcels become a point at their centre.
+    # Planner and applicant columns are not requested.
+    recent: { field: APPLICATION_DATE, years: 5 }
+    fields: { id: APP_FILE_NO, name: SITE_ADDRESS, address: SITE_ADDRESS, app_type: TYPE_DESC, status: SIMPLE_STATUS, submitted: APPLICATION_DATE, description: DESCRIPTION, units: TOTAL_RES_UNITS, lat: lat, lng: lng }
+    min_rows: 10
+    max_change: 0.5
+    fixture: null
+    arcgis_paged: true
+    live: "https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/Site_Plan_Applications/FeatureServer/0/query?where=SIMPLE_STATUS%3D%27Active%27&outFields=OBJECTID%2CAPP_FILE_NO%2CTYPE_DESC%2CSITE_ADDRESS%2CAPPLICATION_DATE%2CDESCRIPTION%2CTOTAL_RES_UNITS%2CSIMPLE_STATUS&outSR=4326&f=geojson"
+
+  - id: bra_devapps
+    name: Official plan, zoning and subdivision applications (active)
+    publisher: City of Brampton
+    licence: City of Brampton Open Data Licence (verify before launch)
+    page: https://geohub.brampton.ca/
+    format: csv
+    role: pois
+    poi_type: dev_app
+    covers: [brampton]
+    refresh: weekly
+    # Not closed, refused, withdrawn, lapsed or registered; submitted in the last 5 years (as D-137). Planner,
+    # agent and applicant columns are not requested.
+    exclude: { STATUS: [Withdrawn, Lapsed, Closed Approved, Closed Refused, PRE - Closed, Refused, Invalid, Inactive, Transferred, Registered, Registration, Approved, MZO Approved, OMB - Approved, "OMB – Approved", OMB - Approved with conditions, M-Plan/Condition Clearance, ""] }
+    recent: { field: DATE_RECEIVED, years: 5 }
+    fields: { id: FILE_NUMBER, name: LOCATION, address: LOCATION, app_type: APPLICATION_TYPE, status: STATUS, submitted: DATE_RECEIVED, description: APPLICATION_TITLE, lat: lat, lng: lng }
+    min_rows: 5
+    max_change: 0.5
+    fixture: null
+    arcgis_paged: true
+    live: "https://services3.arcgis.com/rl7ACuZkiFsmDA2g/arcgis/rest/services/Planning_Land_Use_Development/FeatureServer/9/query?where=1%3D1&outFields=POLY_ID%2CFILE_NUMBER%2CLOCATION%2CDATE_RECEIVED%2CAPPLICATION_TYPE%2CAPPLICATION_TITLE%2CSTATUS&orderByFields=POLY_ID&outSR=4326&f=geojson"
+
+  - id: bra_siteplans
+    name: Site plan applications (active)
+    publisher: City of Brampton
+    licence: City of Brampton Open Data Licence (verify before launch)
+    page: https://geohub.brampton.ca/
+    format: csv
+    role: pois
+    poi_type: dev_app
+    covers: [brampton]
+    refresh: weekly
+    exclude: { STATUS: [Withdrawn, Lapsed, Closed Approved, Closed Refused, PRE - Closed, Refused, Invalid, Inactive, Transferred, Registered, Registration, Approved, MZO Approved, OMB - Approved, "OMB – Approved", OMB - Approved with conditions, M-Plan/Condition Clearance, ""] }
+    recent: { field: DATE_RECEIVED, years: 5 }
+    fields: { id: FILE_NUMBER, name: LOCATION, address: LOCATION, app_type: APPLICATION_TYPE, status: STATUS, submitted: DATE_RECEIVED, description: APPLICATION_TITLE, lat: lat, lng: lng }
+    min_rows: 5
+    max_change: 0.5
+    fixture: null
+    arcgis_paged: true
+    live: "https://services3.arcgis.com/rl7ACuZkiFsmDA2g/arcgis/rest/services/Planning_Land_Use_Development/FeatureServer/11/query?where=1%3D1&outFields=POLY_ID%2CFILE_NUMBER%2CLOCATION%2CDATE_RECEIVED%2CAPPLICATION_TYPE%2CAPPLICATION_TITLE%2CSTATUS&orderByFields=POLY_ID&outSR=4326&f=geojson"
 
   - id: mis_permits
     name: Issued building permits

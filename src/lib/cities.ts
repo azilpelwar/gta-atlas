@@ -24,7 +24,7 @@ export const UNIT_LABEL: Record<string, string> = {
 
 /** "Brampton census tract", "Toronto neighbourhood". */
 export function areaKindLabel(unit: string, city: string): string {
-  if (unit === 'ct_area') return `${CITY_LABEL[city as City] ?? city} census tract`;
+  if (unit === 'ct_area') return `${CITY_LABEL[city as City] ?? city} area (census tract)`;
   return UNIT_LABEL[unit] ?? unit;
 }
 

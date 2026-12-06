@@ -6,13 +6,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { loadPipelineConfig, type PipelineConfig, type SourceConfig } from './config.js';
-import { acquire, lastGood, markGood, retrying, type FetchContext } from './fetch.js';
+import { acquire, discoverCkan, download, lastGood, markGood, retrying, type FetchContext } from './fetch.js';
 import { assertOk, realSleep, type AttemptRecord, type FailureKind, type RetryPolicy } from './retry.js';
 import { writeFetchReport, type FetchReportEntry } from './report.js';
+import { checkQuality } from './quality.js';
 import { parseSource, readCsv, type Parsed } from './sources/parse.js';
 import { broadbandBlocksCsv } from './sources/broadband.js';
 import { stationsCsv, stationsFromGtfs, type StationRow } from './sources/gtfs.js';
 import { overpassQuery } from './sources/overpass.js';
+import { geocodeRows, geocodedCsv, photonLookup, readChildcareXlsx } from './sources/geocoded.js';
 import { indexStaging, resetStaging, stageParsed } from './stage.js';
 import {
   buildAccessMetrics,
@@ -156,6 +158,34 @@ function arcgisPagedFetcher(url: string, ctx: FetchContext) {
 }
 
 /**
+ * XLSX of addresses → geocoded CSV (D-159). The geocoder cache lives beside the source's raw files
+ * (raw/<id>/geocode-cache.json) so each monthly refresh only looks up new addresses. GEOCODER_URL picks the
+ * Photon-compatible endpoint; PIPELINE_GEOCODE_DELAY_MS spaces new lookups (default 1.1 s, fair use).
+ */
+function geocodedXlsxFetcher(source: SourceConfig, spec: NonNullable<SourceConfig['geocode_xlsx']>, ctx: FetchContext) {
+  return async (dest: string): Promise<string> => {
+    const live = source.live!;
+    const url = live.startsWith('discover:ckan:') ? await discoverCkan(live, ctx, source.id, spec.ckan_match ? new RegExp(spec.ckan_match, 'i') : undefined) : live;
+    const xlsx = `${dest}.xlsx`;
+    await download(url, xlsx, ctx, source.id);
+    const rows = await readChildcareXlsx(xlsx, spec.municipalities);
+    const lookupOpts = {
+      url: process.env.GEOCODER_URL ?? 'https://photon.komoot.io/api',
+      delayMs: Number(process.env.PIPELINE_GEOCODE_DELAY_MS ?? 1100),
+      box: { min_lat: 43.3, max_lat: 44.6, min_lng: -80.3, max_lng: -78.4 },
+      fetchImpl: ctx.fetchImpl,
+      sleep: ctx.sleep,
+      log: ctx.log,
+    };
+    const geocoded = await geocodeRows(rows, path.join(ctx.rawDir, source.id, 'geocode-cache.json'), lookupOpts, (q, o) =>
+      retrying(ctx, `${source.id} geocoder`, () => photonLookup(q, o)),
+    );
+    await writeFile(dest, geocodedCsv(geocoded));
+    return url;
+  };
+}
+
+/**
  * CSV without coordinates (e.g. Toronto building permits, which carry only an address point id): fetch the CSV,
  * fetch the reference points, and write the CSV back with `lat`/`lng` columns. Rows whose key has no point keep
  * empty coordinates and are dropped by validation.
@@ -245,6 +275,8 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
       ? gtfsFetcher(source.gtfs_feeds, ctx)
       : ctx.mode === 'live' && source.join_points && source.live
       ? joinPointsFetcher(source.live, source.join_points, ctx)
+      : ctx.mode === 'live' && source.geocode_xlsx && source.live
+      ? geocodedXlsxFetcher(source, source.geocode_xlsx, ctx)
       : ctx.mode === 'live' && source.arcgis_paged && source.live
       ? arcgisPagedFetcher(source.live, ctx)
       : ctx.mode === 'live' && source.live === 'overpass'
@@ -430,6 +462,13 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
     if (staleSources.length) {
       await db.query(`UPDATE area_metrics SET status = 'stale' WHERE version = $1 AND status = 'ok' AND source_id = ANY($2::text[])`, [version, staleSources]);
     }
+    // Quality gates (D-161): raw census-code names and per-city coverage drops vs the live version hold the build.
+    const liveBefore = await liveVersion(db);
+    const quality = await checkQuality(db, version, opts.mode === 'live' ? (liveBefore?.version ?? null) : null, {
+      maxDrop: Number(process.env.PIPELINE_MAX_COVERAGE_DROP ?? 0.1),
+    });
+    alerts.push(...quality.alerts);
+    if (quality.hold) log.warn('quality gate: version held for review', { raw_names: quality.raw_names.length, regressions: quality.coverage_regressions.length });
     const scores = await scoreLayers(db, version, cfg);
     const meta = await buildMeta(db, version, cfg, scores, statuses, builtAt);
 
@@ -462,12 +501,14 @@ export async function runBuild(opts: BuildOptions): Promise<BuildResult> {
       log.info('no change since the live version', { live: live.version });
       return { status: 'no_change', version: live.version, sources: statuses, alerts, contentHash: hash, fetchReport };
     }
-    const report = { mode: opts.mode, sources: statuses, alerts, tiles, pages, areas: ids.length };
+    const report = { mode: opts.mode, sources: statuses, alerts, tiles, pages, areas: ids.length, quality };
     await db.query(`UPDATE data_versions SET content_hash = $2, meta = $3, report = $4, census_years = $5 WHERE version = $1`, [version, hash, meta, report, meta.census_years]);
     await writeFile(path.join(dir, 'meta.json'), JSON.stringify(meta));
 
     let status: BuildResult['status'] = 'staged';
-    if (opts.autoApprove) {
+    if (opts.autoApprove && quality.hold) {
+      alerts.push(`quality: version ${version} was not approved automatically; review the alerts above, then run \`approve ${version}\` or fix the source`);
+    } else if (opts.autoApprove) {
       await approve(pool, opts.dataDir, version);
       status = 'live';
     }

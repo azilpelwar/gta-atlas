@@ -58,16 +58,17 @@ export function LayerDock({ meta, active, hasPriorities, theme, onPick }: { meta
             tabIndex={on ? 0 : -1}
             data-layer={it.id}
             onClick={() => onPick(it.id)}
-            title={it.layer?.caveat}
-            className={`map-float flex h-[72px] w-[120px] shrink-0 snap-start flex-col justify-between p-2.5 text-left transition-colors duration-200 ${
+            title={it.layer?.caveat ? `${it.name}. ${it.layer.caveat}` : it.name}
+            className={`map-float flex h-[72px] w-[132px] shrink-0 snap-start flex-col p-2.5 text-left transition-colors duration-200 ${
               on ? '!border-ds-accent !bg-ds-accent-soft' : 'hover:!border-ds-border-strong'
             }`}
           >
-            <span className="flex items-center gap-1.5">
-              <Icon name={layerIcon(it.icon)} size={16} className={on ? 'text-ds-accent-text' : 'text-ds-muted'} />
-              <span className={`truncate text-[13px] font-medium ${on ? 'text-ds-accent-text' : 'text-ds-text'}`}>{it.name}</span>
+            {/* Long names (French especially) wrap to two lines; the ramp stays pinned to the card's bottom edge. */}
+            <span className="flex min-h-0 items-start gap-1.5">
+              <Icon name={layerIcon(it.icon)} size={16} className={`mt-px shrink-0 ${on ? 'text-ds-accent-text' : 'text-ds-muted'}`} />
+              <span className={`line-clamp-2 min-w-0 break-words text-[13px] font-medium leading-4 [hyphens:auto] ${on ? 'text-ds-accent-text' : 'text-ds-text'}`}>{it.name}</span>
             </span>
-            <span className="flex h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+            <span className="mt-auto flex h-1.5 shrink-0 overflow-hidden rounded-full" aria-hidden="true">
               {ramp.map((c) => (
                 <span key={c} className="flex-1" style={{ background: c }} />
               ))}

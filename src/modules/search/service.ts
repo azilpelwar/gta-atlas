@@ -24,14 +24,16 @@ function escapeLike(s: string): string {
 
 export async function search(db: Queryable, geocoder: Geocoder, q: string, cacheTtlHours: number): Promise<SearchResponse> {
   const live = await getLive(db);
-  const areas = await db.query<{ id: string; name: string; unit: string; city: SearchResult['city']; lat: number; lng: number }>(
-    `SELECT id, name, unit, city, ST_Y(centroid) AS lat, ST_X(centroid) AS lng FROM areas
-      WHERE version = $1 AND unit = ANY($3::text[]) AND lower(name) LIKE '%' || $2 || '%'
-      ORDER BY (lower(name) LIKE $2 || '%') DESC, length(name), name LIMIT ${MAX}`,
+  // Area names, districts ("Etobicoke" finds its neighbourhoods) and tract numbers ("0577.12") all match (D-158).
+  const areas = await db.query<{ id: string; name: string; unit: string; city: SearchResult['city']; district: string | null; lat: number; lng: number }>(
+    `SELECT id, name, unit, city, district, ST_Y(centroid) AS lat, ST_X(centroid) AS lng FROM areas
+      WHERE version = $1 AND unit = ANY($3::text[])
+        AND (lower(name) LIKE '%' || $2 || '%' OR lower(coalesce(district, '')) LIKE $2 || '%' OR coalesce(tract, '') LIKE $2 || '%')
+      ORDER BY (lower(name) LIKE $2 || '%') DESC, (lower(name) LIKE '%' || $2 || '%') DESC, length(name), name LIMIT ${MAX}`,
     [live.version, escapeLike(q.toLowerCase()), [...MAIN_UNITS]],
   );
   const results: SearchResult[] = areas.rows.map((a) => ({
-    type: 'area', label: a.name, sublabel: areaKindLabel(a.unit, a.city), area_id: a.id, city: a.city,
+    type: 'area', label: a.name, sublabel: a.district ? `${areaKindLabel(a.unit, a.city)} · ${a.district}` : areaKindLabel(a.unit, a.city), area_id: a.id, city: a.city,
     lat: round5(a.lat), lng: round5(a.lng), approximate: false,
   }));
 

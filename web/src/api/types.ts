@@ -74,6 +74,8 @@ export interface AreaIndexEntry {
   city: City;
   name: string;
   slug: string;
+  /** Toronto former municipality (Etobicoke, ...), Durham municipality or Brampton secondary plan (D-158). */
+  district?: string | null;
 }
 
 export interface Rates {
@@ -133,6 +135,8 @@ export interface AreaRecord {
   name: string;
   slug: string;
   city: City;
+  district: string | null;
+  tract: string | null;
   parent: string | null;
   children: string[];
   population: number | null;

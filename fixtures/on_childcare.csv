@@ -1,0 +1,25 @@
+id,name,address,city,postal_code,program,precision,lat,lng
+on_cc_12_0,Meadowvale Child Care Centre 1,100 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.628337,-79.742536
+on_cc_13_0,Churchill Meadows Child Care Centre 1,101 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.612827,-79.693227
+on_cc_13_1,Churchill Meadows Child Care Centre 2,102 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.598206,-79.71666
+on_cc_13_2,Churchill Meadows Child Care Centre 3,103 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.624942,-79.713812
+on_cc_14_0,Streetsville Child Care Centre 1,104 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.587304,-79.661926
+on_cc_14_1,Streetsville Child Care Centre 2,105 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.624639,-79.65646
+on_cc_15_0,City Centre Child Care Centre 1,106 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.623574,-79.615765
+on_cc_15_1,City Centre Child Care Centre 2,107 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.634331,-79.630185
+on_cc_15_2,City Centre Child Care Centre 3,108 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.60482,-79.611358
+on_cc_16_0,Malton Child Care Centre 1,109 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.621548,-79.583261
+on_cc_16_1,Malton Child Care Centre 2,110 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.627746,-79.592577
+on_cc_16_2,Malton Child Care Centre 3,111 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.613867,-79.57733
+on_cc_17_0,Erin Mills Child Care Centre 1,112 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.525019,-79.751636
+on_cc_17_1,Erin Mills Child Care Centre 2,113 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.526654,-79.757106
+on_cc_18_0,Lisgar Child Care Centre 1,114 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.528778,-79.703506
+on_cc_18_1,Lisgar Child Care Centre 2,115 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.559564,-79.691827
+on_cc_18_2,Lisgar Child Care Centre 3,116 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.529426,-79.713824
+on_cc_18_3,Lisgar Child Care Centre 4,117 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.552393,-79.689959
+on_cc_19_0,Cooksville Child Care Centre 1,118 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.528042,-79.661704
+on_cc_19_1,Cooksville Child Care Centre 2,119 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.531405,-79.642799
+on_cc_19_2,Cooksville Child Care Centre 3,120 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.563824,-79.656381
+on_cc_20_0,Mineola Child Care Centre 1,121 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.544752,-79.603129
+on_cc_20_1,Mineola Child Care Centre 2,122 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.527194,-79.614962
+on_cc_21_0,Port Credit Child Care Centre 1,123 Fixture St,Mississauga,L5B 1A1,Child Care Centre,address,43.541624,-79.591648

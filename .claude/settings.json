@@ -1,0 +1,59 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(npm test:*)",
+      "Bash(npm install:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm audit:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vitest:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx prettier:*)",
+      "Bash(npm --prefix web:*)",
+      "Bash(npx --prefix web:*)",
+      "Bash(npx playwright:*)",
+      "Bash(make:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker run:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git grep:*)",
+      "Bash(curl:*)",
+      "Bash(./scripts/check.sh:*)",
+      "Bash(./scripts/fresh-clone-check.sh:*)",
+      "Bash(./scripts/spec-scan.sh:*)",
+      "Bash(./redteam/run.sh:*)",
+      "Bash(./load/bench.sh:*)",
+      "Bash(./scripts/autopilot.sh doctor:*)",
+      "Bash(./scripts/autopilot.sh preflight-check:*)",
+      "Bash(./scripts/autopilot.sh status:*)",
+      "Bash(./scripts/auto-checkpoint.sh commit:*)",
+      "Bash(./scripts/auto-checkpoint.sh inbox-done:*)",
+      "Bash(./scripts/auto-checkpoint.sh status:*)",
+      "Bash(./scripts/auto-checkpoint.sh end:*)"
+    ],
+    "deny": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git add:*)",
+      "Bash(git reset --hard:*)",
+      "Read(./.env)",
+      "Edit(./test/human/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-check.sh",
+            "timeout": 180
+          }
+        ]
+      }
+    ]
+  }
+}

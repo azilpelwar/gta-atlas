@@ -204,7 +204,8 @@ async function main() {
       // Source hid most values for this unit (E-07): written as "x" like StatCan.
       push(unit, code, 'pop_total', pop);
       push(unit, code, 'land_area_km2', areaKm2);
-      for (const k of ['income_median_aftertax', 'dwelling_value_median', 'shelter_30_pct']) push(unit, code, k, 'x');
+      for (const k of ['income_median_aftertax', 'dwelling_value_median', 'shelter_30_hh', 'rent_median']) push(unit, code, k, 'x');
+      push(unit, code, 'shelter_cost_hh', 'x');
       return;
     }
     push(unit, code, 'pop_total', pop);
@@ -221,7 +222,11 @@ async function main() {
     const owners = Math.round((hh * between(p.owner[0], p.owner[1])) / 100);
     push(unit, code, 'owner_hh', owners);
     push(unit, code, 'renter_hh', hh - owners);
-    push(unit, code, 'shelter_30_pct', between(p.shelter[0], p.shelter[1]));
+    // Shelter-cost counts as StatCan publishes them (households with income, and those spending 30%+). Median rent
+    // is derived from the household count so the random sequence (and every other fixture value) is unchanged.
+    push(unit, code, 'shelter_cost_hh', hh);
+    push(unit, code, 'shelter_30_hh', Math.round((hh * between(p.shelter[0], p.shelter[1])) / 100));
+    push(unit, code, 'rent_median', 1150 + ((hh * 37) % 1100));
     push(unit, code, 'dwellings_total', dwellings);
     const det = between(p.detached[0], p.detached[1]);
     const dw = splitCounts(dwellings, [det, between(2, 10), between(3, 12), between(10, 30), Math.max(1, 100 - det - 30), 1]);

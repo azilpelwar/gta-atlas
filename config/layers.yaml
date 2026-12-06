@@ -65,7 +65,7 @@ layers:
     precision: 0
     units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
     caveat: "Straight-line walking distance estimate."
-    sources: [gtfs_ttc, gtfs_miway, gtfs_go]
+    sources: [gtfs_stations]
   - id: l06
     name: Density
     icon: people
@@ -168,16 +168,16 @@ layers:
     name: Rents
     icon: key
     kind: dock
-    metric: rent_avg
+    metric: rent_median
     direction: neutral
     ramp: blue
     value_unit: "$ per month"
-    legend_label: Average purpose-built rent
-    tooltip_label: Average rent
+    legend_label: Median monthly rent paid by renter households
+    tooltip_label: Median rent paid
     precision: 0
-    units: { toronto: [cmhc_zone], mississauga: [cmhc_zone], brampton: [], durham: [] }
-    caveat: "Purpose-built rental apartments only; excludes condo and basement rentals. Shown by CMHC zone."
-    sources: [cmhc_rents]
+    units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
+    caveat: "2021 Census: rent plus utilities that renter households reported paying, including condo and basement rentals. Not today's asking rents."
+    sources: [census]
   - id: l15
     name: Hospitals
     icon: hospital

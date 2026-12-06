@@ -83,6 +83,22 @@ export const sourceSchema = z
     xy_srid: z.number().int().optional(),
     // arcgis_census: census key -> column, sum of columns ("A + B") or share ("A / B * 100").
     census_keys: z.record(z.string(), z.string()).optional(),
+    // Cities the source covers; its metrics are "not available" elsewhere (blankOutsideSourceCities).
+    // coverage role: authority names whose flood maps are loaded (available); all others show as unavailable.
+    available_values: z.array(z.string()).optional(),
+    // live is an ArcGIS FeatureServer query (f=geojson) with more rows than one page: fetch it page by page.
+    arcgis_paged: z.boolean().optional(),
+    // CSV without coordinates: add lat/lng by joining `key` to `ref_key` in a CSV of points (GeoJSON `geometry` column).
+    join_points: z.object({ url: z.string().url(), key: z.string(), ref_key: z.string() }).optional(),
+    // keep only rows whose listed columns hold a number above 0 (e.g. permits that create homes).
+    positive: z.array(z.string()).optional(),
+    // live: gtfs — the GTFS feeds turned into rapid stations and frequent stops (pipeline/sources/gtfs.ts).
+    gtfs_feeds: z.array(z.object({ id: z.string().regex(/^[a-z0-9_]+$/), url: z.string().url(), rapid_name_pattern: z.string().optional(), rapid_mode: z.string().optional() })).optional(),
+    // live: ised_nbd — ISED pseudo-household points + speeds, summed per dissemination block (pipeline/sources/broadband.ts).
+    ised_nbd: z.object({ phh_url: z.string().url(), speeds_url: z.string().url() }).optional(),
+    // the publisher rounds its figures (StatCan random rounding to 5): a 0 is shown as "0 or near 0" (E-08).
+    rounded: z.boolean().optional(),
+    covers: z.array(z.enum(['toronto', 'mississauga', 'brampton', 'durham'])).optional(),
     // statcan_sdmx: keep tracts whose CTUID starts with one of these CMA codes, and emit rows for these units.
     ct_prefixes: z.array(z.string().regex(/^\d{3}$/)).optional(),
     census_units: z.array(z.enum(['ct', 'ct_area'])).optional(),
@@ -127,6 +143,8 @@ const censusFileSchema = z.object({
       unit: z.string(),
       l13: z.boolean(),
       top: z.number().int().optional(),
+      // Census key holding the whole population the shares are of. Without it, shares are of the listed items.
+      total: z.string().optional(),
       items: z.union([z.array(z.string()), z.literal('dynamic')]),
     }),
   ),

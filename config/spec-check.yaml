@@ -1,0 +1,42 @@
+# What the specs promise per city, checked against a built data version by `npm run spec-check` (docs/SPEC-CHECK.md).
+# Defaults: every dock layer must have a value for at least `min_coverage` of the main areas of each city its
+# `units` list in config/layers.yaml; every panel metric and People panel breakdown in web/src/lib/sections.ts must
+# reach `min_coverage` in every city. The entries below narrow that where a spec says a value is limited on purpose.
+min_coverage: 0.9
+
+# Metric or breakdown id → cities where a spec promises it, with the spec line that says so.
+scope:
+  ksi_rate: { cities: [toronto], why: "SPEC.md §5 L02: Toronto Police KSI only; Peel publishes no collision points" }
+  ksi_count_5yr: { cities: [toronto], why: "SPEC.md §5 L02" }
+  crime_count_3yr: { cities: [toronto], why: "SPEC.md §5 L01: Toronto counts; Peel shows a rate only" }
+  crime_count_year: { cities: [], why: "Peel police division only (not a main area); superseded by tract rates (D-134)" }
+  crime_assault_rate: { cities: [toronto], why: "D-146: Toronto Police categories only" }
+  crime_bne_rate: { cities: [toronto], why: "D-146" }
+  crime_auto_theft_rate: { cities: [toronto], why: "D-146" }
+  crime_robbery_rate: { cities: [toronto], why: "D-146" }
+  crime_theft_over_rate: { cities: [toronto], why: "D-146" }
+  crime_rate: { cities: [toronto, mississauga, brampton], why: "PHASE-2.md §3.4: Durham Regional Police publish no area data (B-2)" }
+  dev_apps_1km: { cities: [toronto], why: "PHASE-2.md P2-5: City of Toronto applications only" }
+  ethnic_origins: { cities: [toronto], why: "SPEC.md §5 People panel: City of Toronto profiles only" }
+  pop_change_pct: { cities: [mississauga, brampton, durham], why: "The Toronto 158-model workbook has no 2016 population (config/toronto-profile.yaml)" }
+  rent_avg: { cities: [toronto, mississauga], why: "SPEC.md §5 L14: CMHC rental zones, Toronto and Mississauga" }
+  new_units_5y: { cities: [toronto, mississauga, brampton], why: "SPEC.md §5 L24: City permit files (Durham municipalities publish none)" }
+  major_permits_1km: { cities: [toronto, mississauga, brampton], why: "SPEC.md §5 L24" }
+  canopy_pct: { cities: [toronto], why: "SPEC.md §5: City of Toronto canopy study only" }
+  nef_share: { cities: [toronto, mississauga], why: "SPEC.md §5 L21: Pearson and Billy Bishop contours" }
+
+# Overlay and point types a spec promises, with the minimum row count in a live build.
+overlays:
+  future_transit: { min: 1, why: "SPEC.md §5 L05" }
+  airport_noise: { min: 1, why: "SPEC.md §5 L21" }
+  highway: { min: 1, why: "SPEC.md §5 L20" }
+  rail: { min: 1, why: "SPEC.md §5 L20" }
+  flood: { min: 1, why: "SPEC.md §5 L25, AC-17" }
+points:
+  school: { min: 100, why: "SPEC.md §5 L03" }
+  hospital: { min: 10, why: "SPEC.md §5 L15" }
+  child_care: { min: 100, why: "SPEC.md §5 L23" }
+  station: { min: 50, why: "SPEC.md §5 L04" }
+  permit: { min: 100, why: "SPEC.md §5 L24" }
+  dev_app: { min: 100, why: "PHASE-2.md P2-5" }
+  broadband: { min: 10, why: "SPEC.md §5 Internet (panel)" }

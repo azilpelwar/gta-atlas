@@ -64,6 +64,8 @@ export interface SourceMeta {
   limits: string;
   status: string;
   attribution: string;
+  /** The publisher rounds its figures, so a 0 may be a small number (E-08). */
+  rounded: boolean;
 }
 
 export interface AreaIndexEntry {

@@ -85,6 +85,11 @@ export function useAtlas(): Ctx {
   return c;
 }
 
+/** Same as useAtlas, but null outside the provider (components that also render standalone). */
+export function useAtlasOptional(): Ctx | null {
+  return useContext(AtlasCtx);
+}
+
 /** Active layer id: the URL's, else Schools (D-03 / FR-02). */
 export function activeLayerId(state: MapState): string {
   return state.layer ?? 'l03';

@@ -73,7 +73,7 @@ The live data version and everything the map needs to start. Cached; responds wi
     { "id": "ont_schools", "name": "School Information and Student Demographics", "publisher": "Government of Ontario",
       "licence": "Open Government Licence – Ontario", "url": "https://data.ontario.ca/…", "unit": "school",
       "period": "2023-2024", "last_refreshed": "2026-12-06", "limits": "Small schools may have hidden results.",
-      "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario." }
+      "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario.", "rounded": false }
   ],
   "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale" } ],
   "rates": { "as_of": "2026-01-01", "…": "see config/rates.yaml" },

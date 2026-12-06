@@ -76,7 +76,7 @@ export async function parseProfileXlsx(file: string, unit: string, mapFile = pat
     if (s < 0 || e < 0) continue;
     for (const r of grid.slice(s + 1, e)) {
       const label = labelOf(r);
-      if (!label || /^total|n\.i\.e|multiple responses|languages$|^not a visible minority/i.test(label)) continue;
+      if (!label || /^total|n\.i\.e|multiple responses|single responses|languages$|^not a visible minority/i.test(label)) continue;
       emit(`${prefix}:${label}`, r);
     }
   }

@@ -600,3 +600,20 @@ added (D-122).
 **Trade-off.** Hub item URLs change if an agency republishes a dataset under a new item id; the weekly fetch report
 does not check `page:` links.
 
+
+## D-179 Production deploy: pull-based on a shared server, straight from main
+**Context.** Atlas runs on Ankur's Hetzner server beside other containers behind Nginx Proxy Manager. Port 3000 is
+taken there, and Ankur asked for new commits on `main` to deploy themselves. SPEC.md §16 CI/CD 3–4 describes a staging
+deploy on merge and a manual SSH promotion to production. It is not known whether the server's firewall lets GitHub
+runners in over SSH.
+**Decision.** `main` deploys straight to production, pulled by the server: a systemd timer runs
+`deploy/atlas-deploy.sh` every 5 minutes. The script reads main's newest commit with a read-only deploy key, waits
+until `images.yml` has pushed that commit's images, then pulls them, starts them with `--wait`, checks `/api/health`
+through the web container, and rolls back to the previous commit if the deploy is not healthy. `rollback` and `pin`
+replace the manual promotion, and `deploy.yml` is not used on this server. `docker-compose.prod.yml` removes every host
+port and joins the web container to NPM's network as `atlas-web`; `.env` sets `COMPOSE_FILE`, so cron lines and
+manual commands use the same stack. NPM's access log is turned off for the host (D-171), and Portainer CE runs on the
+server's loopback only. Watchtower was not used because it is no longer maintained.
+**Trade-off.** Up to 5 minutes plus the image build between merge and live, and no staging step: a merge to main is a
+production release, so `main` needs branch protection. GitHub holds no server credentials. The server holds a
+read-only deploy key and a `read:packages` token. Images are pulled by SHA tag, not by digest.

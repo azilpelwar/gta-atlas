@@ -1,0 +1,30 @@
+# Production override for a shared server behind Nginx Proxy Manager (docs/DEPLOY.md, D-179).
+# Loaded through COMPOSE_FILE in the server's .env (deploy/env.production.example), so a plain `docker compose ...`
+# in the checkout, the cron lines in config/schedule.cron and deploy/atlas-deploy.sh all use it.
+# Needs Docker Compose 2.24 or newer for `!reset`.
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+  app:
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
+    # No host port: port 3000 is taken on the server, and only the web container talks to the API.
+    ports: !reset []
+
+  web:
+    # No host port either: the proxy reaches this container over its own Docker network, by the alias below.
+    ports: !reset []
+    environment:
+      # The proxy's address range on the shared network, so rate limits see the visitor's IP (D-131).
+      REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
+    networks:
+      default: {}
+      proxy:
+        aliases: [atlas-web]
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set PROXY_NETWORK in .env to the proxy container's Docker network}

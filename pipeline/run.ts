@@ -4,9 +4,11 @@
  *   approve <version>                                        make a staged version live
  *   rollback                                                 make the previous version live again
  *   versions                                                 list versions
+ *   report                                                   print the last live build's fetch report (why sources failed)
  *   digest                                                   email new problem reports to the owner, prune old ones
  *   release-watch                                            check census release dates and alert the owner
  */
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import { loadConfig } from '../src/config.js';
@@ -39,8 +41,10 @@ export async function main(argv: string[]): Promise<number> {
           rawDir: path.resolve(cfg.RAW_DIR), contactEmail: cfg.PIPELINE_CONTACT_EMAIL, timeoutMs: cfg.PIPELINE_FETCH_TIMEOUT_MS,
           autoApprove: args.includes('--approve') || cfg.AUTO_APPROVE, keepVersions: cfg.KEEP_VERSIONS,
           only: flag(args, 'only')?.split(','), mailer, log: consoleLogger,
+          retry: { attempts: cfg.PIPELINE_RETRY_ATTEMPTS, baseDelayMs: cfg.PIPELINE_RETRY_BASE_MS },
+          overpassRetry: { attempts: cfg.PIPELINE_RETRY_ATTEMPTS, baseDelayMs: cfg.PIPELINE_OVERPASS_RETRY_BASE_MS },
         });
-        console.log(JSON.stringify({ status: res.status, version: res.version, alerts: res.alerts, error: res.error }, null, 2));
+        console.log(JSON.stringify({ status: res.status, version: res.version, alerts: res.alerts, error: res.error, fetch_report: res.fetchReport }, null, 2));
         return res.status === 'failed' ? 1 : 0;
       }
       case 'approve': {
@@ -60,6 +64,11 @@ export async function main(argv: string[]): Promise<number> {
         console.table(r.rows);
         return 0;
       }
+      case 'report': {
+        const file = path.join(path.resolve(cfg.RAW_DIR), '_reports', 'latest.md');
+        console.log(await readFile(file, 'utf8').catch(() => `No fetch report yet (${file}): run a live build first.`));
+        return 0;
+      }
       case 'digest': {
         const out = await sendDigest(pool, mailer, cfg.REPORT_RETENTION_DAYS, cfg.MAILER === 'smtp');
         console.log(JSON.stringify(out));
@@ -77,7 +86,7 @@ export async function main(argv: string[]): Promise<number> {
         return 0;
       }
       default:
-        console.error('usage: run.ts build|approve|rollback|versions|digest|release-watch');
+        console.error('usage: run.ts build|approve|rollback|versions|report|digest|release-watch');
         return 2;
     }
   } finally {

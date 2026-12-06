@@ -722,13 +722,16 @@ export async function blankOutsideSourceCities(db: Q, v: string, cfg: PipelineCo
   }
 }
 
-/** §6 Low confidence: areas under 500 residents are flagged on every metric (shown hatched, excluded from breaks). */
+/**
+ * §6 Low confidence: areas under 500 residents are flagged on every metric (shown hatched, excluded from breaks).
+ * An area whose population is unknown (census not loaded) is not flagged: "few residents" would be a guess.
+ */
 export async function markLowConfidence(db: Q, v: string, cfg: PipelineConfig): Promise<void> {
   await db.query(
     `UPDATE area_metrics m SET status = 'low_confidence'
        FROM areas a
       WHERE m.version = $1 AND a.version = $1 AND a.id = m.area_id AND m.status = 'ok'
-        AND a.unit IN ('tor_nbhd', 'mis_area', 'ct_area', 'ct') AND coalesce(a.population, 0) < $2
+        AND a.unit IN ('tor_nbhd', 'mis_area', 'ct_area', 'ct') AND a.population IS NOT NULL AND a.population < $2
         AND m.metric_id NOT IN ('crime_count_3yr', 'ksi_count_5yr', 'population')`,
     [v, cfg.layers.scoring.low_conf_population],
   );

@@ -44,6 +44,11 @@ const schema = z.object({
   PIPELINE_MODE: z.enum(['fixtures', 'live']).default('fixtures'),
   PIPELINE_CONTACT_EMAIL: z.string().default(''),
   PIPELINE_FETCH_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120_000),
+  // Download retries (pipeline/retry.ts): tries per request, and the wait before the 2nd try (doubles each time).
+  PIPELINE_RETRY_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  PIPELINE_RETRY_BASE_MS: z.coerce.number().int().min(0).default(2000),
+  // The public OpenStreetMap (Overpass) servers shed load with 502/504: wait longer between rounds over the mirrors.
+  PIPELINE_OVERPASS_RETRY_BASE_MS: z.coerce.number().int().min(0).default(30_000),
   AUTO_APPROVE: bool,
   KEEP_VERSIONS: z.coerce.number().int().min(1).default(5),
   // Mail (P-1)

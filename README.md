@@ -60,11 +60,14 @@ docker compose run --rm -e PIPELINE_MODE=live app node dist/pipeline/run.js buil
 docker compose run --rm app node dist/pipeline/run.js versions
 docker compose run --rm app node dist/pipeline/run.js approve v20261206-8
 docker compose run --rm app node dist/pipeline/run.js rollback
+docker compose run --rm app node dist/pipeline/run.js report     # why sources failed in the last live build
 ```
 
 On a dev machine the same jobs run with `npm run pipeline -- build --mode live`. A source that fails keeps its
 last good file and its layer is marked stale; a source that has never loaded shows "Not available", never 0
-(docs/DECISIONS.md D-127). Host cron lines for the refresh schedule are in `config/schedule.cron`.
+(docs/DECISIONS.md D-127). Each request is retried with backoff (3 tries; `PIPELINE_RETRY_ATTEMPTS`,
+`PIPELINE_RETRY_BASE_MS`, `PIPELINE_OVERPASS_RETRY_BASE_MS`), and every live build writes a fetch report to
+`raw/_reports/latest.md` with each failed source's cause, every try and what to do (D-153). Host cron lines for the refresh schedule are in `config/schedule.cron`.
 
 **Real data loaded so far:** Toronto neighbourhood boundaries and 2021 profiles (158), Mississauga character areas
 (57) and the City's 2021 census by character area (39 match; employment areas have no census rows), Peel and Durham

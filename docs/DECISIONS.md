@@ -392,3 +392,22 @@ publish technology or exact speeds in this file.
 **Context.** Statistics Canada randomly rounds counts to multiples of 5, so a published 0 can be 1 to 4.
 **Decision.** Sources marked `rounded: true` (the census files) show a 0 as "0 or near 0" with a note (E-08).
 **Trade-off.** None.
+
+## D-154 MapLibre GL JS 6
+**Context.** maplibre-gl 6 is ESM only, has no default export, and needs its worker URL set when bundled. It also
+slices vector tiles past their maxzoom instead of overscaling them, which changes `queryRenderedFeatures` results.
+**Decision.** `MapView.tsx` uses a namespace import and calls `setWorkerUrl` with the worker module Vite emits.
+The worker is emitted as `.js` so nginx serves it with a JavaScript MIME type (CSP already allows `worker-src 'self'`).
+The map sets `zoomLevelsToOverscale: undefined` to keep v5 overscaling, so hover and click hits are unchanged.
+**Trade-off.** WebGL2 is now required; browsers without it get the list fallback (E-28), as before for no WebGL.
+
+## D-155 Tailwind CSS 4
+**Context.** Tailwind 4 replaces the `tailwindcss` PostCSS plugin and `@tailwind` directives, uses native cascade
+layers, and changes a few defaults (button cursor, `outline-none`).
+**Decision.** PostCSS uses `@tailwindcss/postcss` (autoprefixer removed: Tailwind 4 prefixes itself). `index.css`
+imports `tailwindcss` before `tokens.css`, so the layer order is theme, base, components, utilities, and keeps the
+v3 JS config (design-system preset + forms plugin) through `@config`. `focus:outline-none` became
+`focus:outline-hidden`, plain `rounded` became `rounded-sm` (same values), and buttons keep `cursor: pointer`.
+The generated class set matches the v3 build.
+**Trade-off.** Tailwind 4 needs Safari 16.4+, Chrome 111+ and Firefox 128+; SPEC.md asks for the last two
+versions of each, which meet that.

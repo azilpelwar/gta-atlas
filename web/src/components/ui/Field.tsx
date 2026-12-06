@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 
 const control =
   'w-full rounded-ds border bg-ds-canvas px-3.5 py-3 text-[15px] text-ds-text placeholder:text-ds-muted ' +
-  'transition-colors duration-200 focus:border-ds-accent focus:outline-none focus:ring-0';
+  'transition-colors duration-200 focus:border-ds-accent focus:outline-hidden focus:ring-0';
 
 function controlState(error?: string) {
   return error ? 'border-ds-danger' : 'border-ds-border hover:border-ds-border-strong';

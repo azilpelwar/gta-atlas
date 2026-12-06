@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here (Keep a Changelog format).
 
+## [Unreleased]
+
+### Changed
+- Web dependencies: maplibre-gl 5 → 6 (D-154) and Tailwind CSS 3 → 4 (D-155). No API or behaviour change;
+  WebGL2 is now required for the map (browsers without it get the list view).
+
 ## [0.2.1] - 2026-12-06
 
 Phase 2.1: fills panel sections and layers from data the pipeline already downloads.

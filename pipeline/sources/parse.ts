@@ -1,0 +1,298 @@
+/**
+ * Validate + normalize stages (SPEC.md §10.2–3): parse one source file into typed rows, validating each row with
+ * zod. Rows that fail validation are counted and dropped; a source whose valid rows fall below min_rows fails.
+ */
+import { readFile } from 'node:fs/promises';
+import { parse as parseCsv } from 'csv-parse/sync';
+import { z } from 'zod';
+import type { SourceConfig } from '../config.js';
+import { parseSourceNumber } from '../util.js';
+import { parseProfileXlsx } from './xlsx-profile.js';
+import { parseGeotiffGrid } from './geotiff.js';
+import { parseOverpass } from './overpass.js';
+
+export type Geometry = { type: string; coordinates: unknown };
+
+export interface BoundaryRow { unit: string; city: string | null; code: string; name: string; geometry: Geometry }
+export interface CensusRow { unit: string; code: string; key: string; value: number | null; suppressed: boolean }
+export interface IncidentRow { kind: string; category: string; year: number; lng: number; lat: number; areaCode: string | null }
+export interface PoiRow { type: string; id: string; name: string; lng: number; lat: number; attrs: Record<string, unknown> }
+export interface ShapeRow { type: string; id: string; name: string; geometry: Geometry; attrs: Record<string, unknown> }
+export interface ZoneRow { zoneUnit: string; code: string; name: string; value: number | null; year: string; attrs: Record<string, unknown>; geometry: Geometry | null }
+export interface GridRow { x0: number; y0: number; x1: number; y1: number; value: number }
+
+export interface Parsed {
+  boundaries: BoundaryRow[];
+  census: CensusRow[];
+  incidents: IncidentRow[];
+  pois: PoiRow[];
+  parks: ShapeRow[];
+  overlays: ShapeRow[];
+  coverage: ShapeRow[];
+  zones: ZoneRow[];
+  grid: GridRow[];
+  rows: number;
+  invalid: number;
+}
+
+export function emptyParsed(): Parsed {
+  return { boundaries: [], census: [], incidents: [], pois: [], parks: [], overlays: [], coverage: [], zones: [], grid: [], rows: 0, invalid: 0 };
+}
+
+const lng = z.number().min(-80.5).max(-78.5);
+const lat = z.number().min(43.2).max(44.4);
+const geometrySchema = z.object({
+  type: z.enum(['Point', 'MultiPoint', 'LineString', 'MultiLineString', 'Polygon', 'MultiPolygon']),
+  coordinates: z.array(z.unknown()).min(1),
+});
+
+function readCsv(text: string): Record<string, string>[] {
+  return parseCsv(text.replace(/^\uFEFF/, ''), { columns: true, skip_empty_lines: true, relax_column_count: true, trim: true }) as Record<string, string>[];
+}
+
+/** Some publishers ship a table as XLSX only (e.g. Ontario school data): read its first sheet as CSV-like rows. */
+async function readTable(file: string): Promise<Record<string, string>[]> {
+  const buf = await readFile(file);
+  if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return readCsv(buf.toString('utf8'));
+  const { default: ExcelJS } = await import('exceljs');
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  const ws = wb.worksheets[0];
+  if (!ws) return [];
+  const text = (v: unknown): string => {
+    if (v === null || v === undefined) return '';
+    if (v instanceof Date) return v.toISOString();
+    if (typeof v === 'object' && 'result' in (v as object)) return String((v as { result: unknown }).result ?? '');
+    if (typeof v === 'object' && 'richText' in (v as object)) return (v as { richText: { text: string }[] }).richText.map((t) => t.text).join('');
+    return String(v).trim();
+  };
+  let header: string[] | null = null;
+  const out: Record<string, string>[] = [];
+  ws.eachRow({ includeEmpty: false }, (row) => {
+    const vals = (row.values as unknown[]).slice(1).map(text);
+    if (!header) {
+      header = vals;
+      return;
+    }
+    const rec: Record<string, string> = {};
+    header.forEach((h, i) => (rec[h] = vals[i] ?? ''));
+    out.push(rec);
+  });
+  return out;
+}
+
+function field(source: SourceConfig, key: string): string {
+  return source.fields[key] ?? key;
+}
+
+function passesFilter(source: SourceConfig, row: Record<string, unknown>): boolean {
+  if (!source.filter) return true;
+  return Object.entries(source.filter).every(([col, allowed]) => allowed.includes(String(row[col] ?? '')));
+}
+
+function yearOf(raw: unknown): number | null {
+  const m = /(\d{4})/.exec(String(raw ?? ''));
+  return m ? Number(m[1]) : null;
+}
+
+interface Feature { properties: Record<string, unknown> | null; geometry: unknown }
+
+async function readFeatures(file: string): Promise<Feature[]> {
+  const json = JSON.parse(await readFile(file, 'utf8')) as { type?: string; features?: Feature[] };
+  if (!Array.isArray(json.features)) throw new Error('not a GeoJSON FeatureCollection');
+  return json.features;
+}
+
+export async function parseSource(source: SourceConfig, file: string): Promise<Parsed> {
+  const out = emptyParsed();
+  const bad = () => {
+    out.invalid++;
+  };
+
+  switch (source.format) {
+    case 'overpass': {
+      const osm = await parseOverpass(file);
+      Object.assign(out, { pois: osm.pois, overlays: osm.overlays, parks: osm.parks });
+      out.rows = osm.pois.length + osm.overlays.length + osm.parks.length;
+      out.invalid = osm.invalid;
+      return out;
+    }
+    case 'geotiff': {
+      out.grid = await parseGeotiffGrid(file);
+      out.rows = out.grid.length;
+      return out;
+    }
+    case 'xlsx_profile': {
+      out.census = await parseProfileXlsx(file, source.unit ?? 'tor_nbhd');
+      out.rows = out.census.length;
+      return out;
+    }
+    case 'arcgis_census': {
+      // ArcGIS FeatureServer query (f=json): one row per area, census values in coded columns.
+      const json = JSON.parse(await readFile(file, 'utf8')) as { features?: { attributes: Record<string, unknown> }[]; error?: { message?: string } };
+      if (!Array.isArray(json.features)) throw new Error(`not an ArcGIS query response${json.error?.message ? `: ${json.error.message}` : ''}`);
+      const unit = source.unit === 'tor_nbhd' || source.unit === 'ct' ? source.unit : 'mis_area';
+      const num = (row: Record<string, unknown>, col: string): number | null => {
+        const v = row[col.trim()];
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      };
+      const evaluate = (row: Record<string, unknown>, spec: string): number | null => {
+        const share = /^(.+?)\s*\/\s*(.+?)\s*\*\s*100$/.exec(spec);
+        if (share) {
+          const a = num(row, share[1]!);
+          const b = num(row, share[2]!);
+          return a === null || !b ? null : Math.round((a / b) * 1000) / 10;
+        }
+        const parts = spec.split('+').map((c) => num(row, c));
+        return parts.some((x) => x === null) ? null : parts.reduce<number>((t, x) => t + (x ?? 0), 0);
+      };
+      for (const f of json.features) {
+        const row = f.attributes ?? {};
+        if (!passesFilter(source, row)) continue;
+        const code = String(row[field(source, 'code')] ?? '').trim();
+        if (!code) {
+          bad();
+          continue;
+        }
+        const pop = num(row, source.census_keys?.pop_total ?? 'AG');
+        if (!pop) continue; // employment areas with no residents: leave their census values unpublished
+        for (const [key, spec] of Object.entries(source.census_keys ?? {})) {
+          const value = evaluate(row, spec);
+          out.census.push({ unit, code, key, value, suppressed: false });
+        }
+      }
+      out.rows = out.census.length;
+      return out;
+    }
+    case 'census_csv': {
+      const rowSchema = z.object({ unit: z.enum(['tor_nbhd', 'mis_area', 'ct']), code: z.string().min(1).max(64), key: z.string().min(1).max(80), value: z.string().max(40) });
+      for (const raw of readCsv(await readFile(file, 'utf8'))) {
+        const r = rowSchema.safeParse(raw);
+        if (!r.success) {
+          bad();
+          continue;
+        }
+        const n = parseSourceNumber(r.data.value);
+        out.census.push({ unit: r.data.unit, code: r.data.code, key: r.data.key, value: n.value, suppressed: n.suppressed });
+      }
+      out.rows = out.census.length;
+      return out;
+    }
+    case 'csv': {
+      const rows = await readTable(file);
+      for (const raw of rows) {
+        if (!passesFilter(source, raw)) continue;
+        if (source.role === 'incidents') {
+          const y = yearOf(raw[field(source, 'year')]);
+          const p = z.object({ lng, lat }).safeParse({ lng: Number(raw[field(source, 'lng')]), lat: Number(raw[field(source, 'lat')]) });
+          if (!p.success || y === null) {
+            bad();
+            continue;
+          }
+          const code = source.fields.area_code ? String(raw[source.fields.area_code] ?? '').trim() : '';
+          out.incidents.push({ kind: source.kind ?? 'crime', category: String(raw[field(source, 'category')] ?? ''), year: y, lng: p.data.lng, lat: p.data.lat, areaCode: /^\d{1,3}$/.test(code) ? code.padStart(3, '0') : null });
+        } else if (source.role === 'pois') {
+          const p = z.object({ lng, lat, id: z.string().min(1).max(80), name: z.string().max(200) }).safeParse({
+            lng: Number(raw[field(source, 'lng')]),
+            lat: Number(raw[field(source, 'lat')]),
+            id: String(raw[field(source, 'id')] ?? '').trim(),
+            name: String(raw[field(source, 'name')] ?? '').trim(),
+          });
+          if (!p.success) {
+            bad();
+            continue;
+          }
+          const attrs: Record<string, unknown> = {};
+          for (const [k, col] of Object.entries(source.fields)) {
+            if (['id', 'name', 'lat', 'lng'].includes(k)) continue;
+            attrs[k] = raw[col] ?? null;
+          }
+          out.pois.push({ type: source.poi_type ?? 'poi', id: `${source.id}:${p.data.id}`, name: p.data.name || (source.poi_type ?? 'Unnamed'), lng: p.data.lng, lat: p.data.lat, attrs });
+        } else if (source.role === 'zones') {
+          const code = String(raw[field(source, 'code')] ?? '').trim();
+          if (!code) {
+            bad();
+            continue;
+          }
+          const v = parseSourceNumber(raw[field(source, 'value')]);
+          out.zones.push({ zoneUnit: source.zone_unit ?? 'area', code, name: String(raw[field(source, 'name')] ?? code), value: v.value, year: String(raw[field(source, 'year')] ?? ''), attrs: { suppressed: v.suppressed }, geometry: null });
+        } else {
+          throw new Error(`csv format does not support role ${source.role}`);
+        }
+      }
+      out.rows = out.incidents.length + out.pois.length + out.zones.length;
+      return out;
+    }
+    case 'geojson': {
+      const features = await readFeatures(file);
+      for (const f of features) {
+        const props = f.properties ?? {};
+        if (!passesFilter(source, props)) continue;
+        const g = geometrySchema.safeParse(f.geometry);
+        if (!g.success) {
+          bad();
+          continue;
+        }
+        const geometry = g.data as Geometry;
+        const get = (k: string) => props[field(source, k)];
+        if (source.role === 'boundary') {
+          const code = String(get('code') ?? '').trim();
+          const name = String(get('name') ?? '').trim();
+          if (!code || !name || !/Polygon/.test(geometry.type)) {
+            bad();
+            continue;
+          }
+          out.boundaries.push({ unit: source.unit ?? 'ct', city: source.city === 'by_location' ? null : (source.city ?? null), code, name, geometry });
+        } else if (source.role === 'parks' || source.role === 'overlays' || source.role === 'coverage') {
+          const id = String(get('id') ?? out.parks.length + out.overlays.length + out.coverage.length + 1);
+          const attrs: Record<string, unknown> = {};
+          for (const [k, col] of Object.entries(source.fields)) if (!['id', 'label', 'name'].includes(k)) attrs[k] = props[col] ?? null;
+          const row: ShapeRow = { type: source.overlay_type ?? source.role, id: `${source.id}:${id}`, name: String(get('label') ?? get('name') ?? source.name), geometry, attrs };
+          if (source.role === 'parks') {
+            if (!/Polygon/.test(geometry.type)) {
+              bad();
+              continue;
+            }
+            out.parks.push(row);
+          } else if (source.role === 'coverage') out.coverage.push(row);
+          else out.overlays.push(row);
+        } else if (source.role === 'zones') {
+          const code = String(get('code') ?? '').trim();
+          if (!code) {
+            bad();
+            continue;
+          }
+          const v = parseSourceNumber(get('value'));
+          const attrs: Record<string, unknown> = {};
+          for (const [k, col] of Object.entries(source.fields)) if (!['code', 'name', 'value', 'year'].includes(k)) attrs[k] = parseSourceNumber(props[col]).value;
+          out.zones.push({ zoneUnit: source.zone_unit ?? 'area', code, name: String(get('name') ?? code), value: v.value, year: String(get('year') ?? ''), attrs, geometry });
+        } else if (source.role === 'pois') {
+          if (geometry.type !== 'Point') {
+            bad();
+            continue;
+          }
+          const [x, y] = geometry.coordinates as [number, number];
+          out.pois.push({ type: source.poi_type ?? 'poi', id: `${source.id}:${String(get('id') ?? out.pois.length)}`, name: String(get('name') ?? ''), lng: x, lat: y, attrs: {} });
+        } else {
+          throw new Error(`geojson format does not support role ${source.role}`);
+        }
+      }
+      out.rows = out.boundaries.length + out.parks.length + out.overlays.length + out.coverage.length + out.zones.length + out.pois.length;
+      return out;
+    }
+  }
+}
+
+export function mergeParsed(into: Parsed, from: Parsed): void {
+  into.boundaries.push(...from.boundaries);
+  into.census.push(...from.census);
+  into.incidents.push(...from.incidents);
+  into.pois.push(...from.pois);
+  into.parks.push(...from.parks);
+  into.overlays.push(...from.overlays);
+  into.coverage.push(...from.coverage);
+  into.zones.push(...from.zones);
+  into.grid.push(...from.grid);
+}

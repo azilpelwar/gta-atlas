@@ -1,0 +1,13 @@
+node_modules
+web/node_modules
+web/dist
+dist
+data
+raw
+.harness
+.git
+coverage
+test-results
+playwright-report
+.env
+*.log

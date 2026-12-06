@@ -1,0 +1,116 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { testApp } from './helpers/app.js';
+
+let app: FastifyInstance;
+beforeAll(async () => {
+  app = await testApp();
+});
+afterAll(async () => {
+  await app.close();
+});
+
+const get = (url: string) => app.inject({ method: 'GET', url });
+
+describe('GET /areas/:id', () => {
+  it('returns the full area record with the documented shape', async () => {
+    const res = await get('/areas/tor_nbhd_070');
+    expect(res.statusCode).toBe(200);
+    const a = res.json();
+    expect(Object.keys(a).sort()).toEqual(
+      ['bbox', 'breakdowns', 'centroid', 'children', 'city', 'id', 'low_confidence_reason', 'metrics', 'name', 'nearby_permits', 'parent', 'population', 'slug', 'unit', 'updated', 'version'].sort(),
+    );
+    expect(a).toMatchObject({ id: 'tor_nbhd_070', unit: 'tor_nbhd', name: 'South Riverdale', slug: 'south-riverdale', city: 'toronto', parent: null, version: 'v20261206', updated: '2026-12-06' });
+    expect(a.children).toEqual(['ct_5350015.00', 'ct_5350016.00']);
+    expect(a.bbox).toHaveLength(4);
+    const m = a.metrics.eqao_avg;
+    expect(Object.keys(m).sort()).toEqual(['city_median', 'class', 'label', 'pct_city', 'source', 'status', 'unit', 'value', 'year'].sort());
+    expect(m.source).toBe('ont_schools');
+  });
+
+  it('orients pct_city so 100 is best for lower-is-better layers', async () => {
+    const a = (await get('/areas/tor_nbhd_070')).json();
+    const all = await Promise.all(['tor_nbhd_088', 'tor_nbhd_095', 'tor_nbhd_098', 'tor_nbhd_066', 'tor_nbhd_085', 'tor_nbhd_078', 'tor_nbhd_073', 'tor_nbhd_070', 'tor_nbhd_160', 'tor_nbhd_165', 'tor_nbhd_069'].map((id) => get(`/areas/${id}`).then((r) => r.json())));
+    const ok = all.filter((x) => x.metrics.transit_dist_m?.status === 'ok');
+    const nearest = ok.reduce((b, x) => (x.metrics.transit_dist_m.value < b.metrics.transit_dist_m.value ? x : b));
+    const farthest = ok.reduce((b, x) => (x.metrics.transit_dist_m.value > b.metrics.transit_dist_m.value ? x : b));
+    expect(nearest.metrics.transit_dist_m.pct_city).toBeGreaterThan(farthest.metrics.transit_dist_m.pct_city);
+    expect(a.metrics.transit_dist_m.pct_city).toBeGreaterThanOrEqual(0);
+  });
+
+  it('never returns 0 in place of a suppressed value (E-07)', async () => {
+    const ct = (await get('/areas/ct_5350004.00')).json();
+    const hidden = Object.values(ct.metrics as Record<string, { status: string; value: number | null }>).filter((m) => m.status === 'suppressed' || m.status === 'not_available');
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const m of hidden) expect(m.value).toBeNull();
+  });
+
+  it('flags a tiny-population area as low confidence (E-06)', async () => {
+    const a = (await get('/areas/tor_nbhd_168')).json();
+    expect(a.low_confidence_reason).not.toBeNull();
+    expect(Object.values(a.metrics as Record<string, { status: string }>).some((m) => m.status === 'low_confidence')).toBe(true);
+  });
+
+  it('returns Mississauga areas by slug id', async () => {
+    const res = await get('/areas/mis_area_meadowvale');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().city).toBe('mississauga');
+  });
+
+  it('returns 400 for a malformed id', async () => {
+    for (const id of ['bad', 'tor_nbhd_7', "tor_nbhd_070'--", 'ct_123', '%00', 'a'.repeat(300)]) {
+      const res = await get(`/areas/${encodeURIComponent(id)}`);
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  it('returns 404 for an unknown id', async () => {
+    const res = await get('/areas/tor_nbhd_999');
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Area not found', details: [] } });
+  });
+});
+
+describe('GET /areas?ids=', () => {
+  it('returns records in the order requested', async () => {
+    const res = await get('/areas?ids=tor_nbhd_069,tor_nbhd_070');
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.areas.map((a: { id: string }) => a.id)).toEqual(['tor_nbhd_069', 'tor_nbhd_070']);
+    expect(body.mixed_cities).toBe(false);
+  });
+
+  it('allows census tracts from both cities and flags mixed_cities (E-17)', async () => {
+    const body = (await get('/areas?ids=ct_5350001.00,ct_5350801.01')).json();
+    expect(body.areas).toHaveLength(2);
+    expect(body.mixed_cities).toBe(true);
+  });
+
+  it('allows a Toronto neighbourhood with a Mississauga character area and flags mixed_cities (E-17)', async () => {
+    const mis = (await get('/meta')).json().areas_index.find((a: { unit: string }) => a.unit === 'mis_area').id as string;
+    const res = await get(`/areas?ids=tor_nbhd_070,${mis}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().areas.map((a: { id: string }) => a.id)).toEqual(['tor_nbhd_070', mis]);
+    expect(res.json().mixed_cities).toBe(true);
+  });
+
+  it('rejects more than 3 ids', async () => {
+    const res = await get('/areas?ids=tor_nbhd_069,tor_nbhd_070,tor_nbhd_073,tor_nbhd_078');
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects mixed units, duplicates, a missing ids param and malformed ids', async () => {
+    for (const q of ['ids=tor_nbhd_070,ct_5350001.00', 'ids=tor_nbhd_070,tor_nbhd_070', '', 'ids=', 'ids=nope']) {
+      const res = await get(`/areas?${q}`);
+      expect(res.statusCode, q).toBe(400);
+      expect(res.json().error.code).toBe('VALIDATION_ERROR');
+    }
+  });
+
+  it('returns 404 when any id is unknown', async () => {
+    const res = await get('/areas?ids=tor_nbhd_070,tor_nbhd_999');
+    expect(res.statusCode).toBe(404);
+  });
+});

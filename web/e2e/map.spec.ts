@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+import { expectNoA11yViolations, screenshot, skipWelcome, waitForMap } from './helpers';
+
+test.describe('Map screen', () => {
+  test('first visit: pick priorities, see My match, pass axe', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'What matters to you?' })).toBeVisible();
+    await waitForMap(page);
+    await screenshot(page, 'map-welcome');
+    await page.getByRole('button', { name: /^Schools$/ }).click();
+    await page.getByRole('button', { name: /^Transit$/ }).click();
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await expect(page.getByRole('radio', { name: /My match/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(page).toHaveURL(/layer=match/);
+    await expect(page.getByRole('heading', { name: 'My priorities' })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await screenshot(page, 'map');
+  });
+
+  test('search a neighbourhood and open its panel', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/');
+    await waitForMap(page);
+    await page.getByRole('combobox').fill('riverdale');
+    await page.getByRole('option', { name: /South Riverdale/ }).click();
+    const panel = page.getByRole('complementary');
+    await expect(panel.getByRole('heading', { name: 'South Riverdale' })).toBeVisible();
+    await expect(panel.getByText('Safety').first()).toBeVisible();
+    await expect(page).toHaveURL(/a=tor_nbhd_070/);
+    await expectNoA11yViolations(page);
+    await screenshot(page, 'area-panel');
+  });
+
+  test('address search drops a pin and shows what is nearby', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/');
+    await waitForMap(page);
+    await page.getByRole('combobox').fill('100 queen st e');
+    await page.getByRole('option', { name: /100 Queen St E/ }).click();
+    await expect(page.getByRole('heading', { name: 'Near this address' })).toBeVisible();
+    await expect(page).not.toHaveURL(/queen/i); // no address in the URL
+  });
+
+  test('failure path: geocoder down shows a notice and the map still works', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/');
+    await waitForMap(page);
+    await page.getByRole('combobox').fill('geocoder down');
+    await expect(page.getByText(/unavailable/i).first()).toBeVisible();
+    await page.getByRole('radio', { name: /Safety/ }).click();
+    await expect(page.getByRole('radio', { name: /Safety/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('area page link opens the map on that area; unknown slug shows not found', async ({ page }) => {
+    await page.goto('/toronto/south-riverdale');
+    await expect(page.getByRole('complementary').getByRole('heading', { name: 'South Riverdale' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'What matters to you?' })).toHaveCount(0);
+    await page.goto('/toronto/no-such-place');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  });
+
+  test('cost calculator and report a problem', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&a=tor_nbhd_070');
+    const panel = page.getByRole('complementary');
+    await expect(panel.getByRole('heading', { name: 'South Riverdale' })).toBeVisible();
+    await panel.getByLabel(/price/i).first().fill('1,000,000');
+    await expect(panel.getByText(/16,475/).first()).toBeVisible();
+    await panel.getByRole('button', { name: 'Report a problem' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog.getByRole('alert').first()).toBeVisible(); // empty comment is rejected client-side
+    await dialog.getByLabel('What looks wrong?').fill('The park count looks low for this neighbourhood.');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(page.getByText(/Thanks\. We'll check this/)).toBeVisible();
+  });
+
+  test('dark theme renders and passes axe', async ({ page }) => {
+    await skipWelcome(page);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/?v=1&a=tor_nbhd_070');
+    await waitForMap(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectNoA11yViolations(page);
+    await screenshot(page, 'map-dark');
+  });
+});

@@ -1,0 +1,16 @@
+# Host cron for the GTA Atlas pipeline (SPEC.md §10 refresh table, §11). Install on the server with `crontab -e`,
+# replacing /opt/gta-atlas with the checkout. Times are server local time; set the server to America/Toronto.
+# Each job stages a new version; non-census jobs go live automatically when AUTO_APPROVE=true in .env,
+# census jobs wait for `docker compose run --rm app node dist/pipeline/run.js approve <version>`.
+SHELL=/bin/bash
+ATLAS=cd /opt/gta-atlas && docker compose run --rm -e PIPELINE_MODE=live app node dist/pipeline/run.js
+
+# Weekly: TPS crime and collisions, GTFS (Monday 03:00)
+0 3 * * 1   $ATLAS build --mode live --only tps_mci,tps_ksi,gtfs_stations --approve >> /var/log/gta-atlas.log 2>&1
+# Monthly: schools, child care, hospitals, parks, permits, OSM (1st of the month 04:00)
+0 4 1 * *   $ATLAS build --mode live --approve >> /var/log/gta-atlas.log 2>&1
+# Daily: problem-report digest to the owner (07:00) and census release watch (07:15)
+0 7 * * *   $ATLAS digest >> /var/log/gta-atlas.log 2>&1
+15 7 * * *  $ATLAS release-watch >> /var/log/gta-atlas.log 2>&1
+# Nightly backup (02:30): database dump plus the data volume, kept 14 days. Copy /var/backups/gta-atlas off the server.
+30 2 * * *  cd /opt/gta-atlas && mkdir -p /var/backups/gta-atlas && docker compose exec -T db pg_dump -U app -Fc app > /var/backups/gta-atlas/db-$(date +\%F).dump && docker run --rm -v gta-atlas_atlas-data:/data -v /var/backups/gta-atlas:/b alpine tar czf /b/data-$(date +\%F).tgz -C /data . && find /var/backups/gta-atlas -mtime +14 -delete

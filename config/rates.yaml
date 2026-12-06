@@ -1,0 +1,46 @@
+# Cost calculator rates (SPEC.md FR-14, E-22, E-24, E-25). Update each January and on announcements.
+# Brackets: [upper bound in dollars (null = no limit), marginal rate as a decimal].
+as_of: "2026-04-01"
+ontario_ltt:
+  label: Ontario land transfer tax
+  source: https://www.ontario.ca/document/land-transfer-tax/calculating-land-transfer-tax
+  brackets:
+    - [55000, 0.005]
+    - [250000, 0.01]
+    - [400000, 0.015]
+    - [2000000, 0.02]
+    - [null, 0.025]
+  first_time_buyer_rebate_max: 4000
+  first_time_buyer_source: https://www.ontario.ca/document/land-transfer-tax/refunds-first-time-homebuyers
+toronto_mltt:
+  label: Toronto municipal land transfer tax
+  effective: "2026-04-01"
+  source: https://www.toronto.ca/services-payments/property-taxes-utilities/municipal-land-transfer-tax-mltt/municipal-land-transfer-tax-mltt-rates-and-fees
+  brackets:
+    - [55000, 0.005]
+    - [250000, 0.01]
+    - [400000, 0.015]
+    - [2000000, 0.02]
+    - [3000000, 0.025]
+    - [4000000, 0.044]
+    - [5000000, 0.0545]
+    - [10000000, 0.065]
+    - [20000000, 0.0755]
+    - [null, 0.086]
+  first_time_buyer_rebate_max: 4475
+  first_time_buyer_source: https://www.toronto.ca/services-payments/property-taxes-utilities/municipal-land-transfer-tax-mltt/municipal-land-transfer-tax-mltt-rebate-opportunities/
+property_tax:
+  toronto:
+    year: 2026
+    residential_rate: 0.00767311
+    source: https://www.toronto.ca/services-payments/property-taxes-utilities/property-tax/property-tax-rates-and-fees/
+  mississauga:
+    year: 2026
+    residential_rate: 0.01087901
+    source: https://peelregion.ca/sites/default/files/2026-08/Peel-Region-total-2026-tax-rates.pdf
+limits:
+  min_price: 1
+  max_price: 50000000
+trreb_link:
+  label: "Recent prices (TRREB, opens in new tab)"
+  url: https://trreb.ca/market-data/market-watch/

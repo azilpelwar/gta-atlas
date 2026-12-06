@@ -1,0 +1,66 @@
+Board Name,Board Type,School Number,School Name,School Level,City,Latitude,Longitude,Percentage of Grade 3 Students Achieving the Provincial Standard in Reading,Percentage of Grade 3 Students Achieving the Provincial Standard in Writing,Percentage of Grade 3 Students Achieving the Provincial Standard in Mathematics,Percentage of Grade 6 Students Achieving the Provincial Standard in Reading,Percentage of Grade 6 Students Achieving the Provincial Standard in Writing,Percentage of Grade 6 Students Achieving the Provincial Standard in Mathematics,Percentage of Grade 9 Students Achieving the Provincial Standard in Mathematics,Percentage of Students That Passed the Grade 10 OSSLT on Their First Attempt
+Toronto DSB,Public Board,100001,High Park North Public School,Elementary,Toronto,43.733504,-79.493204,N/D,N/D,N/D,N/D,N/D,N/D,NA,NA
+Toronto CDSB,Catholic Board,100002,High Park North Junior Public School,Elementary,Toronto,43.732465,-79.452437,66%,79%,70%,91%,72%,45%,NA,NA
+Toronto DSB,Public Board,100003,High Park North Secondary School,Secondary,Toronto,43.75038,-79.461226,NA,NA,NA,NA,NA,NA,67%,84%
+Toronto DSB,Public Board,100004,Annex Public School,Elementary,Toronto,43.756638,-79.403041,65%,66%,67%,62%,74%,67%,NA,NA
+Toronto CDSB,Catholic Board,100005,Annex Junior Public School,Elementary,Toronto,43.754332,-79.446292,74%,56%,89%,87%,81%,90%,NA,NA
+Toronto DSB,Public Board,100006,Annex Secondary School,Secondary,Toronto,43.72751,-79.430135,NA,NA,NA,NA,NA,NA,49%,57%
+Toronto DSB,Public Board,100007,Rosedale-Moore Park Public School,Elementary,Toronto,43.749806,-79.37297,82%,89%,78%,64%,70%,84%,NA,NA
+Toronto CDSB,Catholic Board,100008,Rosedale-Moore Park Junior Public School,Elementary,Toronto,43.730436,-79.352525,58%,87%,64%,58%,48%,67%,NA,NA
+Toronto DSB,Public Board,100009,Rosedale-Moore Park Secondary School,Secondary,Toronto,43.752874,-79.372462,NA,NA,NA,NA,NA,NA,79%,55%
+Toronto DSB,Public Board,100010,Danforth Public School,Elementary,Toronto,43.736103,-79.315082,54%,58%,71%,58%,68%,84%,NA,NA
+Toronto CDSB,Catholic Board,100011,Danforth Junior Public School,Elementary,Toronto,43.747578,-79.322731,78%,74%,89%,68%,46%,48%,NA,NA
+Toronto DSB,Public Board,100012,Danforth Secondary School,Secondary,Toronto,43.73771,-79.323913,NA,NA,NA,NA,NA,NA,N/D,N/D
+Toronto DSB,Public Board,100013,South Parkdale Public School,Elementary,Toronto,43.690772,-79.484288,56%,77%,65%,61%,91%,83%,NA,NA
+Toronto CDSB,Catholic Board,100014,South Parkdale Junior Public School,Elementary,Toronto,43.688013,-79.492845,71%,66%,75%,73%,64%,85%,NA,NA
+Toronto DSB,Public Board,100015,South Parkdale Secondary School,Secondary,Toronto,43.717101,-79.489332,NA,NA,NA,NA,NA,NA,46%,64%
+Toronto DSB,Public Board,100016,Kensington-Chinatown Public School,Elementary,Toronto,43.717896,-79.429936,46%,80%,45%,86%,61%,91%,NA,NA
+Toronto CDSB,Catholic Board,100017,Kensington-Chinatown Junior Public School,Elementary,Toronto,43.686335,-79.443077,78%,87%,46%,50%,75%,72%,NA,NA
+Toronto DSB,Public Board,100018,Kensington-Chinatown Secondary School,Secondary,Toronto,43.701524,-79.408505,NA,NA,NA,NA,NA,NA,56%,63%
+Toronto DSB,Public Board,100019,Moss Park Public School,Elementary,Toronto,43.717162,-79.382584,60%,92%,77%,75%,85%,62%,NA,NA
+Toronto CDSB,Catholic Board,100020,Moss Park Junior Public School,Elementary,Toronto,43.710721,-79.368471,59%,48%,56%,54%,78%,88%,NA,NA
+Toronto DSB,Public Board,100021,Moss Park Secondary School,Secondary,Toronto,43.708455,-79.363562,NA,NA,NA,NA,NA,NA,69%,54%
+Toronto DSB,Public Board,100022,South Riverdale Public School,Elementary,Toronto,43.686955,-79.338884,70%,70%,72%,87%,73%,92%,NA,NA
+Toronto CDSB,Catholic Board,100023,South Riverdale Junior Public School,Elementary,Toronto,43.702793,-79.324601,N/D,N/D,N/D,N/D,N/D,N/D,NA,NA
+Toronto DSB,Public Board,100024,South Riverdale Secondary School,Secondary,Toronto,43.682195,-79.304516,NA,NA,NA,NA,NA,NA,57%,77%
+Toronto DSB,Public Board,100025,Mimico-Queensway Public School,Elementary,Toronto,43.667173,-79.455746,49%,64%,84%,54%,91%,81%,NA,NA
+Toronto CDSB,Catholic Board,100026,Mimico-Queensway Junior Public School,Elementary,Toronto,43.667884,-79.463832,83%,54%,65%,87%,86%,86%,NA,NA
+Toronto DSB,Public Board,100027,Mimico-Queensway Secondary School,Secondary,Toronto,43.654407,-79.49221,NA,NA,NA,NA,NA,NA,72%,92%
+Toronto DSB,Public Board,100028,Harbourfront-CityPlace Public School,Elementary,Toronto,43.649348,-79.421702,73%,80%,80%,76%,55%,66%,NA,NA
+Toronto CDSB,Catholic Board,100029,Harbourfront-CityPlace Junior Public School,Elementary,Toronto,43.647827,-79.418871,57%,74%,71%,53%,49%,63%,NA,NA
+Toronto DSB,Public Board,100030,Harbourfront-CityPlace Secondary School,Secondary,Toronto,43.658348,-79.424001,NA,NA,NA,NA,NA,NA,78%,69%
+Toronto DSB,Public Board,100031,Downtown Yonge East Public School,Elementary,Toronto,43.645284,-79.377883,76%,66%,47%,83%,89%,77%,NA,NA
+Toronto DSB,Public Board,100032,Blake-Jones Public School,Elementary,Toronto,43.675981,-79.34614,48%,76%,56%,53%,50%,90%,NA,NA
+Toronto CDSB,Catholic Board,100033,Blake-Jones Junior Public School,Elementary,Toronto,43.661525,-79.314446,58%,90%,83%,49%,84%,62%,NA,NA
+Toronto DSB,Public Board,100034,Blake-Jones Secondary School,Secondary,Toronto,43.667396,-79.326455,NA,NA,NA,NA,NA,NA,N/D,N/D
+Peel DSB,Public Board,100035,Meadowvale Public School,Elementary,Mississauga,43.597535,-79.735654,61%,48%,88%,58%,83%,62%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100036,Meadowvale Junior Public School,Elementary,Mississauga,43.588712,-79.747686,77%,61%,87%,80%,46%,92%,NA,NA
+Peel DSB,Public Board,100037,Meadowvale Secondary School,Secondary,Mississauga,43.617438,-79.748215,NA,NA,NA,NA,NA,NA,73%,91%
+Peel DSB,Public Board,100038,Churchill Meadows Public School,Elementary,Mississauga,43.622174,-79.691385,78%,67%,51%,80%,81%,92%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100039,Churchill Meadows Junior Public School,Elementary,Mississauga,43.624241,-79.714602,86%,90%,88%,92%,60%,63%,NA,NA
+Peel DSB,Public Board,100040,Churchill Meadows Secondary School,Secondary,Mississauga,43.586252,-79.714698,NA,NA,NA,NA,NA,NA,92%,59%
+Peel DSB,Public Board,100041,Streetsville Public School,Elementary,Mississauga,43.601477,-79.659201,86%,51%,52%,62%,61%,49%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100042,Streetsville Junior Public School,Elementary,Mississauga,43.588028,-79.668505,83%,47%,82%,68%,50%,77%,NA,NA
+Peel DSB,Public Board,100043,Streetsville Secondary School,Secondary,Mississauga,43.588824,-79.656972,NA,NA,NA,NA,NA,NA,79%,49%
+Peel DSB,Public Board,100044,City Centre Public School,Elementary,Mississauga,43.62842,-79.603154,86%,90%,64%,69%,51%,46%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100045,City Centre Junior Public School,Elementary,Mississauga,43.611778,-79.612931,N/D,N/D,N/D,N/D,N/D,N/D,NA,NA
+Peel DSB,Public Board,100046,City Centre Secondary School,Secondary,Mississauga,43.588964,-79.624642,NA,NA,NA,NA,NA,NA,92%,58%
+Peel DSB,Public Board,100047,Malton Public School,Elementary,Mississauga,43.587187,-79.581515,48%,72%,80%,75%,67%,58%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100048,Malton Junior Public School,Elementary,Mississauga,43.619013,-79.594254,56%,85%,65%,87%,81%,58%,NA,NA
+Peel DSB,Public Board,100049,Malton Secondary School,Secondary,Mississauga,43.631071,-79.58634,NA,NA,NA,NA,NA,NA,68%,60%
+Peel DSB,Public Board,100050,Erin Mills Public School,Elementary,Mississauga,43.567607,-79.729397,67%,45%,87%,58%,86%,81%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100051,Erin Mills Junior Public School,Elementary,Mississauga,43.534317,-79.745994,51%,69%,48%,68%,85%,53%,NA,NA
+Peel DSB,Public Board,100052,Erin Mills Secondary School,Secondary,Mississauga,43.571051,-79.724633,NA,NA,NA,NA,NA,NA,65%,89%
+Peel DSB,Public Board,100053,Lisgar Public School,Elementary,Mississauga,43.557547,-79.698737,48%,55%,54%,55%,83%,74%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100054,Lisgar Junior Public School,Elementary,Mississauga,43.554798,-79.699153,83%,61%,79%,83%,82%,90%,NA,NA
+Peel DSB,Public Board,100055,Lisgar Secondary School,Secondary,Mississauga,43.522915,-79.698584,NA,NA,NA,NA,NA,NA,58%,88%
+Peel DSB,Public Board,100056,Cooksville Public School,Elementary,Mississauga,43.571525,-79.647002,N/D,N/D,N/D,N/D,N/D,N/D,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100057,Cooksville Junior Public School,Elementary,Mississauga,43.535524,-79.647196,82%,50%,68%,78%,88%,90%,NA,NA
+Peel DSB,Public Board,100058,Cooksville Secondary School,Secondary,Mississauga,43.577079,-79.659495,NA,NA,NA,NA,NA,NA,59%,83%
+Peel DSB,Public Board,100059,Mineola Public School,Elementary,Mississauga,43.532489,-79.609817,45%,82%,90%,53%,88%,51%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100060,Mineola Junior Public School,Elementary,Mississauga,43.525427,-79.614347,84%,64%,46%,49%,69%,68%,NA,NA
+Peel DSB,Public Board,100061,Mineola Secondary School,Secondary,Mississauga,43.528377,-79.625369,NA,NA,NA,NA,NA,NA,68%,78%
+Peel DSB,Public Board,100062,Port Credit Public School,Elementary,Mississauga,43.535009,-79.563743,56%,85%,57%,68%,86%,86%,NA,NA
+Dufferin-Peel CDSB,Catholic Board,100063,Port Credit Junior Public School,Elementary,Mississauga,43.540639,-79.584018,77%,80%,51%,45%,68%,89%,NA,NA
+Peel DSB,Public Board,100064,Port Credit Secondary School,Secondary,Mississauga,43.544345,-79.567452,NA,NA,NA,NA,NA,NA,49%,88%
+Peel DSB,Public Board,199999,Northern Fixture Public School,Elementary,Brampton,43.7,-79.7,70%,70%,60%,75%,72%,50%,NA,NA

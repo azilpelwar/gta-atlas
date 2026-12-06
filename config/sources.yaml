@@ -1,0 +1,477 @@
+# Data sources (SPEC.md §10, §12). One entry per dataset.
+# format: geojson | csv | xlsx_profile | census_csv | gtfs | overpass | geotiff
+# role: what the rows become (boundary, census, incidents, pois, parks, overlays, zones, grid, segments, transit)
+# fixture: small extract under fixtures/ used by tests, local dev and the fresh-clone seed (PIPELINE_MODE=fixtures).
+# live: download URL (PIPELINE_MODE=live). null = no automatic download; drop a file into raw/<id>/manual/ instead.
+# Validation: min_rows, max_change (fraction vs last good run; §10 "±20% triggers a stop").
+defaults:
+  max_change: 0.2
+  timeout_ms: 120000
+
+sources:
+  - id: tor_nbhd
+    name: Neighbourhoods (158)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/neighbourhoods/
+    format: geojson
+    role: boundary
+    refresh: monthly
+    unit: tor_nbhd
+    city: toronto
+    fields: { code: AREA_SHORT_CODE, name: AREA_NAME }
+    boundary_version: tor_nbhd_158
+    min_rows: 150
+    fixture: fixtures/tor_nbhd.geojson
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/fc443770-ef0a-4025-9c2c-2cb558bfab00/resource/0719053b-28b7-48ea-b863-068823a93aaa/download/neighbourhoods-4326.geojson
+
+  - id: mis_area
+    name: Official Plan Character Areas
+    publisher: City of Mississauga
+    licence: City of Mississauga Open Data Terms of Use (verify before launch)
+    page: https://data.mississauga.ca/
+    format: geojson
+    role: boundary
+    refresh: monthly
+    unit: mis_area
+    city: mississauga
+    fields: { code: CharacterArea, name: CharacterArea }
+    group_by_name: true
+    boundary_version: mis_character_areas_2010
+    min_rows: 10
+    fixture: fixtures/mis_area.geojson
+    live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/MOP_CharacterAreaCityStructure/FeatureServer/0/query?where=1%3D1&outFields=CharacterArea,CityStructure&outSR=4326&f=geojson
+
+  - id: ct_boundaries
+    name: 2021 Census tract boundaries
+    publisher: Statistics Canada
+    licence: Statistics Canada Open Licence
+    page: https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm
+    format: geojson
+    role: boundary
+    refresh: monthly
+    unit: ct
+    city: by_location
+    fields: { code: CTUID, name: CTNAME }
+    boundary_version: ct_2021
+    min_rows: 40
+    fixture: fixtures/ct_boundaries.geojson
+    live: null
+
+  - id: peel_div
+    name: Peel Regional Police divisions
+    publisher: Peel Regional Police
+    licence: Terms to confirm
+    page: https://www.peelpolice.ca/
+    format: geojson
+    role: boundary
+    refresh: yearly
+    unit: peel_div
+    city: mississauga
+    fields: { code: DIVISION, name: NAME }
+    boundary_version: peel_div_2024
+    min_rows: 2
+    fixture: fixtures/peel_div.geojson
+    live: null
+
+  - id: census
+    name: Census of Population 2021 (profiles)
+    publisher: Statistics Canada; City of Toronto neighbourhood profiles; City of Mississauga census tables
+    licence: Statistics Canada Open Licence; Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/neighbourhood-profiles/
+    attribution: "Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an endorsement by Statistics Canada of this product."
+    format: census_csv
+    role: census
+    refresh: census
+    min_rows: 100
+    fixture: fixtures/census.csv
+    live: null
+
+  - id: tor_profiles
+    name: Neighbourhood Profiles 2021 (158 model)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/neighbourhood-profiles/
+    attribution: "Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an endorsement by Statistics Canada of this product."
+    format: xlsx_profile
+    role: census
+    unit: tor_nbhd
+    refresh: census
+    min_rows: 1000
+    fixture: null
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/6e19a90f-971c-46b3-852c-0c48c436d1fc/resource/19d4a806-7385-4889-acf2-256f1e079060/download/nbhd_2021_census_profile_full_158model.xlsx
+
+  - id: mis_census
+    name: 2021 Census by Mississauga Character Area
+    publisher: City of Mississauga (Statistics Canada 2021 Census custom tabulation)
+    licence: City of Mississauga Open Data Terms of Use (verify before launch); Statistics Canada Open Licence
+    page: https://data.mississauga.ca/
+    attribution: "Adapted from Statistics Canada, 2021 Census of Population. This does not constitute an endorsement by Statistics Canada of this product."
+    format: arcgis_census
+    role: census
+    unit: mis_area
+    city: mississauga
+    refresh: census
+    fields: { code: Geog }
+    filter: { Geog_Cat: [Neighbourhood], GEN: [All] }
+    census_keys:
+      pop_total: AG
+      age_0_4: AG_0_4
+      age_5_9: AG_5_9
+      age_10_14: AG_10_14
+      age_15_19: AG_15_19
+      age_20_24: AG_20_24
+      age_25_29: AG_25_29
+      age_30_34: AG_30_34
+      age_35_39: AG_35_39
+      age_40_44: AG_40_44
+      age_45_49: AG_45_49
+      age_50_54: AG_50_54
+      age_55_59: AG_55_59
+      age_60_64: AG_60_64
+      age_65_69: AG_65_69
+      age_70_74: AG_70_74
+      age_75_79: AG_75_79
+      age_80_84: AG_80_84
+      age_85p: AG_85M
+      median_age: M_Age_
+      hh_total: STD_PHHS
+      dwellings_total: STD_PHHS
+      hhsize_1: STD_1
+      hhsize_2: STD_2
+      hhsize_3: STD_3
+      hhsize_4: STD_4
+      hhsize_5p: STD_5M
+      dwelling_detached: SD_PHHS
+      dwelling_semi: SemiD_PHHS
+      dwelling_row: R_PHHS
+      dwelling_apt_lt5: AP5_PHHS
+      dwelling_apt_5p: AP5M_PHHS
+      owner_hh: Tenure_O
+      renter_hh: Tenure_R
+      dwelling_value_median: OH_MedVDwe
+      unemployment_rate: LF_UE_Rate
+      low_income_pct: "LIM_PPH_AT / LIM_PPH * 100"
+      hhtype_couple_kids: "CF_MC_WC + CF_CLC_WC"
+      hhtype_couple_nokids: "CF_MC_WOC + CF_CLC_WOC"
+      hhtype_one_parent: CF_T1PF
+      hhtype_one_person: STD_1
+      hh_with_children: "CF_MC_WC + CF_CLC_WC + CF_T1PF"
+      immigrant: IS_PI_Imm
+      non_immigrant: IS_PI_NImm
+      non_permanent_resident: IS_PI_NPR
+    min_rows: 30
+    fixture: null
+    live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/2021_Census_ESRI/FeatureServer/0/query?where=Geog_Cat%3D%27Neighbourhood%27+AND+GEN%3D%27All%27&outFields=*&returnGeometry=false&f=json
+
+  - id: tps_mci
+    name: Major Crime Indicators
+    publisher: Toronto Police Service
+    licence: Open Government Licence – Toronto
+    page: https://data.torontopolice.on.ca/
+    format: csv
+    role: incidents
+    kind: crime
+    refresh: weekly
+    fields: { category: MCI_CATEGORY, year: OCC_YEAR, lat: LAT_WGS84, lng: LONG_WGS84, area_code: HOOD_158 }
+    years: 3
+    min_rows: 1000
+    fixture: fixtures/tps_mci.csv
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/6909ea60-ef0e-465f-b5d0-43106b6b9130/resource/8084057c-b2da-486c-b517-38f4e314b820/download/major-crime-indicators.csv
+
+  - id: tps_ksi
+    name: Motor vehicle collisions involving killed or seriously injured persons
+    publisher: Toronto Police Service
+    licence: Open Government Licence – Toronto
+    page: https://data.torontopolice.on.ca/
+    format: csv
+    role: incidents
+    kind: ksi
+    refresh: weekly
+    # Column names follow the 2025+ TPS export (lower case; road_user replaced INVTYPE).
+    fields: { category: road_user, year: accdate, lat: latitude, lng: longitude, id: collision_id }
+    filter: { road_user: [pedestrian, cyclist], injury: [Major, Fatal] }
+    years: 5
+    min_rows: 100
+    fixture: fixtures/tps_ksi.csv
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/73a8e475-9683-42e1-ac06-b8690dcba062/resource/b95f5270-4eb0-40c2-917d-37fb494328a1/download/motor-vehicle-collisions-with-ksi-data-4326.csv
+
+  - id: peel_crime
+    name: Peel Regional Police annual statistical report (major crimes by division)
+    publisher: Peel Regional Police
+    licence: Published report; manual entry with a second-person check
+    page: https://www.peelpolice.ca/en/who-we-are/annual-reports.aspx
+    format: csv
+    role: zones
+    zone_unit: peel_div
+    refresh: yearly
+    fields: { code: division, value: major_crimes, year: year }
+    min_rows: 2
+    fixture: fixtures/peel_crime.csv
+    live: null
+
+  - id: ont_schools
+    name: School Information and Student Demographics
+    publisher: Government of Ontario
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/dataset/school-information-and-student-demographics
+    format: csv
+    role: pois
+    poi_type: school
+    refresh: monthly
+    fields: { id: School Number, name: School Name, lat: Latitude, lng: Longitude, board: Board Name, level: School Level, board_type: Board Type, city: City, g3_reading: Percentage of Grade 3 Students Achieving the Provincial Standard in Reading, g3_writing: Percentage of Grade 3 Students Achieving the Provincial Standard in Writing, g3_math: Percentage of Grade 3 Students Achieving the Provincial Standard in Mathematics, g6_reading: Percentage of Grade 6 Students Achieving the Provincial Standard in Reading, g6_writing: Percentage of Grade 6 Students Achieving the Provincial Standard in Writing, g6_math: Percentage of Grade 6 Students Achieving the Provincial Standard in Mathematics, g9_math: Percentage of Grade 9 Students Achieving the Provincial Standard in Mathematics, osslt: Percentage of Students That Passed the Grade 10 OSSLT on Their First Attempt }
+    period: "2022-2023"
+    min_rows: 30
+    fixture: fixtures/ont_schools.csv
+    live: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=school-information-and-student-demographics
+
+  - id: ont_hospitals
+    name: Ontario hospital locations
+    publisher: Government of Ontario
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/
+    format: csv
+    role: pois
+    poi_type: hospital
+    refresh: monthly
+    fields: { id: id, name: name, lat: lat, lng: lng }
+    min_rows: 3
+    fixture: fixtures/ont_hospitals.csv
+    live: null
+
+  - id: ont_childcare
+    name: Licensed child care facilities
+    publisher: Government of Ontario
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/dataset/licensed-child-care-facilities-in-ontario
+    format: csv
+    role: pois
+    poi_type: child_care
+    refresh: monthly
+    fields: { id: id, name: name, lat: lat, lng: lng, spaces: total_spaces }
+    min_rows: 10
+    fixture: fixtures/ont_childcare.csv
+    live: null
+
+  - id: osm
+    name: OpenStreetMap extract (amenities, highways, rail, on-ramps)
+    publisher: OpenStreetMap contributors
+    licence: Open Database License (ODbL)
+    page: https://www.openstreetmap.org/copyright
+    attribution: "© OpenStreetMap contributors"
+    format: overpass
+    role: osm
+    refresh: monthly
+    min_rows: 50
+    fixture: fixtures/osm.json
+    live: overpass
+
+  - id: tor_parks
+    name: Green Spaces
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/green-spaces/
+    format: geojson
+    role: parks
+    refresh: monthly
+    fields: { id: _id, name: AREA_NAME }
+    min_rows: 5
+    fixture: fixtures/tor_parks.geojson
+    live: https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/9a284a84-b9ff-484b-9e30-82f22c1780b9/resource/7a26629c-b642-4093-b33c-a5a21e4f3d22/download/green-spaces-4326.geojson
+
+  - id: mis_parks
+    name: Park Boundary
+    publisher: City of Mississauga
+    licence: City of Mississauga Open Data Terms of Use (verify before launch)
+    page: https://data.mississauga.ca/
+    format: geojson
+    role: parks
+    refresh: monthly
+    fields: { id: OBJECTID, name: PARK_DESC }
+    min_rows: 3
+    fixture: fixtures/mis_parks.geojson
+    live: https://services6.arcgis.com/hM5ymMLbxIyWTjn2/arcgis/rest/services/Park_Boundary/FeatureServer/1/query?where=1%3D1&outFields=*&outSR=4326&f=geojson
+
+  - id: gtfs_stations
+    name: Rapid transit stations and frequent stops (TTC, MiWay, GO GTFS)
+    publisher: Toronto Transit Commission; City of Mississauga (MiWay); Metrolinx (GO)
+    licence: Open Government Licence – Toronto; MiWay open data terms; Metrolinx Access and Use Agreement
+    page: https://open.toronto.ca/dataset/ttc-routes-and-schedules/
+    format: csv
+    role: pois
+    poi_type: station
+    refresh: weekly
+    fields: { id: stop_id, name: stop_name, lat: stop_lat, lng: stop_lon, mode: mode, frequent: frequent }
+    min_rows: 10
+    fixture: fixtures/gtfs_stations.csv
+    live: null
+
+  - id: metrolinx_future
+    name: Frequent Rapid Transit Network (planned and under construction)
+    publisher: Metrolinx
+    licence: Open Government Licence – Ontario – Metrolinx
+    page: https://www.metrolinx.com/
+    format: geojson
+    role: overlays
+    overlay_type: future_transit
+    refresh: monthly
+    fields: { id: id, label: name }
+    min_rows: 1
+    fixture: fixtures/metrolinx_future.geojson
+    live: null
+
+  - id: pearson_nef
+    name: Pearson airport operating area and NEF 25 contour (traced)
+    publisher: Greater Toronto Airports Authority (traced map)
+    licence: Published map; terms to confirm
+    page: https://www.torontopearson.com/
+    format: geojson
+    role: overlays
+    overlay_type: airport_noise
+    refresh: yearly
+    fields: { id: id, label: name }
+    min_rows: 1
+    fixture: fixtures/pearson_nef.geojson
+    live: null
+
+  - id: billy_bishop_nef
+    name: Billy Bishop airport noise contour
+    publisher: Transport Canada (traced)
+    licence: Published report; terms to confirm
+    page: https://www.billybishopairport.com/
+    format: geojson
+    role: overlays
+    overlay_type: airport_noise
+    refresh: yearly
+    fields: { id: id, label: name }
+    min_rows: 1
+    fixture: fixtures/billy_bishop_nef.geojson
+    live: null
+
+  - id: trca_flood
+    name: Regulatory flood plain
+    publisher: Toronto and Region Conservation Authority
+    licence: TRCA open data terms (verify before launch)
+    page: https://trca-camaps.opendata.arcgis.com/
+    format: geojson
+    role: overlays
+    overlay_type: flood
+    coverage: true
+    refresh: quarterly
+    fields: { id: id, label: name }
+    min_rows: 1
+    fixture: fixtures/trca_flood.geojson
+    live: null
+
+  - id: cvc_flood
+    name: Floodplain (Credit Valley Conservation)
+    publisher: Credit Valley Conservation
+    licence: CVC Open Data Licence v1.0
+    page: https://geohub.cvc.ca/
+    attribution: "Contains information made available under Credit Valley Conservation's Open Data Licence v1.0."
+    format: geojson
+    role: overlays
+    overlay_type: flood
+    coverage: true
+    refresh: quarterly
+    fields: { id: id, label: name }
+    min_rows: 0
+    fixture: null
+    live: null
+
+  - id: flood_coverage
+    name: Flood map coverage areas
+    publisher: TRCA; Credit Valley Conservation
+    licence: As above
+    page: https://trca.ca/
+    format: geojson
+    role: coverage
+    refresh: quarterly
+    fields: { id: id, label: name, authority: authority, available: available }
+    min_rows: 1
+    fixture: fixtures/flood_coverage.geojson
+    live: null
+
+  - id: cmhc_rents
+    name: Rental Market Survey (average rent by zone and bedroom count)
+    publisher: Canada Mortgage and Housing Corporation
+    licence: CMHC data licence terms
+    page: https://www03.cmhc-schl.gc.ca/hmip-pimh/
+    format: geojson
+    role: zones
+    zone_unit: cmhc_zone
+    refresh: yearly
+    fields: { code: zone_id, name: zone_name, value: rent_avg, year: year, bach: rent_bachelor, b1: rent_1br, b2: rent_2br, b3: rent_3br }
+    min_rows: 2
+    fixture: fixtures/cmhc_rents.geojson
+    live: null
+
+  - id: tor_permits
+    name: Building permits (active and cleared)
+    publisher: City of Toronto
+    licence: Open Government Licence – Toronto
+    page: https://open.toronto.ca/dataset/building-permits-active-permits/
+    format: csv
+    role: pois
+    poi_type: permit
+    refresh: monthly
+    fields: { id: PERMIT_NUM, name: STREET_NAME, address: ADDRESS, units: DWELLING_UNITS_CREATED, year: ISSUED_DATE, lat: lat, lng: lng }
+    min_rows: 10
+    fixture: fixtures/tor_permits.csv
+    live: null
+
+  - id: mis_permits
+    name: Issued building permits
+    publisher: City of Mississauga
+    licence: City of Mississauga Open Data Terms of Use (verify before launch)
+    page: https://data.mississauga.ca/
+    format: csv
+    role: pois
+    poi_type: permit
+    refresh: monthly
+    fields: { id: BP_NO, name: ADDRESS, address: ADDRESS, units: RES_UNITS, year: ISSUE_DATE, lat: LATITUDE, lng: LONGITUDE }
+    min_rows: 5
+    fixture: fixtures/mis_permits.csv
+    live: null
+
+  - id: ised_broadband
+    name: National Broadband Data (availability by 250 m road segment)
+    publisher: Innovation, Science and Economic Development Canada
+    licence: Open Government Licence – Canada
+    page: https://open.canada.ca/data/en/dataset/00a331db-121b-445d-b119-35dbbe3eedd9
+    format: csv
+    role: pois
+    poi_type: broadband
+    refresh: quarterly
+    fields: { id: id, name: technology, lat: lat, lng: lng, max_down: max_down_mbps, meets: meets_50_10, year: year }
+    min_rows: 10
+    fixture: fixtures/ised_broadband.csv
+    live: null
+
+  - id: landsat_lst
+    name: Landsat Collection 2 surface temperature (summer composite)
+    publisher: U.S. Geological Survey
+    licence: Public domain (US Government work)
+    page: https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature
+    attribution: "Landsat imagery courtesy of the U.S. Geological Survey."
+    format: geotiff
+    role: grid
+    refresh: yearly
+    years: "2022, 2023, 2024 (summer, cloud-free scenes)"
+    min_rows: 50
+    fixture: fixtures/landsat_lst.tif
+    live: null
+
+  - id: tree_canopy
+    name: Tree canopy
+    publisher: City of Toronto; City of Mississauga
+    licence: Open Government Licence – Toronto; City of Mississauga terms
+    page: https://open.toronto.ca/
+    format: csv
+    role: zones
+    zone_unit: area
+    refresh: yearly
+    fields: { code: area_id, value: canopy_pct, year: year }
+    min_rows: 5
+    fixture: fixtures/tree_canopy.csv
+    live: null

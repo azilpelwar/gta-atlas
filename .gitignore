@@ -12,3 +12,9 @@ test-results/
 
 # Load-bench scratch (fixture may hold short-lived tokens); load/results/ is kept
 load/.bench/
+
+# GTA Atlas data (built versions, raw downloads)
+data/
+raw/
+web/dist/
+*.tsbuildinfo

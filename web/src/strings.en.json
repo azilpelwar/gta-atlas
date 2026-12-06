@@ -1,0 +1,229 @@
+{
+  "app": {
+    "name": "GTA Atlas",
+    "tagline": "Compare Toronto and Mississauga neighbourhoods with public data",
+    "cities": "Toronto and Mississauga"
+  },
+  "search": {
+    "label": "Search an address, postal code or neighbourhood",
+    "placeholder": "Address, postal code or neighbourhood",
+    "noResults": "No results in Toronto or Mississauga.",
+    "tip": "Tip: try a postal code, like M4M 1A1.",
+    "unavailable": "Search is unavailable. You can still browse the map.",
+    "geocoderDown": "Address search is unavailable right now. Neighbourhood names still work.",
+    "approximate": "Approximate location from postal code"
+  },
+  "welcome": {
+    "title": "What matters to you?",
+    "body": "Pick a few priorities and the map colours each area by how well it matches, ranked within each city.",
+    "show": "Show me",
+    "skip": "Skip",
+    "note": "Data from the City of Toronto, City of Mississauga, Ontario, Statistics Canada and others."
+  },
+  "priorities": {
+    "title": "My priorities",
+    "weight": "Weight",
+    "clear": "Clear",
+    "set": "Set priorities",
+    "off": "Off",
+    "notScored": "{chip} not scored in {city}: {reason}"
+  },
+  "legend": {
+    "withinCity": "Ranked within each city",
+    "noData": "No data",
+    "lowConf": "Low confidence",
+    "viewTable": "View as table",
+    "sources": "Sources",
+    "matchTitle": "My match",
+    "matchLabel": "Match score out of 100, ranked within each city",
+    "notEnough": "Not enough data"
+  },
+  "panel": {
+    "close": "Close area panel",
+    "compare": "Compare",
+    "inCompare": "In compare",
+    "share": "Share",
+    "report": "Report a problem",
+    "cityMedian": "{city} median {value}",
+    "notAvailable": "Not available for this area",
+    "suppressed": "Hidden by the publisher to protect privacy",
+    "lowConfidence": "Low confidence",
+    "stale": "Could not refresh; showing the last good data",
+    "couldNotLoad": "Couldn't load this area.",
+    "retry": "Try again",
+    "sourcesTitle": "Sources",
+    "updated": "Data updated {date}",
+    "match": "Match {score} / 100, ranked within {city}",
+    "partialMatch": "Partial match: {used} of {chosen} priorities",
+    "nearbyPermits": "Larger building permits nearby",
+    "censusTract": "Census tracts are small areas of about 2,500 to 8,000 people defined by Statistics Canada."
+  },
+  "nearby": {
+    "title": "Near this address",
+    "elementary": "Elementary schools",
+    "secondary": "Secondary schools",
+    "boardNote": "Confirm your designated school with the board",
+    "straightLine": "Distances are straight-line, not walking routes.",
+    "eqaoHidden": "Results hidden",
+    "outside": "This point is outside Toronto and Mississauga. Schools are shown; other data covers the two cities only."
+  },
+  "costs": {
+    "title": "Costs",
+    "price": "Purchase price",
+    "assessed": "Assessed value (optional)",
+    "assessedHint": "From your MPAC notice. If left empty, the price is used.",
+    "ftb": "First-time buyer",
+    "empty": "Enter a price to estimate costs",
+    "ontario": "Ontario land transfer tax",
+    "toronto": "Toronto municipal land transfer tax",
+    "rebate": "First-time buyer rebate",
+    "total": "Land transfer tax due on closing",
+    "propertyTax": "Estimated annual property tax",
+    "asOf": "Rates as of {date}. Estimates only; your lawyer confirms the final amounts.",
+    "prices": "Recent prices (TRREB, opens in new tab)",
+    "priceError": "Enter a whole dollar amount from $1 to $50,000,000"
+  },
+  "report": {
+    "title": "Report a problem",
+    "metric": "Which number? (optional)",
+    "metricAny": "General / not sure",
+    "comment": "What looks wrong?",
+    "email": "Email (optional, only if you want a reply)",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "thanks": "Thanks. We'll check this within 14 days."
+  },
+  "compare": {
+    "title": "Compare areas",
+    "tray": "Compare",
+    "open": "Compare {n}",
+    "empty": "Add areas with + Compare",
+    "better": "Better",
+    "mixed": "These areas are in different cities. Percentiles are ranked within each city, so only raw values are shown.",
+    "replace": "You can compare up to 3 areas. Choose one to replace.",
+    "remove": "Remove {name} from compare",
+    "close": "Close",
+    "newKind": "Census tracts and neighbourhoods can't be compared together, so a new comparison was started."
+  },
+  "map": {
+    "zoomIn": "Zoom in to Toronto or Mississauga",
+    "error": "Map couldn't load.",
+    "retry": "Retry",
+    "listFallback": "Browse areas as a list",
+    "layers": "Map layers",
+    "overlays": "Overlays",
+    "noWebgl": "Your browser can't show the interactive map, so here is the list of areas."
+  },
+  "share": {
+    "label": "Share",
+    "copied": "Link copied"
+  },
+  "toast": {
+    "dropped": "Some parts of that link are no longer supported and were ignored."
+  },
+  "footer": {
+    "about": "About",
+    "methodology": "Methodology",
+    "sources": "Sources",
+    "privacy": "Privacy",
+    "disclaimer": "Disclaimer",
+    "accessibility": "Accessibility",
+    "areas": "All areas"
+  },
+  "pages": {
+    "about": {
+      "title": "About GTA Atlas",
+      "description": "A free, non-commercial map for people deciding where to live in Toronto and Mississauga.",
+      "body": [
+        "GTA Atlas puts public government data about Toronto and Mississauga neighbourhoods on one map: schools, safety, transit, costs, parks, people and homes.",
+        "There is no single \"best neighbourhood\" score. You choose what matters to you, and the map shows how each area compares within its own city.",
+        "The site has no accounts, no ads and no tracking cookies. It is a personal, non-commercial project, and every number links to its source.",
+        "Other GTA cities will follow once Toronto and Mississauga are solid."
+      ]
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "What GTA Atlas stores and what it never stores.",
+      "body": [
+        "No accounts, no cookies for tracking, no ads.",
+        "Searches go to our server, which asks a public geocoder (Photon, by Komoot, built on OpenStreetMap) to find addresses. Search text is never logged. Results are cached by a one-way hash of the search text, without your IP address.",
+        "Links you share contain map position, layer and priorities, and at most a rounded point (about 100 m). They never contain an address.",
+        "If you report a problem, we store the area, your comment and the email you choose to give, and delete reports after 12 months.",
+        "Your layer and priorities are remembered in your own browser (localStorage) and never sent to us.",
+        "Photon's privacy terms: https://photon.komoot.io"
+      ]
+    },
+    "disclaimer": {
+      "title": "Disclaimer",
+      "description": "Information only.",
+      "body": [
+        "GTA Atlas is for information only. It is not real estate, legal, tax or financial advice.",
+        "Data comes from public sources that can be incomplete, out of date or wrong. Check with official sources, the school board, the city and a qualified professional before you decide anything.",
+        "Rankings compare areas within the same city only. A low rank does not mean an area is bad, and a high rank does not mean it is right for you.",
+        "Cost estimates use published rates and brackets as of the date shown; your lawyer confirms the final amounts."
+      ]
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "description": "GTA Atlas aims to meet WCAG 2.2 AA.",
+      "body": [
+        "Everything on the map can be done with a keyboard: search, choose a layer with the arrow keys, open an area and compare.",
+        "Every map colouring has a table alternative: \"View as table\" in the legend lists all areas sorted by the active measure.",
+        "Colours are colour-blind safe and never the only way information is shown: values, labels and text always accompany them.",
+        "The site follows your system's light or dark setting and reduced-motion preference.",
+        "If something does not work for you, use \"Report a problem\" on any area and tell us."
+      ]
+    },
+    "methodology": {
+      "title": "Methodology",
+      "description": "How the numbers and the colours are made.",
+      "sections": [
+        {
+          "title": "Areas",
+          "body": "Toronto uses the City's 158 neighbourhoods. Mississauga uses the City's character areas. When you zoom in, both cities switch to census tracts (small areas of about 2,500 to 8,000 people). Crime and collisions in Toronto switch to small hexagons at street level; crime in Mississauga is published by Peel police division only."
+        },
+        {
+          "title": "Rates",
+          "body": "Counts are turned into rates so big and small areas compare fairly: crimes per 1,000 residents (3-year average), serious collisions per 1,000 residents (5-year total), park hectares per 1,000 residents, and so on. Distances are straight-line from the area's centre."
+        },
+        {
+          "title": "Ranked within each city",
+          "body": "Each area's percentile is computed among areas of the same kind in the same city. Toronto areas are never ranked against Mississauga areas. Colours split each city's areas into five equal-sized groups, after trimming the most extreme 1% at each end so one outlier does not flatten the map."
+        },
+        {
+          "title": "My match",
+          "body": "Pick priorities and set a weight from 0 to 3 for each. Each priority's score is the average of its input percentiles, turned so 100 is best. My match is the weighted average of your priorities, shown as \"Match 78 / 100\". If an area is missing an input, that input drops out and the weights are rebalanced. If fewer than half of your priorities have data, the area shows \"Not enough data\". A layer with fewer than 10 areas in a city (for example Mississauga crime by police division) does not feed My match in that city."
+        },
+        {
+          "title": "Low confidence",
+          "body": "Areas with fewer than 500 residents, and crime or collision figures based on fewer than 10 events, are drawn with hatching and left out of the colour breaks, because per-resident rates are misleading there."
+        },
+        {
+          "title": "People and origins",
+          "body": "Census details about languages, immigration and origins appear in the area panel for information only. They are never a map colour, never a filter and never part of any score."
+        },
+        {
+          "title": "Census 2026",
+          "body": "Census topics switch from 2021 to 2026 one by one as Statistics Canada releases them. Each number shows its own year, and a topic never mixes years."
+        },
+        {
+          "title": "Refresh",
+          "body": "Crime, permits and transit refresh monthly or quarterly; schools yearly; census topics when released. A failed refresh keeps the last good data and marks it in the panel."
+        }
+      ]
+    },
+    "sources": {
+      "title": "Sources",
+      "description": "Every dataset on the map, who publishes it, and how current it is."
+    },
+    "areas": {
+      "title": "All areas",
+      "description": "Every neighbourhood and character area, sorted by the selected measure."
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "That page doesn't exist. It may have moved.",
+      "action": "Back to the map"
+    }
+  }
+}

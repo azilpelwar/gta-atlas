@@ -1,0 +1,203 @@
+/**
+ * Pipeline end to end on the bundled fixtures, in its own database (app_pipeline_test): golden values, idempotent
+ * rebuilds, stale fallback for a failed source, failed builds that leave the live version alone, approve/rollback,
+ * and the tile contract (no L13, hidden values never coloured as data).
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import path from 'node:path';
+import { cp, mkdir, readFile, rm, writeFile, readlink } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
+import pg from 'pg';
+import { PMTiles, type Source, type RangeResponse } from 'pmtiles';
+import { VectorTile } from '@mapbox/vector-tile';
+import { PbfReader } from 'pbf';
+import { migrate } from '../../src/db/migrate.js';
+import { runBuild, type BuildOptions } from '../../pipeline/build.js';
+import { approve, rollback } from '../../pipeline/versions.js';
+import { silentLogger } from '../../pipeline/util.js';
+import { createMailer } from '../../src/lib/mailer.js';
+import { ensureDatabase, resetData } from '../helpers/global-setup.js';
+
+const URL_ = (process.env.DATABASE_URL ?? '').replace(/\/app_test$/, '/app_pipeline_test');
+const ROOT = path.resolve('.harness/test-data/pipeline');
+const DATA = path.join(ROOT, 'data');
+const RAW = path.join(ROOT, 'raw');
+let pool: pg.Pool;
+
+const base = (over: Partial<BuildOptions> = {}): BuildOptions => ({
+  databaseUrl: URL_, mode: 'fixtures', repoDir: path.resolve('.'), configDir: path.resolve('config'), dataDir: DATA, rawDir: RAW,
+  autoApprove: true, stamp: '20261206', builtAt: '2026-12-06T03:00:00.000Z', log: silentLogger,
+  mailer: createMailer({ MAILER: 'memory', SMTP_URL: '', ALERT_EMAIL_TO: '', ALERT_EMAIL_FROM: '' }), ...over,
+});
+
+class FileSource implements Source {
+  constructor(private buf: Buffer) {}
+  getKey() { return 'f'; }
+  async getBytes(offset: number, length: number): Promise<RangeResponse> {
+    const b = this.buf.subarray(offset, offset + length);
+    return { data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer };
+  }
+}
+
+beforeAll(async () => {
+  await ensureDatabase(URL_);
+  await migrate(URL_);
+  await resetData(URL_);
+  await rm(ROOT, { recursive: true, force: true });
+  pool = new pg.Pool({ connectionString: URL_, max: 2 });
+});
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('fixture build', () => {
+  let first: Awaited<ReturnType<typeof runBuild>>;
+  beforeAll(async () => {
+    first = await runBuild(base());
+  });
+
+  it('builds and approves a version', async () => {
+    expect(first.status).toBe('live');
+    expect(first.version).toBe('v20261206');
+    expect(await readlink(path.join(DATA, 'live'))).toBe('v20261206');
+    const counts = (await pool.query(`SELECT unit, count(*)::int AS n FROM areas WHERE version = 'v20261206' GROUP BY unit ORDER BY unit`)).rows;
+    expect(counts).toEqual([{ unit: 'ct', n: 44 }, { unit: 'mis_area', n: 10 }, { unit: 'peel_div', n: 2 }, { unit: 'tor_nbhd', n: 12 }]);
+  });
+
+  it('matches the golden values for key metrics', async () => {
+    const golden = JSON.parse(await readFile(path.resolve('test/pipeline/golden/fixture-metrics.json'), 'utf8')) as Record<string, unknown>;
+    const rows = (await pool.query(
+      `SELECT area_id || '|' || metric_id AS k, value, pct_city, class, status FROM area_metrics
+        WHERE version = 'v20261206' AND area_id IN ('tor_nbhd_070', 'tor_nbhd_168', 'mis_area_meadowvale', 'ct_5350004.00', 'peel_div_11')
+        ORDER BY 1`,
+    )).rows;
+    const actual = Object.fromEntries(rows.map((r) => [r.k, { value: r.value, pct_city: r.pct_city, class: r.class, status: r.status }]));
+    if (process.env.UPDATE_GOLDEN === '1') {
+      await writeFile(path.resolve('test/pipeline/golden/fixture-metrics.json'), JSON.stringify(actual, null, 1) + '\n');
+    }
+    expect(actual).toEqual(golden);
+  });
+
+  it('never stores a hidden value as a number (E-07)', async () => {
+    const r = await pool.query(`SELECT count(*)::int AS n FROM area_metrics WHERE status IN ('suppressed','not_available') AND value IS NOT NULL`);
+    expect(r.rows[0].n).toBe(0);
+  });
+
+  it('writes area JSON, pages, sitemap and robots.txt', async () => {
+    const rec = JSON.parse(await readFile(path.join(DATA, 'v20261206', 'areas', 'tor_nbhd_070.json'), 'utf8'));
+    expect(rec.name).toBe('South Riverdale');
+    const page = await readFile(path.join(DATA, 'v20261206', 'pages', 'toronto', 'south-riverdale', 'index.html'), 'utf8');
+    expect(page).toContain('<h1');
+    expect(page).toContain('South Riverdale');
+    expect(await readFile(path.join(DATA, 'v20261206', 'sitemap.xml'), 'utf8')).toContain('/toronto/south-riverdale');
+    expect(await readFile(path.join(DATA, 'v20261206', 'robots.txt'), 'utf8')).toContain('Sitemap:');
+  });
+
+  it('writes tiles with class properties, no L13, and hidden values marked as no data', async () => {
+    const pm = new PMTiles(new FileSource(await readFile(path.join(DATA, 'v20261206', 'areas.pmtiles'))));
+    const header = await pm.getHeader();
+    expect(header.minZoom).toBe(8);
+    const z = 12;
+    const n = 2 ** z;
+    const x = Math.floor(((-79.325 + 180) / 360) * n);
+    const latRad = (43.70 * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n);
+    const t = await pm.getZxy(z, x, y);
+    expect(t).toBeDefined();
+    const raw = new Uint8Array(t!.data);
+    const bytes = raw[0] === 0x1f && raw[1] === 0x8b ? gunzipSync(raw) : raw;
+    const vt = new VectorTile(new PbfReader(bytes));
+    expect(Object.keys(vt.layers)).toContain('tor_nbhd');
+    const layer = vt.layers.tor_nbhd!;
+    const props = Array.from({ length: layer.length }, (_, i) => layer.feature(i).properties);
+    const sr = props.find((p) => p.name === 'South Riverdale')!;
+    expect(sr).toBeDefined();
+    expect(sr).toHaveProperty('c_l03');
+    expect(Object.keys(sr).some((k) => k.endsWith('l13'))).toBe(false);
+    for (const p of props) for (const [k, v] of Object.entries(p)) if (k.startsWith('c_')) expect(Number(v)).toBeLessThanOrEqual(6);
+  });
+
+  it('a rebuild with unchanged inputs is discarded as no_change (idempotent)', async () => {
+    const again = await runBuild(base());
+    expect(again.status).toBe('no_change');
+    expect(again.version).toBe('v20261206');
+    const versions = (await pool.query(`SELECT version FROM data_versions ORDER BY version`)).rows.map((r) => r.version);
+    expect(versions).toEqual(['v20261206']);
+  });
+});
+
+describe('failures and fallbacks', () => {
+  it('keeps the live version when a required boundary source is missing, and sends an alert', async () => {
+    const mailer = createMailer({ MAILER: 'memory', SMTP_URL: '', ALERT_EMAIL_TO: '', ALERT_EMAIL_FROM: '' });
+    const res = await runBuild(base({ mailer, configOverride: (c) => ({ ...c, sources: c.sources.map((s) => (s.id === 'tor_nbhd' ? { ...s, fixture: null } : s)) }) }));
+    expect(res.status).toBe('failed');
+    expect(mailer.sent[0]!.subject).toContain('failed');
+    const live = (await pool.query(`SELECT version FROM data_versions WHERE status = 'live'`)).rows;
+    expect(live).toEqual([{ version: 'v20261206' }]);
+  });
+
+  it('falls back to the last good file when a live download fails, and marks the source stale (E-09)', async () => {
+    // Live mode: every source comes from a manual drop-in copy of its fixture, except tps_mci which has a URL that fails.
+    const cfgDir = path.resolve('config');
+    const { loadPipelineConfig } = await import('../../pipeline/config.js');
+    const cfg = await loadPipelineConfig(cfgDir);
+    for (const s of cfg.sources) {
+      if (!s.fixture) continue;
+      const dir = s.id === 'tps_mci' ? path.join(RAW, s.id, '20261201') : path.join(RAW, s.id, 'manual');
+      await mkdir(dir, { recursive: true });
+      const file = path.basename(s.fixture);
+      await cp(path.resolve(s.fixture), path.join(dir, file));
+      if (s.id === 'tps_mci') {
+        await writeFile(path.join(dir, 'meta.json'), JSON.stringify({ url: 'https://example.invalid/mci.csv', fetched_at: '2026-12-01T00:00:00.000Z', checksum: 'x', file, bytes: 1, rows: 0 }));
+        await writeFile(path.join(dir, '.ok'), '');
+      }
+    }
+    const failing = (async () => { throw new Error('connection reset'); }) as unknown as typeof fetch;
+    const res = await runBuild(base({
+      mode: 'live', stamp: '20261207', fetchImpl: failing, timeoutMs: 1000, autoApprove: false,
+      // Fixture extracts are far below the real min_rows, so the row floor is lifted here.
+      configOverride: (c) => ({ ...c, sources: c.sources.map((s) => ({ ...s, min_rows: 0, live: s.id === 'tps_mci' ? 'https://example.invalid/mci.csv' : null })) }),
+    }));
+    expect(res.error ?? res.status).toBe('staged');
+    const mci = res.sources.find((s) => s.id === 'tps_mci')!;
+    expect(mci.status).toBe('stale');
+    expect(res.alerts.some((a) => a.startsWith('tps_mci'))).toBe(true);
+    const stale = await pool.query(`SELECT count(*)::int AS n FROM area_metrics WHERE version = $1 AND metric_id = 'crime_rate' AND status = 'stale'`, [res.version]);
+    expect(stale.rows[0].n).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('marks metrics from a source that failed to load as not_available, never as 0 (D-127)', async () => {
+    // Same live drop-ins as above, minus the childcare file: the source is missing and has no last good copy.
+    await rm(path.join(RAW, 'ont_childcare'), { recursive: true, force: true });
+    const failing = (async () => { throw new Error('connection reset'); }) as unknown as typeof fetch;
+    const res = await runBuild(base({
+      mode: 'live', stamp: '20261208', fetchImpl: failing, timeoutMs: 1000, autoApprove: false,
+      configOverride: (c) => ({ ...c, sources: c.sources.map((s) => ({ ...s, min_rows: 0, live: null })) }),
+    }));
+    expect(res.error ?? res.status).toBe('staged');
+    expect(res.sources.find((s) => s.id === 'ont_childcare')!.status).toBe('missing');
+    const r = await pool.query(
+      `SELECT count(*) FILTER (WHERE status <> 'not_available' OR value IS NOT NULL)::int AS shown, count(*)::int AS n
+         FROM area_metrics WHERE version = $1 AND metric_id = 'childcare_count_1km'`, [res.version]);
+    expect(r.rows[0].n).toBeGreaterThan(0);
+    expect(r.rows[0].shown).toBe(0);
+    const kept = await pool.query(`SELECT count(*)::int AS n FROM area_metrics WHERE version = $1 AND metric_id = 'eqao_avg' AND value IS NOT NULL`, [res.version]);
+    expect(kept.rows[0].n).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('approves a staged version and rolls back to the previous one', async () => {
+    const staged = (await pool.query(`SELECT version FROM data_versions WHERE status = 'staged' ORDER BY version DESC LIMIT 1`)).rows[0].version as string;
+    await approve(pool, DATA, staged);
+    expect((await pool.query(`SELECT version FROM data_versions WHERE status = 'live'`)).rows[0].version).toBe(staged);
+    expect(await readlink(path.join(DATA, 'live'))).toBe(staged);
+    const back = await rollback(pool, DATA);
+    expect(back).toBe('v20261206');
+    expect(await readlink(path.join(DATA, 'live'))).toBe('v20261206');
+    const live = (await pool.query(`SELECT count(*)::int AS n FROM data_versions WHERE status = 'live'`)).rows[0].n;
+    expect(live).toBe(1);
+  });
+
+  it('refuses two live versions at the database level', async () => {
+    await expect(pool.query(`UPDATE data_versions SET status = 'live'`)).rejects.toThrow();
+  });
+});

@@ -1,0 +1,1016 @@
+{
+ "ct_5350004.00|amenity_count": {
+  "value": 0,
+  "pct_city": 0,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|childcare_count_1km": {
+  "value": 0,
+  "pct_city": 31,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|childcare_spaces_per_100": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|community_dist_m": {
+  "value": 2738,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|crime_rate": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|density": {
+  "value": 703.24,
+  "pct_city": 28.6,
+  "class": 1,
+  "status": "ok"
+ },
+ "ct_5350004.00|detached_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|eqao_avg": {
+  "value": 66.8,
+  "pct_city": 23.8,
+  "class": 1,
+  "status": "ok"
+ },
+ "ct_5350004.00|families_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|flood_share": {
+  "value": 0,
+  "pct_city": 45.2,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|frequent_stops_500m": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|grocery_count_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|grocery_dist_m": {
+  "value": 1928,
+  "pct_city": 95.2,
+  "class": 4,
+  "status": "ok"
+ },
+ "ct_5350004.00|health_count_2km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|heat_delta_c": {
+  "value": -0.7,
+  "pct_city": 23.8,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|highway_dist_m": {
+  "value": 4632,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|home_value_median": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "suppressed"
+ },
+ "ct_5350004.00|hospital_dist_m": {
+  "value": 5148,
+  "pct_city": 76.2,
+  "class": 3,
+  "status": "ok"
+ },
+ "ct_5350004.00|income_avg": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|income_median": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "suppressed"
+ },
+ "ct_5350004.00|internet_50_10_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|ksi_rate": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|library_dist_m": {
+  "value": 1044,
+  "pct_city": 9.5,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|low_income_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|major_permits_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|median_age": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|nef_share": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|new_units_5y": {
+  "value": 39,
+  "pct_city": 57.1,
+  "class": 2,
+  "status": "ok"
+ },
+ "ct_5350004.00|noise_score": {
+  "value": 0,
+  "pct_city": 31,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|onramp_dist_m": {
+  "value": 4632,
+  "pct_city": 47.6,
+  "class": 2,
+  "status": "ok"
+ },
+ "ct_5350004.00|owner_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|park_500m_share": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|park_ha_per_1000": {
+  "value": 0,
+  "pct_city": 16.7,
+  "class": 0,
+  "status": "ok"
+ },
+ "ct_5350004.00|pop_change_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "ct_5350004.00|population": {
+  "value": 6294,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|rail_dist_m": {
+  "value": 8399,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "ct_5350004.00|rent_avg": {
+  "value": 1980,
+  "pct_city": 40.5,
+  "class": 1,
+  "status": "ok"
+ },
+ "ct_5350004.00|shelter_30_pct": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "suppressed"
+ },
+ "ct_5350004.00|transit_dist_m": {
+  "value": 3672,
+  "pct_city": 76.2,
+  "class": 3,
+  "status": "ok"
+ },
+ "ct_5350004.00|unemployment_rate": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "mis_area_meadowvale|amenity_count": {
+  "value": 2,
+  "pct_city": 33.3,
+  "class": 1,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|canopy_pct": {
+  "value": 28.2,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|childcare_count_1km": {
+  "value": 0,
+  "pct_city": 27.8,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|childcare_spaces_per_100": {
+  "value": 20.6,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|community_dist_m": {
+  "value": 7007,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|crime_rate": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "mis_area_meadowvale|density": {
+  "value": 361.82,
+  "pct_city": 66.7,
+  "class": 3,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|detached_pct": {
+  "value": 46.52,
+  "pct_city": 55.6,
+  "class": 2,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|eqao_avg": {
+  "value": 70.3,
+  "pct_city": 55.6,
+  "class": 2,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|families_pct": {
+  "value": 33.73,
+  "pct_city": 77.8,
+  "class": 3,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|flood_share": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "mis_area_meadowvale|frequent_stops_500m": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|grocery_count_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|grocery_dist_m": {
+  "value": 1426,
+  "pct_city": 88.9,
+  "class": 4,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|health_count_2km": {
+  "value": 1,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|heat_delta_c": {
+  "value": -0.5,
+  "pct_city": 11.1,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|highway_dist_m": {
+  "value": 1109,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|home_value_median": {
+  "value": 1157000,
+  "pct_city": 55.6,
+  "class": 2,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|hospital_dist_m": {
+  "value": 229,
+  "pct_city": 0,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|income_avg": {
+  "value": 146700,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|income_median": {
+  "value": 113900,
+  "pct_city": 66.7,
+  "class": 3,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|internet_50_10_pct": {
+  "value": 100,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|ksi_rate": {
+  "value": null,
+  "pct_city": null,
+  "class": null,
+  "status": "not_available"
+ },
+ "mis_area_meadowvale|library_dist_m": {
+  "value": 3951,
+  "pct_city": 33.3,
+  "class": 1,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|low_income_pct": {
+  "value": 12.32,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|major_permits_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|median_age": {
+  "value": 37.63,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|nef_share": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|new_units_5y": {
+  "value": 3,
+  "pct_city": 11.1,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|noise_score": {
+  "value": 14.8,
+  "pct_city": 22.2,
+  "class": 1,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|onramp_dist_m": {
+  "value": 3415,
+  "pct_city": 55.6,
+  "class": 2,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|owner_pct": {
+  "value": 69.46,
+  "pct_city": 66.7,
+  "class": 3,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|park_500m_share": {
+  "value": 20.2,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|park_ha_per_1000": {
+  "value": 16.15,
+  "pct_city": 66.7,
+  "class": 3,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|pop_change_pct": {
+  "value": -0.12,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|population": {
+  "value": 7772,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|rail_dist_m": {
+  "value": 2719,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|rent_avg": {
+  "value": 1760,
+  "pct_city": 22.2,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|shelter_30_pct": {
+  "value": 25.28,
+  "pct_city": 11.1,
+  "class": 0,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|transit_dist_m": {
+  "value": 1812,
+  "pct_city": 22.2,
+  "class": 1,
+  "status": "ok"
+ },
+ "mis_area_meadowvale|unemployment_rate": {
+  "value": 6.73,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "peel_div_11|crime_count_year": {
+  "value": 2840,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "peel_div_11|crime_rate": {
+  "value": 81.78,
+  "pct_city": null,
+  "class": 4,
+  "status": "ok"
+ },
+ "tor_nbhd_070|amenity_count": {
+  "value": 4,
+  "pct_city": 75,
+  "class": 3,
+  "status": "ok"
+ },
+ "tor_nbhd_070|canopy_pct": {
+  "value": 18.5,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|childcare_count_1km": {
+  "value": 0,
+  "pct_city": 30,
+  "class": 0,
+  "status": "ok"
+ },
+ "tor_nbhd_070|childcare_spaces_per_100": {
+  "value": 35.7,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|community_dist_m": {
+  "value": 3152,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_count_3yr": {
+  "value": 367,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|crime_rate": {
+  "value": 15.98,
+  "pct_city": 50,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|density": {
+  "value": 427.65,
+  "pct_city": 30,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|detached_pct": {
+  "value": 22.74,
+  "pct_city": 50,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|eqao_avg": {
+  "value": 77.3,
+  "pct_city": 100,
+  "class": 4,
+  "status": "ok"
+ },
+ "tor_nbhd_070|families_pct": {
+  "value": 26.46,
+  "pct_city": 60,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|flood_share": {
+  "value": 0,
+  "pct_city": 40,
+  "class": 0,
+  "status": "ok"
+ },
+ "tor_nbhd_070|frequent_stops_500m": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|grocery_count_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|grocery_dist_m": {
+  "value": 1139,
+  "pct_city": 80,
+  "class": 3,
+  "status": "ok"
+ },
+ "tor_nbhd_070|health_count_2km": {
+  "value": 1,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|heat_delta_c": {
+  "value": -0.5,
+  "pct_city": 60,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|highway_dist_m": {
+  "value": 2418,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|home_value_median": {
+  "value": 1058000,
+  "pct_city": 30,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|hospital_dist_m": {
+  "value": 3600,
+  "pct_city": 40,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|income_avg": {
+  "value": 135200,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|income_median": {
+  "value": 95500,
+  "pct_city": 50,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|internet_50_10_pct": {
+  "value": 100,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|ksi_count_5yr": {
+  "value": 19,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|ksi_rate": {
+  "value": 2.482,
+  "pct_city": 40,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|library_dist_m": {
+  "value": 4320,
+  "pct_city": 80,
+  "class": 3,
+  "status": "ok"
+ },
+ "tor_nbhd_070|low_income_pct": {
+  "value": 17.29,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|major_permits_1km": {
+  "value": 1,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|median_age": {
+  "value": 45.75,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|nef_share": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|new_units_5y": {
+  "value": 59,
+  "pct_city": 40,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|noise_score": {
+  "value": 0,
+  "pct_city": 35,
+  "class": 0,
+  "status": "ok"
+ },
+ "tor_nbhd_070|onramp_dist_m": {
+  "value": 2418,
+  "pct_city": 30,
+  "class": 1,
+  "status": "ok"
+ },
+ "tor_nbhd_070|owner_pct": {
+  "value": 45.9,
+  "pct_city": 55,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|park_500m_share": {
+  "value": 16.8,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|park_ha_per_1000": {
+  "value": 8.35,
+  "pct_city": 60,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|pop_change_pct": {
+  "value": 1.46,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|population": {
+  "value": 7655,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|rail_dist_m": {
+  "value": 1012,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_070|rent_avg": {
+  "value": 2150,
+  "pct_city": 80,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|shelter_30_pct": {
+  "value": 33.1,
+  "pct_city": 60,
+  "class": 2,
+  "status": "ok"
+ },
+ "tor_nbhd_070|transit_dist_m": {
+  "value": 864,
+  "pct_city": 10,
+  "class": 0,
+  "status": "ok"
+ },
+ "tor_nbhd_070|unemployment_rate": {
+  "value": 8.78,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_168|amenity_count": {
+  "value": 2,
+  "pct_city": null,
+  "class": 1,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|canopy_pct": {
+  "value": 17.7,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|childcare_count_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|childcare_spaces_per_100": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|community_dist_m": {
+  "value": 1705,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|crime_count_3yr": {
+  "value": 121,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_168|crime_rate": {
+  "value": 206.84,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|density": {
+  "value": 10.89,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|detached_pct": {
+  "value": 2.99,
+  "pct_city": null,
+  "class": 1,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|eqao_avg": {
+  "value": 73,
+  "pct_city": null,
+  "class": 3,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|families_pct": {
+  "value": 2.99,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|flood_share": {
+  "value": 20,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|frequent_stops_500m": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|grocery_count_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|grocery_dist_m": {
+  "value": 2167,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|health_count_2km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|heat_delta_c": {
+  "value": 2.9,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|highway_dist_m": {
+  "value": 1613,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|home_value_median": {
+  "value": 670000,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|hospital_dist_m": {
+  "value": 2063,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|income_avg": {
+  "value": 62700,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|income_median": {
+  "value": 51800,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|internet_50_10_pct": {
+  "value": 100,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|ksi_count_5yr": {
+  "value": 10,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_168|ksi_rate": {
+  "value": 51.282,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|library_dist_m": {
+  "value": 538,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|low_income_pct": {
+  "value": 19.57,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|major_permits_1km": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|median_age": {
+  "value": 36.76,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|nef_share": {
+  "value": 6,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|new_units_5y": {
+  "value": 27,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|noise_score": {
+  "value": 15,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|onramp_dist_m": {
+  "value": 2243,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|owner_pct": {
+  "value": 28.36,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|park_500m_share": {
+  "value": 0,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|park_ha_per_1000": {
+  "value": 0,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|pop_change_pct": {
+  "value": -2.01,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|population": {
+  "value": 195,
+  "pct_city": null,
+  "class": null,
+  "status": "ok"
+ },
+ "tor_nbhd_168|rail_dist_m": {
+  "value": 804,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|rent_avg": {
+  "value": 2150,
+  "pct_city": null,
+  "class": 2,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|shelter_30_pct": {
+  "value": 48.76,
+  "pct_city": null,
+  "class": 4,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|transit_dist_m": {
+  "value": 814,
+  "pct_city": null,
+  "class": 0,
+  "status": "low_confidence"
+ },
+ "tor_nbhd_168|unemployment_rate": {
+  "value": 12.33,
+  "pct_city": null,
+  "class": null,
+  "status": "low_confidence"
+ }
+}

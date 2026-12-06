@@ -1,0 +1,108 @@
+import { Link } from 'react-router';
+import type { City, LayerMeta, Meta } from '@/api/types';
+import { Icon } from '@/components/ui';
+import { MAP_NEUTRAL, rampFor, type ThemeName } from '@/design/tokens';
+import { fmtShort, CITY_LABEL, UNIT_LABEL } from '@/lib/format';
+import { S } from '@/lib/strings';
+
+/** FR-06: 5 classes with value ranges per city, "Ranked within each city", year, caveat, no data and low confidence. */
+export function Legend({ meta, active, theme, zoom, overlays, tableHref }: { meta: Meta; active: LayerMeta | 'match'; theme: ThemeName; zoom: number; overlays: string[]; tableHref: string }) {
+  const n = MAP_NEUTRAL[theme];
+  const ramp = rampFor(active === 'match' ? 'match' : active.ramp, theme);
+  const unitAtZoom = (city: City, l: LayerMeta): string | null => {
+    const units = l.units[city] ?? [];
+    if (units.includes('hex') && zoom >= meta.zoom.hex_from) return 'hex';
+    if (units.includes('ct') && zoom >= meta.zoom.ct_from) return 'ct';
+    return units.find((u) => u !== 'ct' && u !== 'hex') ?? null;
+  };
+  const onOverlays = meta.overlays.filter((o) => overlays.includes(o.id));
+
+  return (
+    <section aria-labelledby="legend-title" className="map-float w-[300px] max-w-[calc(100vw-24px)] p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id="legend-title" className="text-[15px] font-medium tracking-tight text-ds-text">
+            {active === 'match' ? S.legend.matchTitle : active.name}
+          </h2>
+          <p className="mt-0.5 text-[13px] leading-snug text-ds-muted">{active === 'match' ? S.legend.matchLabel : active.legend_label}</p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+        {ramp.map((c) => (
+          <span key={c} className="flex-1" style={{ background: c }} />
+        ))}
+      </div>
+      {active === 'match' ? (
+        <div className="mt-1 flex justify-between text-[12px] tabular-nums text-ds-muted">
+          <span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span>
+        </div>
+      ) : (
+        (['toronto', 'mississauga'] as City[]).map((city) => {
+          const unit = unitAtZoom(city, active);
+          const breaks = unit ? active.classes[city]?.[unit] : null;
+          return (
+            <div key={city} className="mt-2">
+              <div className="flex items-baseline justify-between text-[12px] text-ds-muted">
+                <span className="font-medium text-ds-text">{CITY_LABEL[city]}</span>
+                <span>{unit ? UNIT_LABEL[unit] : ''}</span>
+              </div>
+              {breaks ? (
+                <div className="mt-0.5 grid grid-cols-6 text-[12px] tabular-nums text-ds-muted">
+                  {breaks.map((b, i) => (
+                    <span key={i} className={i === 0 ? 'text-left' : i === 5 ? 'text-right' : 'text-center'}>
+                      {fmtShort(b, active.value_unit, active.precision)}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-0.5 text-[12px] text-ds-muted">{S.legend.noData}{!active.scored[city] && unit ? ' for ranking (fewer than 10 areas)' : ''}</p>
+              )}
+            </div>
+          );
+        })
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ds-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-[3px] border border-ds-border" style={{ background: n.noData }} aria-hidden="true" />
+          {S.legend.noData}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-3 w-3 rounded-[3px] border border-ds-border"
+            style={{ background: `repeating-linear-gradient(135deg, ${n.hatch} 0 1.5px, ${n.lowConf} 1.5px 4px)` }}
+            aria-hidden="true"
+          />
+          {S.legend.lowConf}
+        </span>
+        <span>{S.legend.withinCity}</span>
+      </div>
+
+      {active !== 'match' && (
+        <p className="mt-2 text-[12px] leading-snug text-ds-muted">
+          {active.year && <span className="tabular-nums">{active.year}. </span>}
+          {active.caveat}
+          {active.stale && <span className="text-ds-danger"> Showing the last good data.</span>}
+        </p>
+      )}
+      {onOverlays.length > 0 && (
+        <ul className="mt-2 space-y-0.5 border-t border-ds-border pt-2 text-[12px] text-ds-muted">
+          {onOverlays.map((o) => (
+            <li key={o.id}>
+              <span className="font-medium text-ds-text">{o.name}:</span> {o.caveat}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex items-center gap-4 border-t border-ds-border pt-3 text-[13px]">
+        <Link to={tableHref} className="inline-flex items-center gap-1.5 font-medium text-ds-accent-text hover:underline">
+          <Icon name="table" size={16} /> {S.legend.viewTable}
+        </Link>
+        <Link to="/sources" className="inline-flex items-center gap-1.5 text-ds-muted hover:text-ds-text">
+          <Icon name="database" size={16} /> {S.legend.sources}
+        </Link>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react';
+import maplibregl, { type LayerSpecification, type MapGeoJSONFeature, type StyleSpecification } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { Protocol } from 'pmtiles';
+import type { LayerMeta, Meta } from '@/api/types';
+import type { ThemeName } from '@/design/tokens';
+import { MAP_NEUTRAL } from '@/design/tokens';
+import { CLICKABLE, dataLayers, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
+
+let protocolAdded = false;
+function ensureProtocol() {
+  if (protocolAdded) return;
+  maplibregl.addProtocol('pmtiles', new Protocol().tile);
+  protocolAdded = true;
+}
+
+const BASEMAP: Record<ThemeName, string> = {
+  light: import.meta.env.VITE_BASEMAP_LIGHT || 'https://tiles.openfreemap.org/styles/positron',
+  dark: import.meta.env.VITE_BASEMAP_DARK || 'https://tiles.openfreemap.org/styles/dark',
+};
+export const GTA_BOUNDS: [number, number, number, number] = [-79.82, 43.47, -79.11, 43.86];
+const MOBILE_VIEW = { center: [-79.48, 43.64] as [number, number], zoom: 9.4 };
+
+function blankStyle(theme: ThemeName): StyleSpecification {
+  return { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': theme === 'dark' ? '#14171c' : '#eef0f3' } }] };
+}
+
+export interface HoverInfo {
+  id: string;
+  name: string;
+  unit: string;
+  city: string;
+  props: Record<string, unknown>;
+  x: number;
+  y: number;
+}
+
+export interface MapViewProps {
+  meta: Meta;
+  theme: ThemeName;
+  active: LayerMeta | 'match';
+  priorities: Record<string, number>;
+  overlays: string[];
+  selectedId: string | null;
+  compareIds: string[];
+  pin: { lat: number; lng: number } | null;
+  initialView: { center: [number, number]; zoom: number } | null;
+  focus: { bbox?: [number, number, number, number]; center?: [number, number]; zoom?: number; key: string } | null;
+  reducedMotion: boolean;
+  onHover: (h: HoverInfo | null) => void;
+  onSelect: (id: string | null, props?: Record<string, unknown>) => void;
+  onMove: (center: [number, number], zoom: number) => void;
+  onError: () => void;
+}
+
+const OUR_SOURCES = ['areas', 'points', 'overlays', 'heat'] as const;
+
+export function MapView(props: MapViewProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const [styleReady, setStyleReady] = useState(0);
+  const hoverRef = useRef<{ source: string; sourceLayer: string; id: string | number } | null>(null);
+  const pinMarker = useRef<maplibregl.Marker | null>(null);
+  // True between a style's load event and the next setStyle (isStyleLoaded() also waits for tiles).
+  const styleLoaded = useRef(false);
+
+  // Create the map once.
+  useEffect(() => {
+    ensureProtocol();
+    const p = propsRef.current;
+    const narrow = container.current!.clientWidth < 640;
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: container.current!,
+        style: BASEMAP[p.theme] === 'none' ? blankStyle(p.theme) : BASEMAP[p.theme],
+        // Phones can't fit both cities legibly, so they open on the core of the two; wider screens fit both.
+        bounds: p.initialView || narrow ? undefined : GTA_BOUNDS,
+        center: p.initialView?.center ?? (narrow ? MOBILE_VIEW.center : undefined),
+        zoom: p.initialView?.zoom ?? (narrow ? MOBILE_VIEW.zoom : undefined),
+        minZoom: 7,
+        maxZoom: 16,
+        maxBounds: [-81.2, 43.0, -78.4, 44.5],
+        attributionControl: { compact: true },
+        fadeDuration: p.reducedMotion ? 0 : 200,
+      });
+    } catch {
+      p.onError();
+      return;
+    }
+    mapRef.current = map;
+    if (import.meta.env.DEV) (window as unknown as { __atlasMap?: maplibregl.Map }).__atlasMap = map;
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.on('style.load', () => {
+      styleLoaded.current = true;
+      setStyleReady((n) => n + 1);
+    });
+    map.on('error', (e) => {
+      // A missing basemap tile is not fatal; a failed style load is.
+      if (!map.isStyleLoaded() && (e.error as { status?: number } | undefined)?.status !== 404 && !map.getStyle()?.layers?.length) propsRef.current.onError();
+    });
+    map.on('load', () => {
+      // Start with the attribution collapsed to its (i) button on small screens.
+      if (window.innerWidth < 768) container.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+    });
+    map.on('moveend', () => {
+      const c = map.getCenter();
+      propsRef.current.onMove([c.lng, c.lat], map.getZoom());
+    });
+
+    const hitLayers = CLICKABLE.map((u) => `hit-${u}`);
+    const setHover = (f: MapGeoJSONFeature | null) => {
+      const prev = hoverRef.current;
+      if (prev) map.setFeatureState(prev, { hover: false });
+      hoverRef.current = f && f.id !== undefined ? { source: 'areas', sourceLayer: f.sourceLayer!, id: f.id } : null;
+      if (hoverRef.current) map.setFeatureState(hoverRef.current, { hover: true });
+    };
+    map.on('mousemove', (e) => {
+      const layers = hitLayers.filter((l) => map.getLayer(l));
+      const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
+      if (!f) {
+        if (hoverRef.current) setHover(null);
+        map.getCanvas().style.cursor = '';
+        propsRef.current.onHover(null);
+        return;
+      }
+      if (!hoverRef.current || hoverRef.current.id !== f.id || hoverRef.current.sourceLayer !== f.sourceLayer) setHover(f);
+      map.getCanvas().style.cursor = 'pointer';
+      const pr = f.properties as Record<string, unknown>;
+      // Data layer props (classes and percentiles) come from the visible data layer at this point.
+      const dataF = map.queryRenderedFeatures(e.point).find((x) => x.layer.id.startsWith('data-fill-'));
+      propsRef.current.onHover({ id: String(pr.id), name: String(pr.name), unit: String(pr.unit ?? f.sourceLayer), city: String(pr.city), props: { ...pr, ...(dataF?.properties ?? {}) }, x: e.point.x, y: e.point.y });
+    });
+    map.on('mouseout', () => {
+      setHover(null);
+      propsRef.current.onHover(null);
+    });
+    map.on('click', (e) => {
+      const layers = hitLayers.filter((l) => map.getLayer(l));
+      const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
+      propsRef.current.onSelect(f ? String(f.properties.id) : null, f?.properties as Record<string, unknown> | undefined);
+    });
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Theme: swap the basemap; our layers are re-added on style.load.
+  const themeRef = useRef(props.theme);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || themeRef.current === props.theme) return;
+    themeRef.current = props.theme;
+    styleLoaded.current = false;
+    map.setStyle(BASEMAP[props.theme] === 'none' ? blankStyle(props.theme) : BASEMAP[props.theme]);
+  }, [props.theme]);
+
+  // Sources + layers. Rebuilt when the style, active layer, weights, overlays or selection change; geometry is cached.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || styleReady === 0 || !styleLoaded.current) return;
+    const { meta, theme, active, priorities, overlays, selectedId, compareIds } = props;
+    const origin = window.location.origin;
+    for (const s of OUR_SOURCES) {
+      if (!map.getSource(s)) map.addSource(s, { type: 'vector', url: `pmtiles://${origin}${meta.tiles[s]}`, attribution: s === 'areas' ? 'City of Toronto, City of Mississauga, Ontario, Statistics Canada, Peel Police, CMHC, © OpenStreetMap contributors' : undefined });
+    }
+    if (map.hasImage('atlas-hatch')) map.removeImage('atlas-hatch');
+    map.addImage('atlas-hatch', hatchImage(theme));
+    for (const l of map.getStyle().layers) if (/^(data-|hit-|state-|ov-|sel-|pts-)/.test(l.id)) map.removeLayer(l.id);
+    const firstSymbol = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+    const add = (l: LayerSpecification, before?: string) => map.addLayer(l, before && map.getLayer(before) ? before : undefined);
+    for (const l of dataLayers(meta, active, priorities, theme)) add(l, firstSymbol);
+    for (const l of overlayLayers(meta, overlays, theme)) add(l, firstSymbol);
+    for (const l of interactionLayers(meta, theme)) add(l, firstSymbol);
+    const n = MAP_NEUTRAL[theme];
+    const highlight = [selectedId, ...compareIds].filter(Boolean) as string[];
+    for (const u of CLICKABLE) {
+      add({ id: `sel-${u}`, type: 'line', source: 'areas', 'source-layer': u, filter: ['in', ['get', 'id'], ['literal', highlight]],
+        paint: { 'line-color': n.selected, 'line-width': ['case', ['==', ['get', 'id'], selectedId ?? ''], 3, 2], 'line-dasharray': ['case', ['==', ['get', 'id'], selectedId ?? ''], ['literal', [1, 0]], ['literal', [2, 1]]] } } as LayerSpecification);
+    }
+    const pointTypes = POINT_TYPES[active === 'match' ? 'match' : active.id];
+    if (pointTypes) {
+      add({ id: 'pts-halo', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['in', ['get', 'type'], ['literal', pointTypes]],
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7], 'circle-color': theme === 'dark' ? '#e5e7eb' : '#1f2937', 'circle-stroke-color': theme === 'dark' ? '#0f1115' : '#ffffff', 'circle-stroke-width': 1.5 } } as LayerSpecification);
+    }
+  }, [styleReady, props.meta, props.theme, props.active, props.priorities, props.overlays, props.selectedId, props.compareIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fly to a search result or a selected area.
+  useEffect(() => {
+    const map = mapRef.current;
+    const f = props.focus;
+    if (!map || !f) return;
+    const opts = { duration: props.reducedMotion ? 0 : 900, padding: { top: 90, bottom: 160, left: 40, right: window.innerWidth >= 1024 ? 440 : 40 } };
+    if (f.bbox) map.fitBounds([[f.bbox[0], f.bbox[1]], [f.bbox[2], f.bbox[3]]], { ...opts, maxZoom: 13 });
+    else if (f.center) map.flyTo({ center: f.center, zoom: f.zoom ?? 15, duration: opts.duration, padding: opts.padding });
+  }, [props.focus?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Search pin.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    pinMarker.current?.remove();
+    pinMarker.current = null;
+    if (props.pin) {
+      const el = document.createElement('div');
+      el.className = 'atlas-pin';
+      el.setAttribute('aria-hidden', 'true');
+      pinMarker.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([props.pin.lng, props.pin.lat]).addTo(map);
+    }
+  }, [props.pin?.lat, props.pin?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="absolute inset-0">
+      <div ref={container} className="h-full w-full" role="application" aria-label="Map of Toronto and Mississauga. Use arrow keys to pan and plus or minus to zoom." />
+    </div>
+  );
+}
+
+/** Point types drawn on top of each layer (zoom 12+). */
+const POINT_TYPES: Record<string, string[]> = {
+  l03: ['school'],
+  l04: ['station'],
+  l15: ['hospital'],
+  l16: ['grocery'],
+  l18: ['library'],
+  l23: ['child_care'],
+  l24: ['permit'],
+};

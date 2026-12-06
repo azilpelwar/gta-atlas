@@ -1,0 +1,28 @@
+# SPEC.md §16 CI/CD 4: manual promotion to production with a chosen image tag (a commit SHA built by images.yml).
+# Rollback = run again with the previous tag; migrations are additive, so older code still runs.
+name: Deploy production
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag (commit SHA) to deploy
+        required: true
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Pull and restart on the server
+        env:
+          HOST: ${{ secrets.PROD_HOST }}
+          USER: ${{ secrets.PROD_USER }}
+          KEY: ${{ secrets.PROD_SSH_KEY }}
+          TAG: ${{ inputs.tag }}
+          PREFIX: ghcr.io/${{ github.repository }}
+        run: |
+          [[ "$TAG" =~ ^[0-9a-f]{7,40}$ ]] || { echo "tag must be a commit SHA"; exit 1; }
+          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
+          ssh -i key -o StrictHostKeyChecking=accept-new "$USER@$HOST" \
+            "cd ~/gta-atlas && ATLAS_IMAGE_PREFIX=$PREFIX ATLAS_TAG=$TAG docker compose pull app web && ATLAS_IMAGE_PREFIX=$PREFIX ATLAS_TAG=$TAG docker compose up -d --no-build && curl -fsS http://127.0.0.1:3000/health"

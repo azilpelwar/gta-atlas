@@ -1,0 +1,249 @@
+# GTA Atlas API
+
+Base URL: `http://localhost:3000` directly, or `/api` through the web container (`http://localhost:8080/api/...`).
+No accounts and no auth: the API is public and read-only except `POST /reports` (SPEC.md §15).
+
+## Conventions
+
+- JSON in and out. Unknown query and body fields are stripped.
+- Errors always use one shape:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "q must be at least 3 characters", "details": [] } }
+```
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | bad query, path or body |
+| `OUT_OF_COVERAGE` | 400 | `/nearby` point outside the GTA box |
+| `REJECTED` | 400 | report honeypot filled |
+| `NOT_FOUND` | 404 | unknown area id or route |
+| `NO_LIVE_DATA` | 503 | no data version is live yet (first start, before the seed finishes) |
+| `RATE_LIMITED` | 429 | per-IP limit hit (`retry-after` header set) |
+| `INTERNAL` | 500 | anything else; generic message only |
+
+- Rate limits per IP: 300 requests/min overall, `/search` 60/min, `POST /reports` 5 per 10 minutes. All set by env.
+- Timestamps are ISO 8601 UTC. Distances are metres (integers). Money is whole dollars (integers) in rates config.
+- Area ids: `tor_nbhd_NNN`, `mis_area_<slug>` (e.g. `mis_area_port-credit`), `ct_NNNNNNN.NN`, `peel_div_NN` (docs/DECISIONS.md D-106).
+- Metric status: `ok`, `suppressed`, `low_confidence`, `not_available`, `stale` (SPEC.md §4).
+
+---
+
+## GET /health
+
+Liveness plus a database check.
+
+- 200 `{"status":"ok"}`
+- 503 `{"error":{"code":"INTERNAL","message":"Database unavailable","details":[]}}`
+
+---
+
+## GET /meta
+
+The live data version and everything the map needs to start. Cached; responds with `ETag` and honours
+`If-None-Match` (304).
+
+200:
+
+```json
+{
+  "version": "v20261206",
+  "built_at": "2026-12-06T03:00:00.000Z",
+  "census_years": { "population": 2021, "income": 2021 },
+  "tiles": { "areas": "/tiles/v20261206/areas.pmtiles", "points": "/tiles/v20261206/points.pmtiles",
+             "overlays": "/tiles/v20261206/overlays.pmtiles", "heat": "/tiles/v20261206/heat.pmtiles",
+             "table": "/tiles/v20261206/table.json" },
+  "layers": [
+    {
+      "id": "l03", "name": "Schools", "icon": "school", "metric": "eqao_avg", "direction": "higher_better",
+      "scale": "sequential", "ramp": "blue", "kind": "dock", "units": { "toronto": ["tor_nbhd", "ct"], "mississauga": ["mis_area", "ct"] },
+      "legend_label": "% at or above provincial standard", "tooltip_label": "EQAO average",
+      "caveat": "Test results are one measure of a school. …", "sources": ["ont_schools"], "phase": 1,
+      "value_unit": "%", "year": "2023-2024",
+      "classes": { "toronto": { "tor_nbhd": [58.1, 66.4, 71.0, 75.2, 80.3, 92.0], "ct": [55.0, 64.9, 70.2, 74.8, 79.9, 93.0] },
+                   "mississauga": { "mis_area": [60.0, 67.2, 72.5, 76.8, 81.1, 90.4], "ct": null } },
+      "scored": { "toronto": true, "mississauga": true }
+    }
+  ],
+  "overlays": [ { "id": "l05", "name": "Future transit", "caveat": "Planned routes can change.", "sources": ["metrolinx_frtn"] } ],
+  "chips": [ { "id": "schools", "name": "Schools", "inputs": [ { "layer": "l03", "weight": 1 } ] } ],
+  "sources": [
+    { "id": "ont_schools", "name": "School Information and Student Demographics", "publisher": "Government of Ontario",
+      "licence": "Open Government Licence – Ontario", "url": "https://data.ontario.ca/…", "unit": "school",
+      "period": "2023-2024", "last_refreshed": "2026-12-06", "limits": "Small schools may have hidden results.",
+      "status": "ok", "attribution": "Contains information licensed under the Open Government Licence – Ontario." }
+  ],
+  "areas_index": [ { "id": "tor_nbhd_070", "unit": "tor_nbhd", "city": "toronto", "name": "South Riverdale", "slug": "south-riverdale" } ],
+  "rates": { "as_of": "2026-01-01", "…": "see config/rates.yaml" },
+  "zoom": { "ct_from": 11, "hex_from": 13 },
+  "coverage_box": { "min_lat": 43.4, "max_lat": 44.1, "min_lng": -80.1, "max_lng": -78.9 }
+}
+```
+
+- 503 `NO_LIVE_DATA` before the first version is live.
+
+`classes[city][unit]` hold 6 break values (5 classes) for each display unit, or `null` when that unit has no
+scored values in that city. Breaks are computed per city and unit after winsorizing at the 1st/99th percentile and
+excluding `low_confidence` areas. `scored[city]` is false when a layer has fewer than 10 units in that city.
+L13 (Languages and origins) never appears in `layers` (panel only).
+
+---
+
+## GET /areas/:id
+
+Full panel data for one area.
+
+- Path: `id` must match the id pattern, else 400 `VALIDATION_ERROR`. Unknown id → 404 `NOT_FOUND`.
+
+200:
+
+```json
+{
+  "id": "tor_nbhd_070",
+  "unit": "tor_nbhd",
+  "name": "South Riverdale",
+  "slug": "south-riverdale",
+  "city": "toronto",
+  "parent": null,
+  "children": ["ct_5350012.00"],
+  "population": 27876,
+  "centroid": { "lat": 43.6587, "lng": -79.3386 },
+  "bbox": [-79.36, 43.64, -79.31, 43.67],
+  "low_confidence_reason": null,
+  "metrics": {
+    "crime_rate": { "label": "Major crimes", "value": 18.4, "unit": "per 1,000 residents, 3-yr avg", "pct_city": 71,
+                    "city_median": 9.1, "class": 3, "year": "2023-2025", "source": "tps_mci", "status": "ok" }
+  },
+  "breakdowns": {
+    "age_bands": { "label": "Age", "unit": "% of residents", "year": "2021", "source": "census_2021", "status": "ok",
+                   "items": [ { "label": "0 to 4", "value": 5.1, "count": 1420 } ] }
+  },
+  "nearby_permits": [ { "address": "100 Example St", "units": 120, "year": 2024, "distance_m": 450 } ],
+  "updated": "2026-12-06",
+  "version": "v20261206"
+}
+```
+
+`pct_city` is the within-city percentile oriented so 100 is best for the layer's direction (null for neutral
+layers and for cities where the layer is not scored). `value` is null whenever `status` is `suppressed` or
+`not_available`; it is never 0 in place of a hidden value (E-07).
+
+---
+
+## GET /areas?ids=a,b,c
+
+Compare data: the same records as `GET /areas/:id`, in the order requested.
+
+- `ids`: 1–3 comma-separated ids. More than 3, a malformed id, duplicates, or mixed units → 400 `VALIDATION_ERROR`.
+  Any unknown id → 404 `NOT_FOUND`.
+
+200: `{ "areas": [ { …area record… } ], "mixed_cities": false }`
+
+`mixed_cities: true` tells the client to hide percentiles and show the cross-city banner (FR-13, E-17).
+
+---
+
+## GET /search?q=
+
+Area names first (from the database), then addresses and postal codes (geocoder, through the server).
+
+- `q`: 3–200 characters after trimming, else 400 `VALIDATION_ERROR`.
+- At most 6 results. Results outside Toronto and Mississauga are dropped. Queries are never logged.
+
+200:
+
+```json
+{
+  "results": [
+    { "type": "area", "label": "South Riverdale", "sublabel": "Toronto neighbourhood", "area_id": "tor_nbhd_070",
+      "city": "toronto", "lat": 43.6587, "lng": -79.3386, "approximate": false },
+    { "type": "address", "label": "1 Queen St E", "sublabel": "Toronto", "area_id": "tor_nbhd_073",
+      "city": "toronto", "lat": 43.6525, "lng": -79.3791, "approximate": false },
+    { "type": "postal_code", "label": "M4M 1A1", "sublabel": "Approximate location from postal code",
+      "area_id": "tor_nbhd_070", "city": "toronto", "lat": 43.66, "lng": -79.34, "approximate": true }
+  ],
+  "geocoder": "ok"
+}
+```
+
+- `geocoder` is `ok`, `unavailable` (down or rate limited: area matches still returned, E-20) or `skipped`.
+- A PO box query returns no address results and `notice: "Not a physical address"` (E-21). Unit numbers are
+  stripped before geocoding (`Unit 5, 10 Main St` → `10 Main St`).
+
+---
+
+## GET /nearby?lat=&lng=
+
+Everything near a point, plus the area containing it.
+
+- `lat`, `lng`: numbers. Outside the GTA box (lat 43.40–44.10, lng −80.10…−78.90) → 400 `OUT_OF_COVERAGE`.
+  Missing or non-numeric → 400 `VALIDATION_ERROR`.
+
+200:
+
+```json
+{
+  "point": { "lat": 43.66, "lng": -79.34 },
+  "covered": true,
+  "city": "toronto",
+  "area": { "id": "tor_nbhd_070", "name": "South Riverdale", "unit": "tor_nbhd", "city": "toronto" },
+  "ct": { "id": "ct_5350012.00", "name": "Census tract 5350012.00" },
+  "near_border": { "id": "tor_nbhd_069", "name": "Blake-Jones", "distance_m": 40 },
+  "schools": {
+    "elementary": [ { "id": "sch_123", "name": "Example PS", "board": "Toronto DSB", "board_type": "public",
+                      "distance_m": 420, "eqao": { "value": 74.3, "year": "2023-2024", "status": "ok" },
+                      "board_lookup_url": "https://…" } ],
+    "secondary": []
+  },
+  "hospital": { "id": "hosp_1", "name": "Example Hospital", "distance_m": 2100, "lat": 43.65, "lng": -79.35 },
+  "grocery": null, "park": null, "library": null, "community_centre": null, "child_care": null,
+  "rapid_transit": { "id": "stn_1", "name": "Example Station", "distance_m": 900, "lat": 43.66, "lng": -79.35 },
+  "highway_onramp": null,
+  "flood": { "status": "outside", "label": "This address is outside the regulatory flood plain." },
+  "noise": { "airport_zone": null, "highway_m": 1200, "rail_m": 350, "label": null },
+  "internet": { "technology": "Fibre", "max_down_mbps": 1000, "meets_50_10": true, "year": "2025" },
+  "board_lookup_note": "Confirm your designated school with the board"
+}
+```
+
+- `flood.status`: `inside`, `near_edge` (within 30 m of the edge), `outside`, or `not_available` (no flood map
+  covers the point; never reported as `outside`, AC-17).
+- 3 nearest elementary and 2 nearest secondary schools across all four boards (FR-11).
+- Outside Toronto and Mississauga but inside the box: `covered: false`, `city: null`, `area: null`, schools still
+  filled, other fields may be null (E-02).
+
+---
+
+## POST /reports
+
+Report a number that looks wrong (FR-20).
+
+Body:
+
+| Field | Type | Rules |
+|---|---|---|
+| `area_id` | string | required, area id pattern, must exist (else 404) |
+| `metric` | string | optional, 1–64 chars, `[a-z0-9_]` |
+| `comment` | string | required, 1–1,000 chars after trimming |
+| `email` | string | optional, valid email, ≤ 254 chars |
+| `website` | string | honeypot: must be absent or empty, else 400 `REJECTED` |
+
+201:
+
+```json
+{ "id": "6f1c…", "status": "received", "created_at": "2026-12-06T03:10:00.000Z" }
+```
+
+The email is never echoed or logged. 429 `RATE_LIMITED` after 5 reports per IP per 10 minutes.
+
+---
+
+## Static files (served by `web`, not the API)
+
+| Path | What |
+|---|---|
+| `/` and SPA routes | React build |
+| `/tiles/v{version}/*.pmtiles` | PMTiles archives (range requests, immutable cache) |
+| `/tiles/v{version}/table.json` | every `tor_nbhd` and `mis_area` with each layer's value, percentile and status (area list and no-WebGL view; D-122) |
+| `/toronto/{slug}`, `/mississauga/{slug}` | pre-rendered area pages of the live version |
+| `/sitemap.xml`, `/robots.txt` | sitemap of the live version |

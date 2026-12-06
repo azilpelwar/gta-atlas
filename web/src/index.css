@@ -1,0 +1,55 @@
+@import './styles/tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  /* Floating map chrome: card surface, hairline border, a soft backdrop blur so the map shows through. */
+  .map-float {
+    @apply rounded-ds-md border border-ds-border;
+    background: color-mix(in srgb, var(--ds-card) 92%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: -2px;
+}
+
+/* Search pin: an accent teardrop with a white ring, drawn as HTML so it stays crisp. */
+.atlas-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--ds-accent);
+  border: 3px solid #fff;
+  transform: rotate(-45deg);
+}
+
+/* Keep MapLibre's zoom buttons and attribution above the layer dock (and clear of the area panel). */
+.atlas-map .maplibregl-ctrl-bottom-right {
+  bottom: 148px;
+  right: 4px;
+}
+.atlas-map[data-panel='open'] .maplibregl-ctrl-bottom-right {
+  right: 436px;
+}
+.atlas-map .maplibregl-ctrl-bottom-left {
+  display: none;
+}
+@media (max-width: 767px) {
+  .atlas-map .maplibregl-ctrl-bottom-right {
+    bottom: 132px;
+  }
+}

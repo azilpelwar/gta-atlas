@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src", "pipeline"],
+  "exclude": ["node_modules", "dist", "web", "harness", "test", "pipeline/**/*.test.ts"]
+}

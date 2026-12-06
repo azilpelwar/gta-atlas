@@ -196,6 +196,28 @@ sources:
       "vismin:Korean": VM_Korean
       "vismin:Japanese": VM_Japan
       "vismin:Multiple visible minorities": VM_MVM
+      # Ethnic or cultural origins: the City's file has the 20 origins most reported in Mississauga (D-175).
+      origin_total: EO
+      "origin:Indian (India)": EO_Indian
+      "origin:Chinese": EO_Chinese
+      "origin:English": EO_English
+      "origin:Canadian": EO_Canada
+      "origin:Pakistani": EO_Pakis
+      "origin:Irish": EO_Irish
+      "origin:Italian": EO_Italian
+      "origin:Filipino": EO_Filip
+      "origin:Scottish": EO_Scott
+      "origin:Polish": EO_Polish
+      "origin:Portuguese": EO_Port
+      "origin:German": EO_German
+      "origin:Ukrainian": EO_Ukrain
+      "origin:Jamaican": EO_Jamaic
+      "origin:Vietnamese": EO_Vietn
+      "origin:Hindu": EO_Hindu
+      "origin:Punjabi": EO_Punjabi
+      "origin:Muslim": EO_Muslim
+      "origin:Egyptian": EO_Egypt
+      "origin:Spanish": EO_Spanish
       occ_management: NOC_0
       occ_business: NOC_1
       occ_science: NOC_2
@@ -340,6 +362,109 @@ sources:
       "vismin:Korean": "1679"
       "vismin:Japanese": "1680"
       "vismin:Multiple visible minorities": "1682"
+      # Ethnic or cultural origins (D-175): the 100 origins that are in the top 10 of at least one Toronto or Oshawa
+      # CMA tract, so every tract's top 10 is exact. The full list has 250 origins (1685-1934).
+      origin_total: "1684"
+      "origin:Canadian": "1685"
+      "origin:English": "1686"
+      "origin:Irish": "1687"
+      "origin:Scottish": "1688"
+      "origin:French, n.o.s.": "1689"
+      "origin:German": "1690"
+      "origin:Chinese": "1691"
+      "origin:Italian": "1692"
+      "origin:Indian (India)": "1693"
+      "origin:Ukrainian": "1694"
+      "origin:Dutch": "1695"
+      "origin:Polish": "1696"
+      "origin:British Isles, n.o.s.": "1698"
+      "origin:Filipino": "1699"
+      "origin:French Canadian": "1700"
+      "origin:Caucasian (White), n.o.s.": "1701"
+      "origin:First Nations (North American Indian), n.o.s.": "1702"
+      "origin:European, n.o.s.": "1704"
+      "origin:Russian": "1705"
+      "origin:Norwegian": "1706"
+      "origin:Welsh": "1707"
+      "origin:Portuguese": "1708"
+      "origin:American": "1709"
+      "origin:Spanish": "1710"
+      "origin:Hungarian": "1712"
+      "origin:Pakistani": "1714"
+      "origin:African, n.o.s.": "1715"
+      "origin:Jewish": "1716"
+      "origin:Punjabi": "1717"
+      "origin:Vietnamese": "1718"
+      "origin:Arab, n.o.s.": "1719"
+      "origin:Greek": "1720"
+      "origin:Jamaican": "1721"
+      "origin:Asian, n.o.s.": "1722"
+      "origin:Korean": "1724"
+      "origin:Romanian": "1725"
+      "origin:Iranian": "1727"
+      "origin:Christian, n.i.e.": "1728"
+      "origin:North American Indigenous, n.o.s.": "1730"
+      "origin:Sikh": "1731"
+      "origin:Belgian": "1733"
+      "origin:Hindu": "1735"
+      "origin:Mexican": "1736"
+      "origin:Sri Lankan": "1740"
+      "origin:Croatian": "1741"
+      "origin:South Asian, n.o.s.": "1743"
+      "origin:Muslim": "1746"
+      "origin:Egyptian": "1747"
+      "origin:Latin, Central or South American, n.o.s.": "1748"
+      "origin:Tamil": "1749"
+      "origin:Moroccan": "1752"
+      "origin:Syrian": "1754"
+      "origin:Guyanese": "1755"
+      "origin:Afghan": "1756"
+      "origin:Black, n.o.s.": "1757"
+      "origin:Serbian": "1758"
+      "origin:Ojibway": "1759"
+      "origin:Hong Konger": "1761"
+      "origin:Persian": "1763"
+      "origin:Trinidadian/Tobagonian": "1764"
+      "origin:Turkish": "1765"
+      "origin:Bangladeshi": "1767"
+      "origin:Brazilian": "1769"
+      "origin:Nigerian": "1770"
+      "origin:Armenian": "1771"
+      "origin:Slovak": "1772"
+      "origin:Eastern European, n.o.s.": "1773"
+      "origin:Somali": "1774"
+      "origin:Taiwanese": "1775"
+      "origin:Iraqi": "1776"
+      "origin:Salvadorean": "1777"
+      "origin:African Caribbean": "1778"
+      "origin:East or Southeast Asian, n.o.s.": "1779"
+      "origin:West or Central Asian or Middle Eastern, n.o.s.": "1780"
+      "origin:Caribbean, n.o.s.": "1781"
+      "origin:West Indian, n.o.s.": "1783"
+      "origin:Palestinian": "1787"
+      "origin:Ethiopian": "1791"
+      "origin:Yoruba": "1794"
+      "origin:Cambodian (Khmer)": "1795"
+      "origin:Albanian": "1797"
+      "origin:Maltese": "1798"
+      "origin:Macedonian": "1799"
+      "origin:Gujarati": "1803"
+      "origin:Israeli": "1806"
+      "origin:Ghanaian": "1811"
+      "origin:Venezuelan": "1819"
+      "origin:Bengali": "1822"
+      "origin:Ilocano": "1827"
+      "origin:Ecuadorian": "1831"
+      "origin:Jatt": "1837"
+      "origin:Coptic": "1839"
+      "origin:Nepali": "1842"
+      "origin:Assyrian": "1844"
+      "origin:Buddhist": "1861"
+      "origin:Southern or East African, n.o.s.": "1864"
+      "origin:Vincentian": "1874"
+      "origin:Chaldean": "1881"
+      "origin:Pashtun": "1893"
+      "origin:Tibetan": "1897"
       mother_tongue_total: "379"
       lang_home_total: "721"
       "mother_tongue:English": "382"

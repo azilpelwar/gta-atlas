@@ -84,4 +84,4 @@ breakdowns:
   mother_tongue: { label: Langue maternelle, unit: "% des habitants" }
   immigration: { label: Statut d'immigrant, unit: "% des habitants" }
   visible_minority: { label: Groupes de minorités visibles, unit: "% des habitants" }
-  ethnic_origins: { label: Principales origines ethniques ou culturelles, unit: "% des habitants" }
+  ethnic_origins: { label: Principales origines ethniques ou culturelles, unit: "% des habitants (plusieurs réponses possibles)" }

@@ -39,6 +39,32 @@ describe('StatCan census profile API (statcan_sdmx)', () => {
     expect(pop.some((r) => r.code.startsWith('462'))).toBe(false);
     expect(p.invalid).toBe(1);
   });
+
+  it('reads ethnic or cultural origins as a share of all residents in private households (D-175)', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'atlas-sdmx-'));
+    const file = path.join(dir, 'ct.csv');
+    const lines = [
+      'DATAFLOW,FREQ,TIME_PERIOD,REF_AREA,GENDER,CHARACTERISTIC,STATISTIC,OBS_VALUE,ALT_GEO_CODE',
+      'STC_CP:DF_CT,A,2021,X1,1,1684,1,5000,5350528.03',
+      'STC_CP:DF_CT,A,2021,X1,1,1693,1,1800,5350528.03',
+      'STC_CP:DF_CT,A,2021,X1,1,1717,1,,5350528.03',
+    ];
+    await writeFile(file, lines.join('\n') + '\n');
+    const p = await parseSource(source('statcan_ct'), file);
+    const ct = p.census.filter((r) => r.unit === 'ct' && r.code === '5350528.03');
+    expect(ct).toContainEqual({ unit: 'ct', code: '5350528.03', key: 'origin_total', value: 5000, suppressed: false });
+    expect(ct).toContainEqual({ unit: 'ct', code: '5350528.03', key: 'origin:Indian (India)', value: 1800, suppressed: false });
+    expect(ct).toContainEqual({ unit: 'ct', code: '5350528.03', key: 'origin:Punjabi', value: null, suppressed: true });
+  });
+});
+
+describe('Ethnic or cultural origins in every census source (D-175)', () => {
+  // Toronto reads the origin rows of its workbook (`dynamic.origin` in config/toronto-profile.yaml).
+  it.each(['mis_census', 'statcan_ct'])('%s maps origins and their total', (id) => {
+    const keys = Object.keys(source(id).census_keys ?? {});
+    expect(keys).toContain('origin_total');
+    expect(keys.filter((k) => k.startsWith('origin:')).length).toBeGreaterThanOrEqual(20);
+  });
 });
 
 describe('Toronto development applications (P2-5)', () => {

@@ -63,7 +63,7 @@ breakdowns:
   visible_minority:
     { topic: origins, label: Visible minority groups, unit: "% of residents", l13: true, top: 10, total: vismin_total, items: dynamic }
   ethnic_origins:
-    { topic: origins, label: Top ethnic or cultural origins, unit: "% of residents", l13: true, top: 10, total: origin_total, items: dynamic }
+    { topic: origins, label: Top ethnic or cultural origins, unit: "% of residents (people can report more than one)", l13: true, top: 10, total: origin_total, items: dynamic }
 
 # Display labels for fixed keys.
 labels:

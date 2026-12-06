@@ -425,3 +425,68 @@ v3 JS config (design-system preset + forms plugin) through `@config`. `focus:out
 The generated class set matches the v3 build.
 **Trade-off.** Tailwind 4 needs Safari 16.4+, Chrome 111+ and Firefox 128+; SPEC.md asks for the last two
 versions of each, which meet that.
+
+## D-156 Sources once per panel section, not on every value
+**Context.** The panel repeated the source and year under every metric, which made it hard to read (owner feedback,
+2026-12-06). AC-03 asks that every value can be traced to its source.
+**Decision.** Metric rows show the value, the position bar and the city median only. Each section header has an
+info button ("Sources for Safety") that opens a list of that section's sources with their data years; the panel
+footer links to the full Sources page. The data stays in the API (`metrics.*.source`, `year`) unchanged.
+**Trade-off.** Tracing one value takes one click instead of zero. Every source is still one click from the value.
+
+## D-157 One colour family per layer group
+**Context.** Every layer used the same blue ramp, so switching layers gave no visual cue, and blue is also the
+selection and accent colour.
+**Decision.** One sequential single-hue ramp per group (safety reds, schools purples, transit teal, people
+red-purple, housing oranges, amenities greens, environment browns), each with light and dark variants and monotonic
+lightness, and a purple-orange diverging ramp for score-vs-average layers. None is blue: blue stays for chrome,
+the selection outline and the accent. `web/src/design/tokens.test.ts` checks monotonic luminance, distinct hues and
+"not blue". The design system's "no purple/teal/orange" rule is about UI chrome; map data ramps are chart colours.
+**Trade-off.** More colours on screen than the one-accent rule allows for chrome; each map shows one ramp at a time.
+
+## D-158 Human names for census tracts, Toronto districts
+**Context.** Brampton, Durham and sub-neighbourhood tracts showed names like "Census tract 5350012.00".
+**Decision.** Every build names tracts: an OSM `place` (suburb, neighbourhood, quarter, village, hamlet) inside the
+tract, else the parent area or community name, with a compass qualifier ("Bramalea North", "inner/outer") or
+", tract N" to keep names unique. The code moves to `tract` and is shown as secondary text. Toronto neighbourhoods
+get a `district` from the City's former municipality boundaries (`tor_districts`), so "Etobicoke" is searchable and
+shown in labels; "Toronto" becomes "Old Toronto". Migration 004 adds `areas.district` and `areas.tract`.
+**Trade-off.** OSM place names are volunteer data; a wrong or missing place falls back to the parent name.
+
+## D-159 Ontario child care outside Toronto, geocoded
+**Context.** Child care came from Toronto's dataset only. Ontario's licensed child care list covers every city but
+has addresses and postal codes, not coordinates.
+**Decision.** New source `on_childcare` (`geocode_xlsx`): the newest English file from data.ontario.ca, Active
+licences in the listed Peel and Durham municipalities, geocoded with Photon (address, then postal code), with
+hits and misses cached in `raw/on_childcare/geocode-cache.json` and a 1.1 s delay between requests
+(`PIPELINE_GEOCODE_DELAY_MS`). It feeds `childcare_count_1km` outside Toronto. `childcare_spaces_per_100` stays
+Toronto-only for now: the geocoded rows carry no capacity, so the spaces measure would not match Toronto's.
+**Trade-off.** The first live build takes about 20 minutes to geocode; later builds only geocode new addresses.
+
+## D-160 Development applications per city
+**Context.** `dev_apps_1km` and the overlay were Toronto-only.
+**Decision.** Mississauga active site plan applications and Brampton development applications and site plans
+(last 5 years, not closed; planner and applicant fields are never requested) are added as sources whose `covers`
+lists the city. The metric is computed per city from the sources that cover it, and is not_available (null) for
+a city with none (Durham).
+**Trade-off.** Mississauga's full development application list needs an API token, so only site plans are used.
+
+## D-161 Quality gate on every build
+**Context.** Gaps were found by looking at the map. The owner asked that new downloads cannot silently bring them back.
+**Decision.** `pipeline/quality.ts` runs after metrics on every build: any area name that looks like a code
+(a bare number, "Census tract 123", "Area 4", a 7-digit tract code) is an alert, and for live builds each city and metric's coverage is compared
+with the live version; a drop over `PIPELINE_MAX_COVERAGE_DROP` (10 points) holds the version from auto-approve
+and alerts. The report has `quality: { raw_names, coverage_regressions, hold }`.
+**Trade-off.** A real drop in a publisher's data also holds the build until a human approves it.
+
+## D-162 Desktop polish: dock labels, panel figures, mobile top bar
+**Context.** Owner request (2026-12-06): long English and French layer names were truncated to one line, panel
+values were one undifferentiated medium-weight string, and secondary text used mixed styles.
+**Decision.** Dock cards are 132 × 72 px; names wrap to two lines (`line-clamp-2`, `hyphens: auto`, full name in
+the tooltip and accessible name), icons do not shrink, and the mini ramp is pinned to the card bottom so all
+ramps align. Metric values render the figure in 16 px medium tabular numerals and the unit in 13 px regular muted
+text (`fmtValueParts`, which joins back to exactly `fmtValue`); "3-yr" uses a non-breaking hyphen. Median,
+position, data years, sources and tract code share one style (`META`: 12 px, tabular, muted). Fixed a mobile bug
+found while checking: `hidden` on `Button` lost to its own `inline-flex`, pushing the menu off screen at 390 px;
+Set priorities and Share are now icon-only below `md`, language and theme sit in the menu as designed.
+**Trade-off.** The dock is 12 px wider per card, so one fewer card fits at 1440 px without scrolling.

@@ -75,6 +75,19 @@ export function readCsv(text: string): Record<string, string>[] {
   return parseCsv(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'), { columns: true, skip_empty_lines: true, relax_column_count: true, trim: true }) as Record<string, string>[];
 }
 
+/** Centre of the bounding box of a Polygon / MultiPolygon's outer ring(s), rounded to 6 decimals. */
+export function polygonCentre(coords: unknown[]): [number, number] | null {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const visit = (c: unknown): void => {
+    if (Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'number') {
+      minX = Math.min(minX, c[0]); maxX = Math.max(maxX, c[0]); minY = Math.min(minY, c[1]); maxY = Math.max(maxY, c[1]);
+    } else if (Array.isArray(c)) c.forEach(visit);
+  };
+  visit(coords);
+  if (!Number.isFinite(minX)) return null;
+  return [Math.round(((minX + maxX) / 2) * 1e6) / 1e6, Math.round(((minY + maxY) / 2) * 1e6) / 1e6];
+}
+
 /**
  * A GeoJSON FeatureCollection of points (e.g. an ArcGIS query with f=geojson) read as table rows: the properties,
  * plus `lat` and `lng` from the point. Lets a point source switch between a CSV fixture and a GeoJSON live URL.
@@ -92,6 +105,13 @@ function pointRows(json: unknown): Record<string, string>[] {
     if (f.geometry?.type === 'Point' && Array.isArray(f.geometry.coordinates)) {
       row.lng ??= String(f.geometry.coordinates[0]);
       row.lat ??= String(f.geometry.coordinates[1]);
+    } else if (f.geometry && /Polygon$/.test(f.geometry.type ?? '') && Array.isArray(f.geometry.coordinates)) {
+      // Parcels (e.g. development applications) become a point at the centre of their outer ring's bounding box.
+      const c = polygonCentre(f.geometry.coordinates);
+      if (c) {
+        row.lng ??= String(c[0]);
+        row.lat ??= String(c[1]);
+      }
     }
     return row;
   });

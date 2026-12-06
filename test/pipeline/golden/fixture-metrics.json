@@ -270,10 +270,10 @@
   "status": "ok"
  },
  "mis_area_meadowvale|childcare_spaces_per_100": {
-  "value": 20.6,
+  "value": null,
   "pct_city": null,
   "class": null,
-  "status": "ok"
+  "status": "not_available"
  },
  "mis_area_meadowvale|community_dist_m": {
   "value": 7007,

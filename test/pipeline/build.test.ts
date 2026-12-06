@@ -78,6 +78,49 @@ describe('fixture build', () => {
     expect(actual).toEqual(golden);
   });
 
+  it('names census tracts by their area with a qualifier, never by a raw code, and keeps the number apart (D-158)', async () => {
+    const rows = (await pool.query<{ id: string; name: string; tract: string | null; parent: string }>(
+      `SELECT c.id, c.name, c.tract, p.name AS parent FROM areas c JOIN areas p ON p.version = c.version AND p.id = c.parent_id
+        WHERE c.version = 'v20261206' AND c.unit = 'ct' ORDER BY c.id`,
+    )).rows;
+    expect(rows.length).toBe(44);
+    for (const r of rows) {
+      expect(r.name).not.toMatch(/\d{3}/);
+      expect(r.name.startsWith(r.parent)).toBe(true);
+      expect(r.tract).toMatch(/^\d{4}\.\d{2}$|^\d{7}\.\d{2}$/);
+    }
+    // Tracts sharing a parent are told apart by direction from the group's centre.
+    const names = rows.map((r) => r.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.some((n) => /\((central|(inner |outer )?(north|south|east|west|north-east|north-west|south-east|south-west))\)$/.test(n))).toBe(true);
+  });
+
+  it('labels Toronto neighbourhoods and their tracts with their former municipality (D-158)', async () => {
+    const d = (await pool.query<{ district: string | null; n: number }>(
+      `SELECT district, count(*)::int AS n FROM areas WHERE version = 'v20261206' AND city = 'toronto' AND unit IN ('tor_nbhd', 'ct') GROUP BY district ORDER BY district`,
+    )).rows;
+    expect(d.map((r) => r.district)).toEqual(['Etobicoke', 'Old Toronto']);
+    const mis = (await pool.query(`SELECT count(*)::int AS n FROM areas WHERE version = 'v20261206' AND city = 'mississauga' AND district IS NOT NULL`)).rows[0];
+    expect(mis.n).toBe(0);
+  });
+
+  it('counts Mississauga child care from the provincial file and keeps spaces Toronto-only (D-159)', async () => {
+    const r = (await pool.query<{ metric_id: string; source_id: string; status: string }>(
+      `SELECT metric_id, source_id, status FROM area_metrics WHERE version = 'v20261206' AND area_id = 'mis_area_meadowvale'
+          AND metric_id IN ('childcare_count_1km', 'childcare_spaces_per_100') ORDER BY metric_id`,
+    )).rows;
+    expect(r[0]).toMatchObject({ metric_id: 'childcare_count_1km', source_id: 'on_childcare', status: 'ok' });
+    const t = (await pool.query(`SELECT source_id FROM area_metrics WHERE version = 'v20261206' AND area_id = 'tor_nbhd_070' AND metric_id = 'childcare_count_1km'`)).rows[0];
+    expect(t.source_id).toBe('ont_childcare');
+  });
+
+  it('records the quality gates in the build report and passes them on fixtures (D-161)', async () => {
+    const rep = (await pool.query<{ report: { quality: { raw_names: unknown[]; coverage_regressions: unknown[]; hold: boolean } } }>(
+      `SELECT report FROM data_versions WHERE version = 'v20261206'`,
+    )).rows[0]!.report;
+    expect(rep.quality).toMatchObject({ raw_names: [], coverage_regressions: [], hold: false });
+  });
+
   it('never stores a hidden value as a number (E-07)', async () => {
     const r = await pool.query(`SELECT count(*)::int AS n FROM area_metrics WHERE status IN ('suppressed','not_available') AND value IS NOT NULL`);
     expect(r.rows[0].n).toBe(0);
@@ -167,7 +210,8 @@ describe('failures and fallbacks', () => {
   }, 60_000);
 
   it('marks metrics from a source that failed to load as not_available, never as 0 (D-127)', async () => {
-    // Same live drop-ins as above, minus the childcare file: the source is missing and has no last good copy.
+    // Same live drop-ins as above, minus the City of Toronto childcare file: the source is missing and has no last
+    // good copy. Toronto's counts come only from that file; other cities count from Ontario's file (D-159).
     await rm(path.join(RAW, 'ont_childcare'), { recursive: true, force: true });
     const failing = (async () => { throw new Error('connection reset'); }) as unknown as typeof fetch;
     const res = await runBuild(base({
@@ -178,7 +222,7 @@ describe('failures and fallbacks', () => {
     expect(res.sources.find((s) => s.id === 'ont_childcare')!.status).toBe('missing');
     const r = await pool.query(
       `SELECT count(*) FILTER (WHERE status <> 'not_available' OR value IS NOT NULL)::int AS shown, count(*)::int AS n
-         FROM area_metrics WHERE version = $1 AND metric_id = 'childcare_count_1km'`, [res.version]);
+         FROM area_metrics WHERE version = $1 AND metric_id = 'childcare_count_1km' AND source_id = 'ont_childcare'`, [res.version]);
     expect(r.rows[0].n).toBeGreaterThan(0);
     expect(r.rows[0].shown).toBe(0);
     const kept = await pool.query(`SELECT count(*)::int AS n FROM area_metrics WHERE version = $1 AND metric_id = 'eqao_avg' AND value IS NOT NULL`, [res.version]);

@@ -21,12 +21,18 @@ describe('GET /search', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.geocoder).toBe('ok');
-    expect(body.results[0]).toEqual({ type: 'area', label: 'South Riverdale', sublabel: 'Toronto neighbourhood', area_id: 'tor_nbhd_070', city: 'toronto', lat: expect.any(Number), lng: expect.any(Number), approximate: false });
+    expect(body.results[0]).toEqual({ type: 'area', label: 'South Riverdale', sublabel: 'Toronto neighbourhood · Old Toronto', area_id: 'tor_nbhd_070', city: 'toronto', lat: expect.any(Number), lng: expect.any(Number), approximate: false });
   });
 
   it('matches Mississauga areas', async () => {
     const body = (await search('meadow')).json();
     expect(body.results.some((r: { area_id: string }) => r.area_id === 'mis_area_meadowvale')).toBe(true);
+  });
+
+  it('finds neighbourhoods by their former municipality, e.g. Etobicoke (D-158)', async () => {
+    const body = (await search('etobicoke')).json();
+    expect(body.results.length).toBeGreaterThan(0);
+    for (const r of body.results.filter((x: { type: string }) => x.type === 'area')) expect(r.sublabel).toBe('Toronto neighbourhood · Etobicoke');
   });
 
   it('geocodes an address and attaches the containing area', async () => {

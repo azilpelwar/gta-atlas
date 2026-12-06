@@ -98,26 +98,66 @@ export function applyTheme(theme: ThemeName): void {
   window.dispatchEvent(new CustomEvent<ThemeName>('themechange', { detail: theme }));
 }
 
-/* ---------- Map colour ramps (project addition, SPEC.md §15 "Map colour ramps", D-118) ----------
- * Choropleth colour is data, not decoration. 5-step sequential ramps, colour-blind safe (no red/green pairs),
- * each with a light-map and a dark-map version: low values blend toward the basemap, high values stand out.
+/* ---------- Map colour ramps (project addition, SPEC.md §15 "Map colour ramps", D-118, D-157) ----------
+ * Choropleth colour is data, not decoration. Each layer group has its own single-hue 5-step sequential ramp, so the
+ * hue tells you which kind of layer is on; lightness alone carries the value, which keeps every ramp readable with
+ * any colour vision deficiency (no red/green pairs inside a ramp). Score-vs-average layers use a diverging
+ * purple–orange ramp. Each ramp has a light-map and a dark-map version: low values blend toward the basemap, high
+ * values stand out. Blue is kept for UI chrome and the selected area only, so a selection never blends into data.
  */
-export type RampName = 'blue' | 'heat' | 'match';
+export type RampName = 'safety' | 'schools' | 'transit' | 'people' | 'housing' | 'amenities' | 'environment' | 'diverging' | 'match';
 
-export const RAMPS: Record<RampName, Record<ThemeName, readonly [string, string, string, string, string]>> = {
-  blue: {
-    light: ['#e3eefc', '#a9cbf5', '#6aa2ea', '#2f6fd6', '#123f99'],
-    dark: ['#1b2a45', '#21467e', '#2f68b8', '#5a95e3', '#a8cdfb'],
+type Ramp = readonly [string, string, string, string, string];
+
+export const RAMPS: Record<RampName, Record<ThemeName, Ramp>> = {
+  // Safety: red (ColorBrewer Reds).
+  safety: {
+    light: ['#fee5d9', '#fcae91', '#fb6a4a', '#de2d26', '#a50f15'],
+    dark: ['#3d1c1c', '#6f2726', '#a8332d', '#e05a4a', '#ffa08c'],
   },
-  heat: {
-    light: ['#fff3d6', '#fdd08a', '#f6a04d', '#d9622b', '#9c2f1a'],
-    dark: ['#3a2a1a', '#6b3f1c', '#a65a24', '#e0843a', '#ffc27a'],
+  // Schools and child care: purple (ColorBrewer Purples).
+  schools: {
+    light: ['#f2f0f7', '#cbc9e2', '#9e9ac8', '#756bb1', '#54278f'],
+    dark: ['#28223d', '#3f3566', '#605197', '#8f7fcc', '#cbc0f5'],
+  },
+  // Getting around (transit, highway access): teal.
+  transit: {
+    light: ['#e0f3f0', '#a6dcd3', '#5fbfb0', '#23998a', '#00665c'],
+    dark: ['#14302d', '#1b4d47', '#237167', '#3aa596', '#8ee0d2'],
+  },
+  // People (census): magenta (ColorBrewer RdPu).
+  people: {
+    light: ['#feebe2', '#fbb4b9', '#f768a1', '#c51b8a', '#7a0177'],
+    dark: ['#3a1a2e', '#66234d', '#9a2f73', '#d25aa3', '#ffadd8'],
+  },
+  // Homes and costs: orange (ColorBrewer Oranges).
+  housing: {
+    light: ['#feedde', '#fdbe85', '#fd8d3c', '#e6550d', '#a63603'],
+    dark: ['#3a2716', '#6a3d18', '#a5561c', '#e07a2e', '#ffbd7a'],
+  },
+  // Everyday amenities (groceries, parks, health, libraries): green (ColorBrewer Greens).
+  amenities: {
+    light: ['#edf8e9', '#bae4b3', '#74c476', '#31a354', '#006d2c'],
+    dark: ['#17301b', '#1f4d27', '#2c7437', '#4fa65a', '#a2dea3'],
+  },
+  // Environment and hazards (noise, flood): brown.
+  environment: {
+    light: ['#f6efe6', '#e0c9a6', '#c49a6c', '#93683c', '#5c3d1e'],
+    dark: ['#2f2820', '#4f4030', '#7a5f40', '#ad8a5e', '#e3c9a0'],
+  },
+  // Score vs average (heat: cooler ← city average → hotter): ColorBrewer PuOr, purple low, orange high.
+  diverging: {
+    light: ['#5e3c99', '#b2abd2', '#f5ecdf', '#fdb863', '#e66101'],
+    dark: ['#b9a6ea', '#6f5fa6', '#4a4540', '#b07330', '#ffa452'],
   },
   match: {
     light: ['#fde9a9', '#9fd08a', '#3fa29a', '#3a5f9e', '#3b2a73'],
     dark: ['#2e2456', '#33508e', '#2e8f8c', '#7cc77a', '#f4e08f'],
   },
 };
+
+/** Ramp names the layer config may use (pipeline/config.ts checks against the same list). */
+export const RAMP_NAMES = Object.keys(RAMPS) as RampName[];
 
 /** No data and low confidence fills (low confidence also gets a hatch pattern). */
 export const MAP_NEUTRAL: Record<ThemeName, { noData: string; lowConf: string; hatch: string; outline: string; selected: string }> = {
@@ -126,5 +166,5 @@ export const MAP_NEUTRAL: Record<ThemeName, { noData: string; lowConf: string; h
 };
 
 export function rampFor(name: string, theme: ThemeName): readonly string[] {
-  return (RAMPS as Record<string, Record<ThemeName, readonly string[]>>)[name]?.[theme] ?? RAMPS.blue[theme];
+  return (RAMPS as Record<string, Record<ThemeName, readonly string[]>>)[name]?.[theme] ?? RAMPS.people[theme];
 }

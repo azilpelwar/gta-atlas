@@ -122,8 +122,9 @@ pushes SHA-tagged images to GHCR on merge to main and deploys to staging if `STA
 `deploy.yml` promotes a chosen SHA to production over SSH (`PROD_HOST`, `PROD_USER`, `PROD_SSH_KEY`);
 `weekly.yml` scans images and dependencies. Put only port 8080 behind your TLS proxy and set `REAL_IP_FROM` to it.
 
-Production (atlas.zilpelwar.com) runs on a shared server behind Nginx Proxy Manager and deploys itself from `main`
-with a pull-based timer: setup, day-to-day commands and the privacy check are in [docs/DEPLOY.md](docs/DEPLOY.md) (D-181).
+Production (atlas.zilpelwar.com) runs on a shared server behind Nginx Proxy Manager and deploys from `main`
+by pulling (`atlas-deploy now` after a merge, plus a daily check): setup, day-to-day commands and the privacy
+check are in [docs/DEPLOY.md](docs/DEPLOY.md) (D-181, D-185).
 
 **Search privacy at the edge (operator check, D-171).** The `web` container logs paths without query strings, and
 the API never logs queries. Your TLS proxy or CDN in front of port 8080 is not in this repo and keeps its own access

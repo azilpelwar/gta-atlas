@@ -2,13 +2,14 @@
 
 This server is shared with other containers (Immich, Paperless and others) behind **Nginx Proxy Manager** (NPM). Atlas
 publishes **no host ports**. Its web container joins NPM's Docker network, and NPM serves `atlas.zilpelwar.com` with
-HTTPS. New commits on `main` deploy themselves: the server checks every 5 minutes and **pulls**. Nothing on GitHub
-can log in to the server (D-181).
+HTTPS. The server **pulls** new commits on `main`: run `atlas-deploy now` after a merge to deploy straight away, and a
+daily check at 05:00 catches anything you didn't deploy by hand. Nothing on GitHub can log in to the server (D-181,
+D-185).
 
 ```mermaid
 flowchart LR
   dev[Merge to main] --> gha[images.yml builds app + web images, tag = commit SHA] --> ghcr[(GHCR)]
-  timer[atlas-deploy.timer, every 5 min, on the server] -->|git fetch main, read-only deploy key| gh[(GitHub repo)]
+  timer[atlas-deploy now, or the daily 05:00 timer, on the server] -->|git fetch main, read-only deploy key| gh[(GitHub repo)]
   timer -->|docker compose pull, read:packages token| ghcr
   timer --> stack
   user[Browser] -->|HTTPS| npm[Nginx Proxy Manager :443] -->|proxy network, atlas-web:8080| stack
@@ -25,7 +26,7 @@ flowchart LR
 | Secrets and settings | `/opt/gta-atlas/.env`, mode 600, from `deploy/env.production.example` |
 | Deploy script | `/usr/local/bin/atlas-deploy` (a copy of `deploy/atlas-deploy.sh`) |
 | Deploy state (live, previous, pinned, failed) | `/var/lib/gta-atlas/` |
-| Timer | `atlas-deploy.timer` + `atlas-deploy.service` in `/etc/systemd/system/` |
+| Daily check | `atlas-deploy.timer` (05:00) + `atlas-deploy.service` in `/etc/systemd/system/` |
 | Data | Docker volumes `gta-atlas_db-data`, `gta-atlas_atlas-data`, `gta-atlas_atlas-raw` |
 | Ports on the host | none (`docker-compose.prod.yml` removes 3000 and 8080) |
 
@@ -91,7 +92,7 @@ cp deploy/systemd/atlas-deploy.service deploy/systemd/atlas-deploy.timer /etc/sy
 systemctl daemon-reload
 ```
 
-**7. First deploy, then turn on auto-deploy.**
+**7. First deploy, then turn on the daily check.**
 
 ```bash
 atlas-deploy auto                  # deploys main's newest commit (first start seeds sample data, ~20 s)
@@ -138,20 +139,31 @@ curl -sI https://atlas.zilpelwar.com/ | head -1          # HTTP/2 200
 
 | Task | Command (on the server) |
 |---|---|
+| Deploy what was just merged | `atlas-deploy now` (waits for GitHub to finish building the images, up to 20 min) |
 | What is live | `atlas-deploy status` |
 | Deploy log | `journalctl -u atlas-deploy --since today` |
 | App logs | `cd /opt/gta-atlas && docker compose logs --tail 100 app web` |
 | Roll back one deploy (and stop following main) | `atlas-deploy rollback` |
 | Deploy a specific commit and hold it | `atlas-deploy pin <sha>` |
 | Follow main again | `atlas-deploy unpin` |
-| Pause auto-deploy | `systemctl stop atlas-deploy.timer` |
+| Turn off the daily check (deploy only by hand) | `systemctl disable --now atlas-deploy.timer` |
+| When the next daily check runs | `systemctl list-timers atlas-deploy.timer` |
 
-A deploy that does not come up healthy within 5 minutes rolls back to the previous commit by itself. The timer then
-skips that commit until a newer one lands on main. Because `.env` sets `COMPOSE_FILE`, a plain `docker compose ...`
+A deploy that does not come up healthy within 5 minutes rolls back to the previous commit by itself. The daily check
+then skips that commit until a newer one lands on main; `atlas-deploy now` tries it again. Because `.env` sets `COMPOSE_FILE`, a plain `docker compose ...`
 in `/opt/gta-atlas` always uses the production override and the live tag.
 
 When `deploy/atlas-deploy.sh` changes in the repo, `atlas-deploy status` says so. Reinstall it with the `install`
 line from step 6.
+
+**Already set up with the old 5-minute timer?** Pick up the daily timer and the `now` command with:
+
+```bash
+cd /opt/gta-atlas && git fetch -q origin main && git checkout -q --detach origin/main
+install -m 755 deploy/atlas-deploy.sh /usr/local/bin/atlas-deploy
+cp deploy/systemd/atlas-deploy.timer /etc/systemd/system/ && systemctl daemon-reload && systemctl restart atlas-deploy.timer
+systemctl list-timers atlas-deploy.timer      # NEXT: tomorrow 05:00-ish
+```
 
 ## Data refresh and backups
 

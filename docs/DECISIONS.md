@@ -691,3 +691,13 @@ layer: one dot per park at a point inside it, named with its size in hectares. E
 **Trade-off.** A park's dot sits at one interior point, not the whole shape, so a large park shows one dot. Schools,
 transit and parks inside the amenities count are not repeated on that layer, which has its own layers for them.
 
+## D-185 Deploy by hand after a merge, plus one daily check
+**Context.** D-181 polled main every 5 minutes. Ankur expects pushes to be rare once the project is done and asked
+for a push-triggered or daily check instead, plus a manual way to deploy.
+**Decision.** The systemd timer runs once a day at 05:00 server time (after the night-time data jobs, `Persistent`
+so a missed run happens at boot). `atlas-deploy now` deploys main's newest commit at once, waiting up to 20 minutes
+for `images.yml` to finish its images; it refuses while a pin is set and retries a commit that failed before. A
+push-triggered webhook was offered as the alternative and not chosen by default: it would add a listener reachable
+from the internet for little gain when merges are rare.
+**Trade-off.** A merge nobody deploys by hand goes live up to a day later. The 5-minute poll cost almost nothing (one
+small `git fetch`), so this is about predictability, not load.

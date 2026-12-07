@@ -2,11 +2,13 @@
 # GTA Atlas pull-based deploy for one server (docs/DEPLOY.md, D-181).
 #
 # Installed as /usr/local/bin/atlas-deploy (a copy, so a checkout never rewrites the script while it runs) and
-# started every 5 minutes by deploy/systemd/atlas-deploy.timer. Nothing connects in to the server: it reads the
+# started once a day by deploy/systemd/atlas-deploy.timer; after a merge, run `atlas-deploy now` to deploy at once
+# (D-185). Nothing connects in to the server: it reads the
 # newest commit on main with a read-only deploy key, and pulls that commit's images from GHCR once
 # .github/workflows/images.yml has pushed them.
 #
-#   atlas-deploy auto           deploy main's newest commit if its images exist and it is not live (the timer runs this)
+#   atlas-deploy now            deploy main's newest commit now, waiting up to 20 min for its images to finish building
+#   atlas-deploy auto           deploy main's newest commit if its images exist and it is not live (the daily timer)
 #   atlas-deploy deploy <sha>   deploy one commit now (its images must exist)
 #   atlas-deploy rollback       go back to the previous deploy and pin it, so auto stops moving forward
 #   atlas-deploy pin <sha>      deploy <sha> and pin it
@@ -105,7 +107,19 @@ case "$cmd" in
     target=$(fetch_main)
     [ "$target" = "$(state current)" ] && exit 0
     if [ "$target" = "$(state failed)" ]; then log "$target failed before; waiting for a newer commit"; exit 0; fi
-    if ! images_exist "$target"; then log "main is at $target but its images are not built yet; next check in 5 min"; exit 0; fi
+    if ! images_exist "$target"; then log "main is at $target but its images are not built yet; next daily check tomorrow (or run: atlas-deploy now)"; exit 0; fi
+    deploy "$target"
+    ;;
+  now)
+    if [ -s "$STATE_DIR/pinned" ]; then die "pinned to $(state pinned); run 'atlas-deploy unpin' first"; fi
+    target=$(fetch_main)
+    if [ "$target" = "$(state current)" ]; then log "main ($target) is already live"; exit 0; fi
+    waited=0
+    until images_exist "$target"; do
+      [ "$waited" -ge "${NOW_WAIT_SECONDS:-1200}" ] && die "images for $target are still not in GHCR after ${waited}s; check GitHub Actions → Images"
+      log "waiting for the images of $target to finish building (${waited}s)"
+      sleep 30; waited=$((waited + 30))
+    done
     deploy "$target"
     ;;
   deploy)
@@ -132,7 +146,7 @@ case "$cmd" in
     ;;
   unpin)
     rm -f "$STATE_DIR/pinned"
-    log "unpinned; the next timer run follows main"
+    log "unpinned; the daily check (or 'atlas-deploy now') follows main again"
     ;;
   status)
     printf 'live:     %s\nprevious: %s\npinned:   %s\nfailed:   %s\n' \
@@ -142,6 +156,6 @@ case "$cmd" in
     fi
     ;;
   *)
-    die "unknown command '$cmd' (auto | deploy <sha> | rollback | pin <sha> | unpin | status)"
+    die "unknown command '$cmd' (now | auto | deploy <sha> | rollback | pin <sha> | unpin | status)"
     ;;
 esac

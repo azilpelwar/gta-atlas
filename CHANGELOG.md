@@ -4,6 +4,10 @@ All notable changes to this project are documented here (Keep a Changelog format
 
 ## [Unreleased]
 
+### Changed
+- Deploy (D-185): the server checks main once a day at 05:00 instead of every 5 minutes; `atlas-deploy now`
+  deploys the newest main build at once, waiting for its images. No code, migration or endpoint change.
+
 ### Added
 - Places already loaded join the map (D-184): community health centres and clinics on the Hospitals layer, grocery
   stores, pharmacies and cafés/restaurants (zoom 14+) on Everyday amenities, and parks (with size) on Parks, each with

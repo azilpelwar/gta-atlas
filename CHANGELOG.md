@@ -5,6 +5,11 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Changed
+- Deploy (D-188): the server runs from copied files in `/root/gta-atlas` (no checkout). `deploy/update.sh` (cron
+  05:00) pulls the `main` images, skips when unchanged, restarts and health-checks otherwise, rolling back on failure.
+  `deploy/atlas.cron` uses `/root/gta-atlas`, backs up weekly (kept 28 days) and is installed by the idempotent
+  `deploy/install-cron.sh`; `deploy/push.sh` copies the server's files from a checkout. Removed `atlas-deploy` and
+  its systemd timer.
 - Production database image (D-187): our own `gta-atlas-db`, official `postgres:16` plus PostGIS 3 from PGDG,
   published for amd64 and arm64 (the official `postgis/postgis` is amd64-only); pin with `DB_TAG`.
 - Images (D-186): `app` and `web` are published for linux/amd64 and linux/arm64 (the production server is

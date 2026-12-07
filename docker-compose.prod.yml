@@ -1,6 +1,6 @@
 # Production override for a shared server behind Nginx Proxy Manager (docs/DEPLOY.md, D-181).
 # Loaded through COMPOSE_FILE in the server's .env (deploy/env.production.example), so a plain `docker compose ...`
-# in the checkout, the cron lines in config/schedule.cron and deploy/atlas-deploy.sh all use it.
+# in /root/gta-atlas, the cron lines in deploy/atlas.cron and deploy/update.sh all use it.
 # Needs Docker Compose 2.24 or newer for `!reset`.
 services:
   db:

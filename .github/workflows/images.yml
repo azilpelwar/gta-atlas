@@ -20,6 +20,8 @@ jobs:
           - { name: web, context: web }
     steps:
       - uses: actions/checkout@v7
+      # The production server is arm64 (Hetzner); laptops and CI are amd64. Publish both (D-186).
+      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -29,8 +31,13 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
+          platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ env.PREFIX }}-${{ matrix.name }}:${{ github.sha }}
+          # Every build: the commit SHA (for pinning and rollback). Builds of main also move the `main` tag, which the
+          # server follows by default (D-186).
+          tags: |
+            ${{ env.PREFIX }}-${{ matrix.name }}:${{ github.sha }}
+            ${{ github.ref == 'refs/heads/main' && format('{0}-{1}:main', env.PREFIX, matrix.name) || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
   staging:

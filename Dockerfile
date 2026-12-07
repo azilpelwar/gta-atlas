@@ -1,5 +1,8 @@
 # API + pipeline image. The pipeline runs inside this image too (`docker compose run --rm app node dist/pipeline/run.js build`).
-FROM node:22-slim AS build
+# Build stages run on the CI machine's own platform ($BUILDPLATFORM): their output (compiled JS, pure-JS node_modules)
+# is the same on amd64 and arm64, so a multi-arch build only emulates the short final stage (D-186). If a production
+# dependency ever needs a native build, move the deps stage back to the target platform.
+FROM --platform=$BUILDPLATFORM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -8,7 +11,7 @@ COPY src ./src
 COPY pipeline ./pipeline
 RUN npx tsc -p tsconfig.build.json
 
-FROM node:22-slim AS deps
+FROM --platform=$BUILDPLATFORM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund

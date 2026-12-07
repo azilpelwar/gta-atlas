@@ -5,6 +5,9 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Changed
+- Images (D-186): `app` and `web` are published for linux/amd64 and linux/arm64 (the production server is
+  arm64), and main builds also move a `main` tag, the server's default `ATLAS_TAG`. The production compose override
+  never builds from source.
 - Deploy (D-185): the server checks main once a day at 05:00 instead of every 5 minutes; `atlas-deploy now`
   deploys the newest main build at once, waiting for its images. No code, migration or endpoint change.
 

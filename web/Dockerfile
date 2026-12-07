@@ -1,5 +1,7 @@
 # Build the React app with Node, serve it with nginx:alpine on :8080 (AGENTS.md frontend profile).
-FROM node:22-alpine AS build
+# The static build is the same on every platform, so it runs natively on the CI machine; only the nginx stage is
+# per-platform (D-186).
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /web
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

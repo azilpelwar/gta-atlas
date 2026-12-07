@@ -8,12 +8,17 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
 
   app:
+    # Production only runs published images: never fall back to building from source (D-186).
+    build: !reset null
+    pull_policy: missing
     environment:
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
     # No host port: port 3000 is taken on the server, and only the web container talks to the API.
     ports: !reset []
 
   web:
+    build: !reset null
+    pull_policy: missing
     # No host port either: the proxy reaches this container over its own Docker network, by the alias below.
     ports: !reset []
     environment:

@@ -34,6 +34,17 @@ flowchart LR
 
 Run as root on the server unless a step says "on your Mac". Each step can be checked before the next.
 
+**Platform and updates (D-186).** Images are published for amd64 and arm64; Docker picks the right one. The
+production override never builds from source. With `ATLAS_TAG=main` in `.env` (the default), every merge to main
+publishes new images under `main`, so a hand update is:
+
+```bash
+cd /root/gta-atlas && docker compose pull && docker compose up -d --wait
+```
+
+To roll back or hold a version, set `ATLAS_TAG=<commit SHA>` in `.env` and run the same command; set it back to `main`
+to follow main again. (`atlas-deploy`, if installed, always writes the SHA it deployed.)
+
 **0. Check Docker Compose.** `docker compose version` must be 2.24 or newer (the override uses `!reset`).
 
 **1. DNS.** In your DNS provider, add `atlas` as you did for your other subdomains: an `A` record to the server's

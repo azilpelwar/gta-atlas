@@ -717,12 +717,15 @@ sets `pull_policy: missing`, so production only ever runs published images.
 says which commit is live (`docker compose images` or the image label does). A future production dependency with a
 native build would need its deps stage moved back to the target platform; the Dockerfile says so.
 
-## D-187 Multi-arch PostGIS image in production
+## D-187 Own multi-arch PostGIS image for production
 **Context.** After D-186 the app and web images ran on the arm64 server, but `db` failed: `postgis/postgis:16-3.4`
-is published for amd64 only.
-**Decision.** `docker-compose.prod.yml` sets `db` to `imresamu/postgis:16-3.4` (overridable with `DB_IMAGE`): the
-same Postgres 16 + PostGIS 3.4 build, published for amd64 and arm64 by a docker-postgis maintainer. Dev, CI and tests
-keep `postgis/postgis:16-3.4` from the base compose file.
-**Trade-off.** Production pulls the database image from a maintainer's repository rather than the official one;
-versions match, so a later switch back is a one-line change once the official image ships arm64.
-
+is published for amd64 only. A maintainer's multi-arch mirror (`imresamu/postgis`) was considered; Ankur preferred
+official sources.
+**Decision.** `docker/db/Dockerfile` builds `FROM postgres:16-bookworm` (official image) and installs
+`postgresql-16-postgis-3` from the PGDG apt repository that image already configures. `images.yml` builds it for
+amd64 and arm64 as `gta-atlas-db` (SHA tag, plus `main` on main). `docker-compose.prod.yml` runs
+`gta-atlas-db:${DB_TAG:-main}`. Migrations create the extension, so no init script is needed. Dev, CI and tests keep
+`postgis/postgis:16-3.4`.
+**Trade-off.** PGDG ships the current PostGIS 3.x (3.5 or newer), not 3.4 as in dev; PostGIS 3 minor versions are
+compatible for the functions used here. A base-image or PostGIS update arrives with the next main build; after one,
+`ALTER EXTENSION postgis UPDATE;` brings an existing database's extension to the new library version.

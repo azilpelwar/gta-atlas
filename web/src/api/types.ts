@@ -154,6 +154,16 @@ export interface AreaRecord {
   metrics: Record<string, Metric>;
   breakdowns: Record<string, Breakdown>;
   nearby_permits: { address: string; units: number | null; year: number | null; distance_m: number }[];
+  nearby_child_care: { name: string; address: string | null; spaces: number | null; distance_m: number }[];
+  nearby_schools: {
+    name: string;
+    kind: 'public' | 'private';
+    level: string;
+    board: string | null;
+    eqao: number | null;
+    website: string | null;
+    distance_m: number;
+  }[];
   updated: string;
   version: string;
 }

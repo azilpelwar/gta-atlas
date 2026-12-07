@@ -29,14 +29,14 @@ function SchoolRow({ s }: { s: School }) {
   );
 }
 
-const LEVEL_LABEL: Record<string, string> = {
+export const LEVEL_LABEL: Record<string, string> = {
   elementary: t('Elementary', 'Élémentaire'),
   secondary: t('Secondary', 'Secondaire'),
   'elementary and secondary': t('Elementary and secondary', 'Élémentaire et secondaire'),
 };
 
 /** Only a plain http(s) URL becomes a link (the API already normalises it; this guards the browser too). */
-const safeUrl = (u: string | null): string | null => (u && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
+export const safeUrl = (u: string | null): string | null => (u && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
 
 function PrivateSchoolRow({ s }: { s: PrivateSchool }) {
   const url = safeUrl(s.website);

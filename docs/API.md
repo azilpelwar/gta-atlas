@@ -156,6 +156,13 @@ Full panel data for one area.
                    "items": [ { "label": "0 to 4", "value": 5.1, "count": 1420 } ] }
   },
   "nearby_permits": [ { "address": "100 Example St", "units": 120, "year": 2024, "distance_m": 450 } ],
+  "nearby_child_care": [ { "name": "Riverdale Child Care Centre", "address": null, "spaces": 49, "distance_m": 310 } ],
+  "nearby_schools": [
+    { "name": "Riverdale Junior Public School", "kind": "public", "level": "elementary", "board": "Toronto DSB",
+      "eqao": 66.7, "website": null, "distance_m": 220 },
+    { "name": "Riverdale Montessori", "kind": "private", "level": "elementary", "board": null,
+      "eqao": null, "website": "https://example.ca/", "distance_m": 540 }
+  ],
   "updated": "2026-12-06",
   "version": "v20261206"
 }
@@ -174,6 +181,16 @@ layers and for cities where the layer is not scored). `value` is null whenever `
 permits within 1 km of the area centre, issued in the period given by `metrics.major_permits_1km.year`, from the
 area's own city's permit files, each permit number once. It is empty when the city has no permit source
 (`major_permits_1km.value` is null). `major_permits_1km` counts the permits in that same set with 10 or more new homes.
+
+`nearby_child_care` (up to 10, closest to the area centre first) names the licensed child care centres that
+`metrics.childcare_count_1km` counts: every centre within 1 km of the area centre. `spaces` is the licensed capacity
+where the source publishes it (City of Toronto file only), else null; `address` comes from Ontario's file (outside
+Toronto), else null. The count metric can be larger than the list. Empty for Peel police divisions (D-182).
+
+`nearby_schools` (up to 12, closest to the area centre first) names the schools inside the area or within 1 km of its
+centre: `kind: "public"` for publicly funded elementary and secondary schools (public, Catholic and French boards;
+`board` and `eqao`, the EQAO average, which is null when hidden or not available) and `kind: "private"` for schools on
+Ontario's private school list (`website`, where fees are posted; no EQAO, D-180). Empty for Peel police divisions (D-182).
 
 ---
 

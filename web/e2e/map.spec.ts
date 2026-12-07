@@ -61,6 +61,35 @@ test.describe('Map screen', () => {
     await screenshot(page, 'nearby-private-schools');
   });
 
+  test('Child care layer names each centre on hover, and the area panel lists them by name (D-182)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&c=-79.4300,43.7250,14.00&layer=l23');
+    await waitForMap(page);
+    // Screen position of a rendered child care point.
+    const at = await page.waitForFunction(() => {
+      type F = { properties: { type?: string; name?: string }; geometry: { coordinates: [number, number] } };
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; queryRenderedFeatures: (o: object) => F[]; project: (c: [number, number]) => { x: number; y: number }; getCanvas: () => HTMLCanvasElement } }).__atlasMap;
+      if (!m?.getLayer('pts-halo')) return null;
+      const f = m.queryRenderedFeatures({ layers: ['pts-halo'] }).find((x) => x.properties.type === 'child_care');
+      if (!f) return null;
+      const p = m.project(f.geometry.coordinates);
+      const r = m.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y, name: f.properties.name ?? '' };
+    }, undefined, { timeout: 20_000 }).then((h) => h.jsonValue() as Promise<{ x: number; y: number; name: string }>);
+    await page.mouse.move(at.x, at.y);
+    await expect(page.getByRole('tooltip')).toHaveText(`${at.name} · Child care centre`);
+    await screenshot(page, 'childcare-hover');
+    // Tapping the point names it too and opens the area under it, with the named list first in the open section.
+    await page.mouse.click(at.x, at.y);
+    const panel = page.getByRole('complementary');
+    const list = panel.getByRole('heading', { name: 'Child care centres within 1 km' });
+    await expect(list).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Schools in and near this area' })).toBeVisible();
+    await expectNoA11yViolations(page);
+    await list.scrollIntoViewIfNeeded();
+    await screenshot(page, 'childcare-panel');
+  });
+
   test('failure path: geocoder down shows a notice and the map still works', async ({ page }) => {
     await skipWelcome(page);
     await page.goto('/');

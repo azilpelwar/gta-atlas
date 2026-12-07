@@ -44,9 +44,29 @@ export interface AreaRecord {
   metrics: Record<string, MetricOut>;
   breakdowns: Record<string, BreakdownOut>;
   nearby_permits: { address: string; units: number | null; year: number | null; distance_m: number }[];
+  /** Licensed child care centres within 1 km of the centre (the childcare_count_1km rule), closest first. */
+  nearby_child_care: NearbyChildCare[];
+  /** Public (EQAO) and private schools inside the area or within 1 km of its centre, closest first. */
+  nearby_schools: NearbySchool[];
   updated: string;
   version: string;
 }
+
+export interface NearbyChildCare { name: string; address: string | null; spaces: number | null; distance_m: number }
+export interface NearbySchool {
+  name: string;
+  /** public = publicly funded (public, Catholic or French board, with EQAO); private = Ontario's private school list. */
+  kind: 'public' | 'private';
+  level: string;
+  board: string | null;
+  eqao: number | null;
+  website: string | null;
+  distance_m: number;
+}
+
+/** How many named places each list carries (closest first). */
+export const NEARBY_CHILD_CARE_LIMIT = 10;
+export const NEARBY_SCHOOLS_LIMIT = 12;
 
 export interface MetricLabel {
   label: string;
@@ -114,15 +134,54 @@ export async function loadAreaRecords(db: Queryable, version: string, ids: strin
         WHERE a.version = $1 AND a.id = ANY($2::text[]) AND a.unit <> 'peel_div'`,
       [version, found],
     ),
+    // Child care centres counted by childcare_count_1km: any child_care point within 1 km of the centre (D-182).
+    () => db.query<{ area_id: string } & NearbyChildCare>(
+      `SELECT a.id AS area_id, x.name, x.address, x.spaces, x.distance_m FROM areas a
+        CROSS JOIN LATERAL (
+          SELECT p.name, nullif(trim(p.attrs->>'address'), '') AS address,
+                 CASE WHEN p.attrs->>'spaces' ~ '^\\d+(\\.\\d+)?$' THEN (p.attrs->>'spaces')::float8::int END AS spaces,
+                 round(ST_Distance(p.geom::geography, a.centroid::geography))::int AS distance_m
+            FROM pois p
+           WHERE p.version = a.version AND p.type = 'child_care' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000)
+           ORDER BY distance_m, p.id LIMIT ${NEARBY_CHILD_CARE_LIMIT}) x
+        WHERE a.version = $1 AND a.id = ANY($2::text[]) AND a.unit <> 'peel_div'
+        ORDER BY a.id, x.distance_m, x.name`,
+      [version, found],
+    ),
+    // Schools inside the area or within 1 km of its centre: public ones (elementary/secondary, with EQAO) and private
+    // ones (hollow rings on the map, D-180). Closest to the centre first (D-182).
+    () => db.query<{ area_id: string } & NearbySchool>(
+      `SELECT a.id AS area_id, x.name, x.kind, x.level, x.board, x.eqao, x.website, x.distance_m FROM areas a
+        CROSS JOIN LATERAL (
+          SELECT p.name, CASE WHEN p.type = 'private_school' THEN 'private' ELSE 'public' END AS kind,
+                 coalesce(p.attrs->>'level', '') AS level,
+                 CASE WHEN p.type = 'school' THEN nullif(p.attrs->>'board', '') END AS board,
+                 CASE WHEN p.type = 'school' AND p.attrs->'eqao'->>'status' = 'ok' THEN (p.attrs->'eqao'->>'value')::float8 END AS eqao,
+                 CASE WHEN p.type = 'private_school' THEN nullif(p.attrs->>'website', '') END AS website,
+                 round(ST_Distance(p.geom::geography, a.centroid::geography))::int AS distance_m
+            FROM (
+              -- Two index-friendly halves (geometry index for "inside", geography index for "within 1 km"), deduplicated.
+              SELECT q.* FROM pois q WHERE q.version = a.version AND q.type IN ('school','private_school') AND ST_Contains(a.geom, q.geom)
+              UNION
+              SELECT q.* FROM pois q WHERE q.version = a.version AND q.type IN ('school','private_school')
+                 AND ST_DWithin(q.geom::geography, a.centroid::geography, 1000)
+            ) p
+           WHERE p.type = 'private_school' OR p.attrs->>'level' LIKE 'elem%' OR p.attrs->>'level' LIKE 'sec%'
+           ORDER BY distance_m, p.id LIMIT ${NEARBY_SCHOOLS_LIMIT}) x
+        WHERE a.version = $1 AND a.id = ANY($2::text[]) AND a.unit <> 'peel_div'
+        ORDER BY a.id, x.distance_m, x.name`,
+      [version, found],
+    ),
   ] as const;
   const parallel = 'totalCount' in db;
   const run = async <T,>(f: () => Promise<T>) => f();
   const results: unknown[] = [];
   if (parallel) results.push(...(await Promise.all(thunks.map((f) => run(f as () => Promise<unknown>)))));
   else for (const f of thunks) results.push(await (f as () => Promise<unknown>)());
-  const [children, metrics, medians, breakdowns, permits] = results as [
+  const [children, metrics, medians, breakdowns, permits, childCare, schools] = results as [
     Awaited<ReturnType<(typeof thunks)[0]>>, Awaited<ReturnType<(typeof thunks)[1]>>, Awaited<ReturnType<(typeof thunks)[2]>>,
-    Awaited<ReturnType<(typeof thunks)[3]>>, Awaited<ReturnType<(typeof thunks)[4]>>,
+    Awaited<ReturnType<(typeof thunks)[3]>>, Awaited<ReturnType<(typeof thunks)[4]>>, Awaited<ReturnType<(typeof thunks)[5]>>,
+    Awaited<ReturnType<(typeof thunks)[6]>>,
   ];
   const medianOf = new Map(medians.rows.map((r) => [`${r.unit}|${r.city}|${r.metric_id}`, r.median]));
   return areas.rows.map((a) => {
@@ -168,6 +227,9 @@ export async function loadAreaRecords(db: Queryable, version: string, ids: strin
       metrics: ms,
       breakdowns: bs,
       nearby_permits: permits.rows.filter((p) => p.area_id === a.id).map(({ address, units, year, distance_m }) => ({ address, units, year, distance_m })),
+      nearby_child_care: childCare.rows.filter((c) => c.area_id === a.id).map(({ name, address, spaces, distance_m }) => ({ name, address, spaces, distance_m })),
+      nearby_schools: schools.rows.filter((s) => s.area_id === a.id).map(({ name, kind, level, board, eqao, website, distance_m }) => ({
+        name, kind, level, board, eqao: eqao === null ? null : Math.round(eqao * 10) / 10, website, distance_m })),
       updated: a.built_at.toISOString().slice(0, 10),
       version,
     };

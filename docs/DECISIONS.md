@@ -644,3 +644,22 @@ condition that they never break his other containers or take the server down. Th
 `oom_score_adj` 1000, `nice`/`ionice` idle, serialised by `flock`, from `deploy/atlas.cron`. A killed build leaves the
 live version untouched, because builds are staged and approved. Cost: the full monthly build is slow while its heap
 is partly in swap.
+
+## D-182 Named child care centres and schools: on the map and in the area panel
+**Context.** Ankur asked to see the individual child care centres when the Child care layer is on, and the names of
+schools on the Schools layer. The pipeline already stored every centre and school with its name and location (`pois`,
+types `child_care`, `school`, `private_school`), and the points tiles already carried `name`; the map drew unnamed dots
+from zoom 12 and the area record held only counts.
+**Decision.** No pipeline or migration change. Map: every point of the active layer names itself in a tooltip on hover,
+and on tap for touch screens ("Name · Child care centre", "Name · Private school", "Name · Publicly funded school");
+from zoom 14 a symbol layer writes the names beside the points in the basemap's own font (skipped when the basemap has
+no glyphs; permits are never labelled). Public schools stay filled dots and private schools hollow rings (D-180).
+API: `GET /areas/:id` gains `nearby_child_care` (up to 10 centres within 1 km of the area centre, the set that
+`childcare_count_1km` counts, closest first, with licensed spaces where Toronto publishes them) and `nearby_schools`
+(up to 12 public and private schools inside the area or within 1 km of its centre, closest first, with board and EQAO
+for public schools and the website for private ones). Panel: both lists sit in the Schools section, five rows then
+"Show all"; the active layer's list comes first, and the same dot or ring marks each school.
+**Trade-off.** Distances are from the area centre, not from an address (the address pin still gives its own nearest
+schools). The lists are capped, so a dense area shows "The 10 closest of N" for child care. Map labels can collide at
+zoom 14 in dense areas; MapLibre drops overlapping labels, and the tooltip still names every point. While the pointer is on a point, the area
+hover outline gives way to the point's tooltip. Permit tooltips say "Building permit" without the permit number.

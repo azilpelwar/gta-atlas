@@ -9,7 +9,7 @@ import type { LayerMeta, Meta } from '@/api/types';
 import type { ThemeName } from '@/design/tokens';
 import { MAP_NEUTRAL } from '@/design/tokens';
 import { CLICKABLE, dataLayers, districtUntil, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
-import { t } from '@/lib/i18n';
+import { pointLabel, pointLabelLayer } from '@/lib/point-labels';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -121,6 +121,12 @@ export function MapView(props: MapViewProps) {
     });
 
     const hitLayers = CLICKABLE.map((u) => `hit-${u}`);
+    /** The label for the named point under the pointer, if any (private ring first: it is drawn on top). */
+    const pointAt = (p: maplibregl.PointLike): string | null => {
+      const layers = ['pts-private', 'pts-halo'].filter((l) => map.getLayer(l));
+      const f = layers.length ? map.queryRenderedFeatures(p, { layers })[0] : undefined;
+      return f ? pointLabel(f.properties as Record<string, unknown>) : null;
+    };
     const setHover = (f: MapGeoJSONFeature | null) => {
       const prev = hoverRef.current;
       if (prev) map.setFeatureState(prev, { hover: false });
@@ -136,13 +142,14 @@ export function MapView(props: MapViewProps) {
         setPointTip({ label: String(dev.properties.label ?? ''), x: e.point.x, y: e.point.y });
         return;
       }
-      // Private schools (hollow rings, D-180) name themselves on hover so they are never mistaken for public ones.
-      const priv = map.getLayer('pts-private') ? map.queryRenderedFeatures(e.point, { layers: ['pts-private'] })[0] : undefined;
-      if (priv) {
+      // Schools, child care centres and the other points of the active layer name themselves on hover (D-182);
+      // private schools (hollow rings, D-180) say so, so they are never mistaken for public ones.
+      const pt = pointAt(e.point);
+      if (pt) {
         if (hoverRef.current) setHover(null);
         propsRef.current.onHover(null);
         map.getCanvas().style.cursor = 'default';
-        setPointTip({ label: `${String(priv.properties.name ?? '')} · ${t('Private school', 'École privée')}`, x: e.point.x, y: e.point.y });
+        setPointTip({ label: pt, x: e.point.x, y: e.point.y });
         return;
       }
       setPointTip(null);
@@ -166,7 +173,11 @@ export function MapView(props: MapViewProps) {
       setHover(null);
       propsRef.current.onHover(null);
     });
+    map.on('movestart', () => setPointTip(null));
     map.on('click', (e) => {
+      // A tap on a school or centre names it (touch screens have no hover); the area under it still opens.
+      const pt = pointAt(e.point);
+      setPointTip(pt ? { label: pt, x: e.point.x, y: e.point.y } : null);
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
       // A district has no panel: clicking it zooms in to its neighbourhoods (D-176).
@@ -229,6 +240,9 @@ export function MapView(props: MapViewProps) {
         add({ id: 'pts-private', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['==', ['get', 'type'], 'private_school'],
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 6], 'circle-color': paper, 'circle-stroke-color': ink, 'circle-stroke-width': 2 } } as LayerSpecification);
       }
+      // Names beside the points from zoom 14 (D-182), when the basemap has glyphs to draw text with.
+      const label = pointLabelLayer(map.getStyle(), pointTypes, theme);
+      if (label) add(label);
     }
   }, [styleReady, props.meta, props.theme, props.active, props.priorities, props.overlays, props.selectedId, props.compareIds]); // eslint-disable-line react-hooks/exhaustive-deps
 

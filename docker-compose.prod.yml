@@ -4,6 +4,10 @@
 # Needs Docker Compose 2.24 or newer for `!reset`.
 services:
   db:
+    # Official postgres:16 + PostGIS 3 from PGDG, built for amd64 and arm64 by images.yml (docker/db/Dockerfile, D-187).
+    # Its own tag: the database does not move with every app release. Override with DB_TAG (a commit SHA) to pin.
+    image: ${ATLAS_IMAGE_PREFIX:-gta-atlas}-db:${DB_TAG:-main}
+    pull_policy: missing
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
 

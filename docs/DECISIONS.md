@@ -701,3 +701,19 @@ push-triggered webhook was offered as the alternative and not chosen by default:
 from the internet for little gain when merges are rare.
 **Trade-off.** A merge nobody deploys by hand goes live up to a day later. The 5-minute poll cost almost nothing (one
 small `git fetch`), so this is about predictability, not load.
+
+## D-186 Images for amd64 and arm64, a moving `main` tag; production never builds
+**Context.** Ankur's Hetzner server is arm64. `images.yml` published amd64-only images, so `docker compose pull`
+found no arm64 manifest, and compose then tried to build from source, which the server's file-only install cannot do.
+Ankur also did not want to edit `ATLAS_TAG` for every release.
+**Decision.** `images.yml` publishes each image for `linux/amd64` and `linux/arm64` (QEMU + buildx, one manifest
+list per tag). The Dockerfiles' build stages run on the CI machine's own platform (`--platform=$BUILDPLATFORM`): the
+compiled JS, the Vite build and the production `node_modules` (no native modules) are the same on both, so only the
+short final stages run under emulation. Builds of main are tagged with the commit SHA and also move a `main` tag;
+`deploy/env.production.example` defaults `ATLAS_TAG=main`, so a hand update is `docker compose pull && docker compose
+up -d`. SHA tags stay for pinning and rollback. `docker-compose.prod.yml` removes `build:` from `app` and `web` and
+sets `pull_policy: missing`, so production only ever runs published images.
+**Trade-off.** Image builds take somewhat longer (two platforms). With `ATLAS_TAG=main` the server's `.env` no longer
+says which commit is live (`docker compose images` or the image label does). A future production dependency with a
+native build would need its deps stage moved back to the target platform; the Dockerfile says so.
+

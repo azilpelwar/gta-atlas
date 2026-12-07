@@ -266,3 +266,19 @@ export interface TableRow {
   p: Record<string, number>;
   s: Record<string, MetricStatus>;
 }
+
+/** GET /places/:id: one map point's details for the place card (D-183). */
+export type PlaceType = 'school' | 'private_school' | 'child_care' | 'hospital' | 'library' | 'community_centre' | 'grocery' | 'station' | 'permit' | 'dev_app';
+export interface PlaceDetail {
+  id: string;
+  type: PlaceType;
+  name: string;
+  lat: number;
+  lng: number;
+  source: string;
+  address: string | null;
+  website: string | null;
+  opening_hours: string | null;
+  facts: Record<string, string | number | boolean | null>;
+}
+

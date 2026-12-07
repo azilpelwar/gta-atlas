@@ -13,6 +13,7 @@ import { areaRoutes } from './modules/areas/routes.js';
 import { searchRoutes } from './modules/search/routes.js';
 import { nearbyRoutes } from './modules/nearby/routes.js';
 import { reportRoutes } from './modules/reports/routes.js';
+import { placeRoutes } from './modules/places/routes.js';
 import { createGeocoder, type Geocoder } from './modules/search/geocoder.js';
 
 export interface AppOptions {
@@ -103,6 +104,7 @@ export async function buildApp(opts: AppOptions = {}): Promise<FastifyInstance> 
   await app.register(async (scope) => searchRoutes(scope, geocoder));
   await app.register(nearbyRoutes);
   await app.register(reportRoutes);
+  await app.register(placeRoutes);
 
   return app;
 }

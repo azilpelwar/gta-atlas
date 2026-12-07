@@ -207,6 +207,42 @@ Compare data: the same records as `GET /areas/:id`, in the order requested.
 
 ---
 
+## GET /places/:id
+
+One map point's details, for the card that opens when a point is clicked (D-183). No auth. `Cache-Control:
+public, max-age=300`.
+
+- `id`: the point's id from the points or overlays tiles, `<source>:<source id>` (letters, digits, spaces and
+  `. _ : -`, at most 170 characters). Malformed → 400 `VALIDATION_ERROR`.
+- Only types the map draws are served: `school`, `private_school`, `child_care`, `hospital`, `library`,
+  `community_centre`, `grocery`, `station`, `permit`, `dev_app`. Any other id, or an unknown one → 404 `NOT_FOUND`.
+
+200:
+
+```json
+{
+  "id": "osm:n1", "type": "grocery", "name": "Annex Market 1", "lat": 43.67, "lng": -79.4, "source": "osm",
+  "address": "100 Fixture Street", "website": null, "opening_hours": "Mo-Su 08:00-22:00",
+  "facts": { "wheelchair": "yes" }
+}
+```
+
+`address`, `website` and `opening_hours` are null when the source has none; `website` is only ever a plain http(s)
+URL. `facts` holds only the values the source publishes for that point (a missing value is left out, never 0 or ""):
+
+| type | facts keys |
+|---|---|
+| `school` | `level`, `board`, `board_type` (`public`, `catholic`, …), `eqao` (%, only when published), `eqao_year`, `g3_reading`, `g3_writing`, `g3_math`, `g6_reading`, `g6_writing`, `g6_math`, `g9_math`, `osslt` (% numbers), `board_lookup_url` |
+| `private_school` | `level`, `program`, `offers_ossd` (boolean); `address` ends with the postal code; `website` is where fees are posted |
+| `child_care` | `spaces` (City of Toronto file only) |
+| `hospital` | `kind` (Ministry of Health service type) |
+| `station` | `mode` (`subway`, `lrt`, `go`, `transitway`), `frequent` (boolean) |
+| `permit` | `units` (new homes), `year` |
+| `dev_app` | `application_type` (`rezoning`, `site_plan`, `condominium`, `subdivision`, `part_lot` or the source's own text), `status`, `submitted`, `description`; `website` is the application's page |
+| `library`, `community_centre`, `grocery` | `operator`, `wheelchair` (`yes`, `no`, `limited`) from OpenStreetMap |
+
+---
+
 ## GET /search?q=
 
 Area names first (from the database), then addresses and postal codes (geocoder, through the server).

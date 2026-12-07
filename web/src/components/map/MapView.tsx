@@ -10,6 +10,7 @@ import type { ThemeName } from '@/design/tokens';
 import { MAP_NEUTRAL } from '@/design/tokens';
 import { CLICKABLE, dataLayers, districtUntil, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
 import { pointLabel, pointLabelLayer } from '@/lib/point-labels';
+import { PlaceCard, type PlaceSelection } from './PlaceCard';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -69,6 +70,9 @@ export function MapView(props: MapViewProps) {
   const [styleReady, setStyleReady] = useState(0);
   // Development application under the pointer (overlay points carry a one-line label; Phase 2 P2-5).
   const [pointTip, setPointTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  // The point whose details card is open (D-183).
+  const [place, setPlace] = useState<PlaceSelection | null>(null);
+  const placeRef = useRef(setPlace);
   const hoverRef = useRef<{ source: string; sourceLayer: string; id: string | number } | null>(null);
   const pinMarker = useRef<maplibregl.Marker | null>(null);
   // True between a style's load event and the next setStyle (isStyleLoaded() also waits for tiles).
@@ -121,12 +125,14 @@ export function MapView(props: MapViewProps) {
     });
 
     const hitLayers = CLICKABLE.map((u) => `hit-${u}`);
-    /** The label for the named point under the pointer, if any (private ring first: it is drawn on top). */
-    const pointAt = (p: maplibregl.PointLike): string | null => {
+    /** The named point under the pointer, if any (private ring first: it is drawn on top), with its hover text. */
+    const pointFeatureAt = (p: maplibregl.PointLike): { f: MapGeoJSONFeature; label: string } | null => {
       const layers = ['pts-private', 'pts-halo'].filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(p, { layers })[0] : undefined;
-      return f ? pointLabel(f.properties as Record<string, unknown>) : null;
+      const label = f ? pointLabel(f.properties as Record<string, unknown>) : null;
+      return f && label ? { f, label } : null;
     };
+    const pointAt = (p: maplibregl.PointLike): string | null => pointFeatureAt(p)?.label ?? null;
     const setHover = (f: MapGeoJSONFeature | null) => {
       const prev = hoverRef.current;
       if (prev) map.setFeatureState(prev, { hover: false });
@@ -175,9 +181,17 @@ export function MapView(props: MapViewProps) {
     });
     map.on('movestart', () => setPointTip(null));
     map.on('click', (e) => {
-      // A tap on a school or centre names it (touch screens have no hover); the area under it still opens.
-      const pt = pointAt(e.point);
-      setPointTip(pt ? { label: pt, x: e.point.x, y: e.point.y } : null);
+      // A click or tap on a point (or a development application) opens its details card instead of the area (D-183).
+      const pt = pointFeatureAt(e.point);
+      const dev = !pt && map.getLayer('ov-devapps') ? map.queryRenderedFeatures(e.point, { layers: ['ov-devapps'] })[0] : undefined;
+      if (pt || dev) {
+        const pr = ((pt?.f ?? dev)!.properties ?? {}) as Record<string, unknown>;
+        setPointTip(null);
+        placeRef.current({ id: String(pr.id ?? ''), type: pt ? String(pr.type ?? '') : 'dev_app', name: String(pt ? (pr.name ?? '') : (pr.label ?? '')), sub: pr.sub });
+        return;
+      }
+      setPointTip(null);
+      placeRef.current(null);
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
       // A district has no panel: clicking it zooms in to its neighbourhoods (D-176).
@@ -194,6 +208,10 @@ export function MapView(props: MapViewProps) {
       mapRef.current = null;
     };
   }, []);
+
+  // The card belongs to the points on screen: close it when the layer or overlays change.
+  const layerKey = `${props.active === 'match' ? 'match' : props.active.id}|${props.overlays.join(',')}`;
+  useEffect(() => setPlace(null), [layerKey]);
 
   // Theme: swap the basemap; our layers are re-added on style.load.
   const themeRef = useRef(props.theme);
@@ -273,6 +291,7 @@ export function MapView(props: MapViewProps) {
   return (
     <div className="absolute inset-0">
       <div ref={container} className="h-full w-full" role="application" aria-label="Map of Toronto, Mississauga, Brampton and Durham Region. Use arrow keys to pan and plus or minus to zoom." />
+      {place && <PlaceCard sel={place} meta={props.meta} onClose={() => setPlace(null)} />}
       {pointTip && (
         <div role="tooltip" className="map-float pointer-events-none absolute z-30 max-w-[280px] px-3 py-2 text-[13px] leading-snug text-ds-text" style={{ left: Math.min(pointTip.x + 14, window.innerWidth - 290), top: pointTip.y + 14 }}>
           {pointTip.label}

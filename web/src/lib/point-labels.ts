@@ -3,24 +3,51 @@ import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { ThemeName } from '@/design/tokens';
 import { t } from '@/lib/i18n';
 
-const POINT_KIND: Record<string, [string, string]> = {
+export const POINT_KIND: Record<string, [string, string]> = {
   school: ['Publicly funded school', 'École financée par les fonds publics'],
   private_school: ['Private school', 'École privée'],
   child_care: ['Child care centre', 'Service de garde'],
   hospital: ['Hospital', 'Hôpital'],
-  grocery: ['Grocery', 'Épicerie'],
+  grocery: ['Grocery store', 'Épicerie'],
   library: ['Library', 'Bibliothèque'],
+  community_centre: ['Community centre', 'Centre communautaire'],
   station: ['Station', 'Station'],
   permit: ['Building permit', 'Permis de construire'],
+  dev_app: ['Development application', "Demande d'aménagement"],
 };
 
-/** Tooltip text for a point feature: "Name · Private school". */
+const MODE: Record<string, [string, string]> = {
+  subway: ['Subway station', 'Station de métro'],
+  lrt: ['LRT station', 'Station de TLR'],
+  go: ['GO station', 'Gare GO'],
+  transitway: ['Transitway station', 'Station du Transitway'],
+};
+const LEVEL: Record<string, [string, string]> = {
+  elementary: ['Elementary', 'Élémentaire'],
+  secondary: ['Secondary', 'Secondaire'],
+  'elementary and secondary': ['Elementary and secondary', 'Élémentaire et secondaire'],
+};
+
+/** What a point is, in the page language: "Subway station", "Private school". */
+export function pointKind(type: string, sub?: unknown): string | null {
+  const mode = typeof sub === 'string' ? MODE[sub] : undefined;
+  if (type === 'station' && mode) return t(mode[0], mode[1]);
+  const k = POINT_KIND[type];
+  return k ? t(k[0], k[1]) : null;
+}
+
+/** Hover/tap text for a point feature: "Name · Private school · Elementary", "Name · Publicly funded school · EQAO 72%". */
 export function pointLabel(p: Record<string, unknown>): string | null {
+  const type = String(p.type ?? '');
   // A permit's "name" is its permit number: say only what it is.
-  const name = p.type === 'permit' ? '' : String(p.name ?? '').trim();
-  const kind = POINT_KIND[String(p.type ?? '')];
+  const name = type === 'permit' ? '' : String(p.name ?? '').trim();
+  const kind = pointKind(type, p.sub);
   if (!name && !kind) return null;
-  return [name, kind ? t(kind[0], kind[1]) : null].filter(Boolean).join(' · ');
+  const extra: string[] = [];
+  const level = typeof p.sub === 'string' ? LEVEL[p.sub] : undefined;
+  if ((type === 'school' || type === 'private_school') && level) extra.push(t(level[0], level[1]));
+  if (type === 'school' && typeof p.eqao === 'number' && Number.isFinite(p.eqao)) extra.push(`EQAO ${Math.round(p.eqao)}%`);
+  return [name, kind, ...extra].filter(Boolean).join(' · ');
 }
 
 /** Zoom from which point names are drawn on the map. */

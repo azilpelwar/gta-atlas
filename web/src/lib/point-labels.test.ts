@@ -17,6 +17,9 @@ describe('pointLabel (D-182)', () => {
     expect(pointLabel({ name: 'Riverdale Montessori', type: 'private_school' })).toBe('Riverdale Montessori · Private school');
     expect(pointLabel({ name: 'Annex Child Care Centre', type: 'child_care' })).toBe('Annex Child Care Centre · Child care centre');
     expect(pointLabel({ name: 'Annex Junior PS', type: 'school' })).toBe('Annex Junior PS · Publicly funded school');
+    expect(pointLabel({ name: 'Annex Junior PS', type: 'school', sub: 'elementary', eqao: 71.6 })).toBe('Annex Junior PS · Publicly funded school · Elementary · EQAO 72%');
+    expect(pointLabel({ name: 'Bloor', type: 'station', sub: 'subway' })).toBe('Bloor · Subway station');
+    expect(pointLabel({ name: 'Annex Market 1', type: 'grocery' })).toBe('Annex Market 1 · Grocery store');
   });
 
   it('falls back to the kind alone, and to nothing for an unnamed unknown point', () => {

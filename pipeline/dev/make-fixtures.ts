@@ -385,18 +385,21 @@ async function main() {
     Array.from({ length: 2 }, (_, i) => { const [lng, lat] = randomPointIn(c); return { id: `bb_${ci}_${i}`, technology: i === 0 ? 'Fibre' : 'Cable', lat, lng, max_down_mbps: i === 0 ? 1000 : 500, meets_50_10: 1, year: 2025 }; }))));
   await out('tree_canopy.csv', csv(cells.map((c) => ({ area_id: c.unit === 'tor_nbhd' ? `tor_nbhd_${c.code}` : `mis_area_${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`, canopy_pct: round(c.profile === 'suburban' ? between(25, 40) : c.profile === 'downtown' ? between(5, 14) : between(14, 28), 1), year: 2023 }))));
 
-  // OpenStreetMap: Overpass JSON (nodes with tags; ways as geometry for highways and rail).
+  // OpenStreetMap: Overpass JSON (nodes with tags; ways as geometry for highways and rail). A few detail tags for the
+  // place card (D-183); constant, so the random sequence (and every other fixture) is unchanged.
+  const MARKET_TAGS = { 'addr:housenumber': '100', 'addr:street': 'Fixture Street', opening_hours: 'Mo-Su 08:00-22:00', wheelchair: 'yes' };
+  const LIBRARY_TAGS = { website: 'https://library.example.ca/', operator: 'Public Library (fixture)', opening_hours: 'Mo-Fr 09:00-20:30; Sa 09:00-17:00' };
   const osm: Record<string, unknown>[] = [];
   let oid = 1;
   const node = (lng: number, lat: number, tags: Record<string, string>) => osm.push({ type: 'node', id: oid++, lat, lon: lng, tags });
   for (const c of cells) {
     const k = c.profile === 'tiny' ? 1 : c.profile === 'downtown' ? 6 : 3;
-    for (let i = 0; i < k; i++) node(...randomPointIn(c), { shop: i % 2 ? 'supermarket' : 'grocery', name: `${c.name} Market ${i + 1}` });
+    for (let i = 0; i < k; i++) node(...randomPointIn(c), { shop: i % 2 ? 'supermarket' : 'grocery', name: `${c.name} Market ${i + 1}`, ...(i === 0 ? MARKET_TAGS : {}) });
     for (let i = 0; i < k; i++) node(...randomPointIn(c), { amenity: 'pharmacy', name: `${c.name} Pharmacy ${i + 1}` });
     for (let i = 0; i < k + 1; i++) node(...randomPointIn(c), { amenity: i % 2 ? 'cafe' : 'restaurant', name: `${c.name} Café ${i + 1}` });
     if (c.profile !== 'tiny') node(...randomPointIn(c), { amenity: 'clinic', name: `${c.name} Walk-in Clinic` });
   }
-  pick(null, 8).forEach((c) => node(...randomPointIn(c), { amenity: 'library', name: `${c.name} Library` }));
+  pick(null, 8).forEach((c) => node(...randomPointIn(c), { amenity: 'library', name: `${c.name} Library`, ...LIBRARY_TAGS }));
   pick(null, 6).forEach((c) => node(...randomPointIn(c), { leisure: 'sports_centre', name: `${c.name} Community Centre`, 'community_centre': 'yes' }));
   // Highways (402-series / QEW / Gardiner / DVP stand-ins) and on-ramps.
   const way = (coords: [number, number][], tags: Record<string, string>) => osm.push({ type: 'way', id: oid++, tags, geometry: coords.map(([lon, lat]) => ({ lat, lon })) });

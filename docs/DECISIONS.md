@@ -663,3 +663,19 @@ for public schools and the website for private ones). Panel: both lists sit in t
 schools). The lists are capped, so a dense area shows "The 10 closest of N" for child care. Map labels can collide at
 zoom 14 in dense areas; MapLibre drops overlapping labels, and the tooltip still names every point. While the pointer is on a point, the area
 hover outline gives way to the point's tooltip. Permit tooltips say "Building permit" without the permit number.
+
+## D-183 Details for every map point: short on hover, full on click
+**Context.** After D-182 Ankur asked for the same on every point layer (groceries, hospitals, transit and the rest):
+a detail on hover and more on click, where the source has it. Tiles carry only id, type, name, level and EQAO.
+**Decision.** Hover adds what the tile already has: the kind ("Subway station"), and for schools the level and EQAO.
+A click (or tap) on a point, or on a development application, opens a details card on the map instead of selecting
+the area under it; Escape or the close button closes it, and switching layers closes it. The card reads a new
+`GET /places/:id`, which serves only the map's point types and only whitelisted attributes under stable keys that the
+client labels in English or French (grade results, licensed spaces, hospital type, permit units, application status,
+...). OpenStreetMap places (groceries, libraries, community centres) now keep address, opening hours, website,
+operator and wheelchair access from their OSM tags; phone numbers and e-mails are not stored. Websites are kept only
+as plain http(s) URLs, in the pipeline, the API and the browser.
+**Trade-off.** One small request per click (cached 5 minutes). OSM details are only as complete as OSM: many shops
+have no hours. A clicked point is not highlighted on the map. To select the area under a point, click beside it.
+Parks are areas, not points, so they have no card yet.
+

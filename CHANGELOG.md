@@ -5,6 +5,10 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Details for every map point (D-183): hover adds the kind (and level and EQAO for schools); a click opens a details
+  card with what the source publishes (grade results, licensed spaces, hospital type, permit units, application
+  status, OSM address, hours and website). New endpoint `GET /places/:id` (additive). The OSM loader keeps address,
+  opening hours, website, operator and wheelchair tags (no migration; the next data build fills them).
 - Named child care centres and schools (D-182): on the Child care and Schools layers each point names itself on hover
   or tap, and names are drawn beside the points from zoom 14. `GET /areas/:id` gains `nearby_child_care` (up to 10
   within 1 km of the centre) and `nearby_schools` (up to 12 public and private schools in or near the area); additive,

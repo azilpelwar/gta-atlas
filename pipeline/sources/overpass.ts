@@ -12,6 +12,21 @@ interface OsmElement {
   tags?: Record<string, string>;
 }
 
+/** Plain-text OSM tags kept for the place card (D-183). Websites only as http(s) URLs; nothing personal. */
+export function osmDetails(tags: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  // Control characters become spaces (OSM values are free text).
+  const clip = (v: string | undefined, n = 200) => (v ? [...v].map((c) => (c.charCodeAt(0) < 32 ? ' ' : c)).join('').trim().slice(0, n) : '');
+  const address = [clip(tags['addr:housenumber'], 20), clip(tags['addr:street'], 120)].filter(Boolean).join(' ');
+  if (address) out.address = address;
+  if (clip(tags.opening_hours)) out.opening_hours = clip(tags.opening_hours);
+  const web = clip(tags.website ?? tags['contact:website'], 300);
+  if (/^https?:\/\/[^\s"'<>@]+$/i.test(web)) out.website = web;
+  if (clip(tags.operator, 120)) out.operator = clip(tags.operator, 120);
+  if (tags.wheelchair && /^(yes|no|limited)$/.test(tags.wheelchair)) out.wheelchair = tags.wheelchair;
+  return out;
+}
+
 export function classifyPoi(tags: Record<string, string>): string | null {
   if (tags.shop && /^(supermarket|grocery|greengrocer)$/.test(tags.shop)) return 'grocery';
   if (tags.amenity === 'pharmacy') return 'pharmacy';
@@ -64,7 +79,7 @@ export async function parseOverpass(file: string): Promise<{ pois: PoiRow[]; ove
       invalid++;
       continue;
     }
-    pois.push({ type, id, name: tags.name ?? tags.brand ?? (type === 'onramp' ? 'Highway on-ramp' : type), lng, lat, attrs: {} });
+    pois.push({ type, id, name: tags.name ?? tags.brand ?? (type === 'onramp' ? 'Highway on-ramp' : type), lng, lat, attrs: osmDetails(tags) });
   }
   return { pois, overlays, parks, invalid };
 }

@@ -1,0 +1,18 @@
+# GTA Atlas jobs for the shared production server (docs/DEPLOY.md, D-181). Install with:
+#   crontab -l 2>/dev/null | cat - /opt/gta-atlas/deploy/atlas.cron | crontab -
+# Times are server local time: set it with `timedatectl set-timezone America/Toronto`.
+# Same cadence as config/schedule.cron (SPEC.md §10), all at night. Every pipeline job runs in the capped `pipeline`
+# service (docker-compose.prod.yml), at low CPU and I/O priority, one at a time (flock): if one is still running, the
+# next is skipped, not stacked. A failed or killed build leaves the live data version as it was.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Nightly backup (02:30): database dump plus the data volume, kept 14 days. Copy /var/backups/gta-atlas off the server.
+30 2 * * *  cd /opt/gta-atlas && mkdir -p /var/backups/gta-atlas && { docker compose exec -T db pg_dump -U app -Fc app > /var/backups/gta-atlas/db-$(date +\%F).dump && docker run --rm -v gta-atlas_atlas-data:/data -v /var/backups/gta-atlas:/b alpine tar czf /b/data-$(date +\%F).tgz -C /data . && find /var/backups/gta-atlas -mtime +14 -delete; } >> /var/log/gta-atlas.log 2>&1
+# Weekly (Monday 03:00): TPS crime and collisions, GTFS. Small and quick.
+0 3 * * 1   cd /opt/gta-atlas && flock -n /run/gta-atlas-pipeline.lock nice -n 15 ionice -c3 docker compose run --rm pipeline node dist/pipeline/run.js build --mode live --only tps_mci,tps_ksi,gtfs_stations --approve >> /var/log/gta-atlas.log 2>&1
+# Monthly full build (2nd of the month 03:30, so it never meets the Monday job's start on the 1st): the heavy one.
+30 3 2 * *  cd /opt/gta-atlas && flock -n /run/gta-atlas-pipeline.lock nice -n 15 ionice -c3 docker compose run --rm pipeline node dist/pipeline/run.js build --mode live --approve >> /var/log/gta-atlas.log 2>&1
+# Daily (07:00, 07:15): problem-report digest and census release watch. Light.
+0 7 * * *   cd /opt/gta-atlas && docker compose run --rm pipeline node dist/pipeline/run.js digest >> /var/log/gta-atlas.log 2>&1
+15 7 * * *  cd /opt/gta-atlas && docker compose run --rm pipeline node dist/pipeline/run.js release-watch >> /var/log/gta-atlas.log 2>&1

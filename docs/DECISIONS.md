@@ -621,3 +621,26 @@ to link each school's website for fees rather than scrape fee numbers.
 **Trade-off.** Ontario's list is what schools declare in their Notice of Intention; the Ministry does not inspect or
 endorse private elementary schools, and the panel says so only implicitly ("no EQAO results"). Some schools list no
 website, and some websites will move: the link says "Website for fees" and "No website listed" when there is none.
+
+## D-181 Production deploy: pull-based on a shared server, straight from main
+**Context.** Atlas runs on Ankur's Hetzner server beside other containers behind Nginx Proxy Manager. Port 3000 is
+taken there, and Ankur asked for new commits on `main` to deploy themselves. SPEC.md §16 CI/CD 3–4 describes a staging
+deploy on merge and a manual SSH promotion to production. It is not known whether the server's firewall lets GitHub
+runners in over SSH.
+**Decision.** `main` deploys straight to production, pulled by the server: a systemd timer runs
+`deploy/atlas-deploy.sh` every 5 minutes. The script reads main's newest commit with a read-only deploy key, waits
+until `images.yml` has pushed that commit's images, then pulls them, starts them with `--wait`, checks `/api/health`
+through the web container, and rolls back to the previous commit if the deploy is not healthy. `rollback` and `pin`
+replace the manual promotion, and `deploy.yml` is not used on this server. `docker-compose.prod.yml` removes every host
+port and joins the web container to NPM's network as `atlas-web`; `.env` sets `COMPOSE_FILE`, so cron lines and
+manual commands use the same stack. NPM's access log is turned off for the host (D-171), and Portainer CE runs on the
+server's loopback only. Watchtower was not used because it is no longer maintained.
+**Trade-off.** Up to 5 minutes plus the image build between merge and live, and no staging step: a merge to main is a
+production release, so `main` needs branch protection. GitHub holds no server credentials. The server holds a
+read-only deploy key and a `read:packages` token. Images are pulled by SHA tag, not by digest.
+Pipeline jobs run on the same server (Ankur's choice over streaming the ISED loader or building on his Mac), on the
+condition that they never break his other containers or take the server down. They run at night in a separate
+`pipeline` compose service capped at 4 GB RAM + 7 GB swap (an 8 GB swapfile, `vm.swappiness=10`), one CPU,
+`oom_score_adj` 1000, `nice`/`ionice` idle, serialised by `flock`, from `deploy/atlas.cron`. A killed build leaves the
+live version untouched, because builds are staged and approved. Cost: the full monthly build is slow while its heap
+is partly in swap.

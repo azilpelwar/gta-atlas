@@ -11,6 +11,7 @@ import { BreakdownBars } from './BreakdownBars';
 import { CostCalculator } from './CostCalculator';
 import { MetricRow } from './MetricRow';
 import { NearbyBlock } from './NearbyBlock';
+import { AreaChildCareList, AreaSchoolList } from './PlaceLists';
 import { ReportForm } from './ReportForm';
 import { META } from './text';
 import { t } from '@/lib/i18n';
@@ -179,7 +180,7 @@ export function AreaPanel({ meta, id, indexEntry, priorities, pin, inCompare, on
           </div>
         )}
         {q.isPending && <div className="space-y-4 px-5"><SkeletonRows rows={6} label={t('Loading area', 'Chargement du secteur')} /></div>}
-        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} rounded={rounded} precisionOf={precisionOf} onReport={() => setReporting(true)} openIds={openSections(meta, active, priorities, overlays)} />}
+        {rec && <PanelBody meta={meta} rec={rec} pin={pin} sourceName={sourceName} rounded={rounded} precisionOf={precisionOf} onReport={() => setReporting(true)} openIds={openSections(meta, active, priorities, overlays)} childCareFirst={active !== undefined && active !== 'match' && active.metric.startsWith('childcare_')} />}
       </div>
       {rec && <ReportForm area={rec} open={reporting} onClose={() => setReporting(false)} />}
     </aside>
@@ -215,8 +216,10 @@ function summaryOf(rec: AreaRecord, metrics: string[], precisionOf: Map<string, 
   return null;
 }
 
-function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport, openIds }: {
+function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport, openIds, childCareFirst = false }: {
   openIds: Set<string> | null;
+  /** The Child care layer is on: its named centres lead the Schools section (D-182). */
+  childCareFirst?: boolean;
   meta: Meta;
   rec: AreaRecord;
   pin: { lat: number; lng: number } | null;
@@ -253,6 +256,13 @@ function PanelBody({ meta, rec, pin, sourceName, rounded, precisionOf, onReport,
                   {ms.map((m) => <MetricRow key={m} m={rec.metrics[m]!} city={city} precision={precisionOf.get(m)} rounded={rounded.has(rec.metrics[m]!.source)} />)}
                 </div>
                 {bs.length > 0 && <div className="mt-4 space-y-5">{bs.map((b) => <BreakdownBars key={b} b={rec.breakdowns[b]!} />)}</div>}
+                {sec.id === 'schools' && rec.unit !== 'peel_div' && (() => {
+                  const schools = <AreaSchoolList key="schools" schools={rec.nearby_schools ?? []} />;
+                  const care = rec.metrics.childcare_count_1km?.status !== 'not_available'
+                    ? <AreaChildCareList key="care" centres={rec.nearby_child_care ?? []} total={rec.metrics.childcare_count_1km?.value ?? null} />
+                    : null;
+                  return <div className="mt-4 space-y-5">{childCareFirst ? [care, schools] : [schools, care]}</div>;
+                })()}
                 {sec.id === 'homes' && rec.nearby_permits.length > 0 && (
                   <div className="mt-4">
                     <p className="text-[13px] font-medium text-ds-text">{fmt(S.panel.nearbyPermits, { period: (rec.metrics.major_permits_1km?.year ?? '').replace('-', '–') })}</p>

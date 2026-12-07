@@ -18,6 +18,9 @@ export const useSearch = (q: string) =>
 export const useNearby = (pin: { lat: number; lng: number } | null) =>
   useQuery({ queryKey: ['nearby', pin?.lat, pin?.lng], queryFn: ({ signal }) => api.nearby(pin!.lat, pin!.lng, signal), enabled: !!pin, staleTime: 10 * 60_000 });
 
+export const usePlace = (id: string | null) =>
+  useQuery({ queryKey: ['place', id], queryFn: ({ signal }) => api.place(id!, signal), enabled: !!id, staleTime: 10 * 60_000 });
+
 export const useReport = () => useMutation({ mutationFn: (body: ReportRequest) => api.report(body) });
 
 export const useTable = (url: string | undefined) =>

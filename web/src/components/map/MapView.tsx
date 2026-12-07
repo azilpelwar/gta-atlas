@@ -9,7 +9,8 @@ import type { LayerMeta, Meta } from '@/api/types';
 import type { ThemeName } from '@/design/tokens';
 import { MAP_NEUTRAL } from '@/design/tokens';
 import { CLICKABLE, dataLayers, districtUntil, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
-import { t } from '@/lib/i18n';
+import { pointLabel, pointLabelLayer } from '@/lib/point-labels';
+import { PlaceCard, type PlaceSelection } from './PlaceCard';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -69,6 +70,9 @@ export function MapView(props: MapViewProps) {
   const [styleReady, setStyleReady] = useState(0);
   // Development application under the pointer (overlay points carry a one-line label; Phase 2 P2-5).
   const [pointTip, setPointTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  // The point whose details card is open (D-183).
+  const [place, setPlace] = useState<PlaceSelection | null>(null);
+  const placeRef = useRef(setPlace);
   const hoverRef = useRef<{ source: string; sourceLayer: string; id: string | number } | null>(null);
   const pinMarker = useRef<maplibregl.Marker | null>(null);
   // True between a style's load event and the next setStyle (isStyleLoaded() also waits for tiles).
@@ -121,6 +125,14 @@ export function MapView(props: MapViewProps) {
     });
 
     const hitLayers = CLICKABLE.map((u) => `hit-${u}`);
+    /** The named point under the pointer, if any (private ring first: it is drawn on top), with its hover text. */
+    const pointFeatureAt = (p: maplibregl.PointLike): { f: MapGeoJSONFeature; label: string } | null => {
+      const layers = ['pts-private', 'pts-halo', 'pts-cafe'].filter((l) => map.getLayer(l));
+      const f = layers.length ? map.queryRenderedFeatures(p, { layers })[0] : undefined;
+      const label = f ? pointLabel(f.properties as Record<string, unknown>) : null;
+      return f && label ? { f, label } : null;
+    };
+    const pointAt = (p: maplibregl.PointLike): string | null => pointFeatureAt(p)?.label ?? null;
     const setHover = (f: MapGeoJSONFeature | null) => {
       const prev = hoverRef.current;
       if (prev) map.setFeatureState(prev, { hover: false });
@@ -136,13 +148,14 @@ export function MapView(props: MapViewProps) {
         setPointTip({ label: String(dev.properties.label ?? ''), x: e.point.x, y: e.point.y });
         return;
       }
-      // Private schools (hollow rings, D-180) name themselves on hover so they are never mistaken for public ones.
-      const priv = map.getLayer('pts-private') ? map.queryRenderedFeatures(e.point, { layers: ['pts-private'] })[0] : undefined;
-      if (priv) {
+      // Schools, child care centres and the other points of the active layer name themselves on hover (D-182);
+      // private schools (hollow rings, D-180) say so, so they are never mistaken for public ones.
+      const pt = pointAt(e.point);
+      if (pt) {
         if (hoverRef.current) setHover(null);
         propsRef.current.onHover(null);
         map.getCanvas().style.cursor = 'default';
-        setPointTip({ label: `${String(priv.properties.name ?? '')} · ${t('Private school', 'École privée')}`, x: e.point.x, y: e.point.y });
+        setPointTip({ label: pt, x: e.point.x, y: e.point.y });
         return;
       }
       setPointTip(null);
@@ -166,7 +179,19 @@ export function MapView(props: MapViewProps) {
       setHover(null);
       propsRef.current.onHover(null);
     });
+    map.on('movestart', () => setPointTip(null));
     map.on('click', (e) => {
+      // A click or tap on a point (or a development application) opens its details card instead of the area (D-183).
+      const pt = pointFeatureAt(e.point);
+      const dev = !pt && map.getLayer('ov-devapps') ? map.queryRenderedFeatures(e.point, { layers: ['ov-devapps'] })[0] : undefined;
+      if (pt || dev) {
+        const pr = ((pt?.f ?? dev)!.properties ?? {}) as Record<string, unknown>;
+        setPointTip(null);
+        placeRef.current({ id: String(pr.id ?? ''), type: pt ? String(pr.type ?? '') : 'dev_app', name: String(pt ? (pr.name ?? '') : (pr.label ?? '')), sub: pr.sub });
+        return;
+      }
+      setPointTip(null);
+      placeRef.current(null);
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
       // A district has no panel: clicking it zooms in to its neighbourhoods (D-176).
@@ -183,6 +208,10 @@ export function MapView(props: MapViewProps) {
       mapRef.current = null;
     };
   }, []);
+
+  // The card belongs to the points on screen: close it when the layer or overlays change.
+  const layerKey = `${props.active === 'match' ? 'match' : props.active.id}|${props.overlays.join(',')}`;
+  useEffect(() => setPlace(null), [layerKey]);
 
   // Theme: swap the basemap; our layers are re-added on style.load.
   const themeRef = useRef(props.theme);
@@ -222,13 +251,23 @@ export function MapView(props: MapViewProps) {
       const ink = theme === 'dark' ? '#e5e7eb' : '#1f2937';
       const paper = theme === 'dark' ? '#0f1115' : '#ffffff';
       add({ id: 'pts-halo', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12,
-        filter: ['all', ['in', ['get', 'type'], ['literal', pointTypes]], ['!=', ['get', 'type'], 'private_school']],
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7], 'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1.5 } } as LayerSpecification);
+        filter: ['all', ['in', ['get', 'type'], ['literal', pointTypes]], ['!', ['in', ['get', 'type'], ['literal', ['private_school', 'cafe']]]]],
+        // Clinics and health centres are smaller than the hospitals they sit beside (D-184).
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, ['match', ['get', 'type'], ['clinic', 'health_centre'], 2, 3], 16, ['match', ['get', 'type'], ['clinic', 'health_centre'], 5, 7]],
+          'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1.5 } } as LayerSpecification);
+      // Cafés and restaurants are many: smaller dots, from zoom 14 only (D-184).
+      if (pointTypes.includes('cafe')) {
+        add({ id: 'pts-cafe', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 14, filter: ['==', ['get', 'type'], 'cafe'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 16, 4.5], 'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1 } } as LayerSpecification);
+      }
       // Private schools: a hollow ring (same ink, no new colour), so filled dots stay the public schools with EQAO.
       if (pointTypes.includes('private_school')) {
         add({ id: 'pts-private', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['==', ['get', 'type'], 'private_school'],
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 6], 'circle-color': paper, 'circle-stroke-color': ink, 'circle-stroke-width': 2 } } as LayerSpecification);
       }
+      // Names beside the points from zoom 14 (D-182), when the basemap has glyphs to draw text with.
+      const label = pointLabelLayer(map.getStyle(), pointTypes, theme);
+      if (label) add(label);
     }
   }, [styleReady, props.meta, props.theme, props.active, props.priorities, props.overlays, props.selectedId, props.compareIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -259,6 +298,7 @@ export function MapView(props: MapViewProps) {
   return (
     <div className="absolute inset-0">
       <div ref={container} className="h-full w-full" role="application" aria-label="Map of Toronto, Mississauga, Brampton and Durham Region. Use arrow keys to pan and plus or minus to zoom." />
+      {place && <PlaceCard sel={place} meta={props.meta} onClose={() => setPlace(null)} />}
       {pointTip && (
         <div role="tooltip" className="map-float pointer-events-none absolute z-30 max-w-[280px] px-3 py-2 text-[13px] leading-snug text-ds-text" style={{ left: Math.min(pointTip.x + 14, window.innerWidth - 290), top: pointTip.y + 14 }}>
           {pointTip.label}
@@ -272,9 +312,12 @@ export function MapView(props: MapViewProps) {
 const POINT_TYPES: Record<string, string[]> = {
   l03: ['school', 'private_school'],
   l04: ['station'],
-  l15: ['hospital'],
+  l15: ['hospital', 'health_centre', 'clinic'],
   l16: ['grocery'],
+  l17: ['park'],
   l18: ['library'],
+  // Everyday amenities (D-184): the places L19 counts that have no layer of their own; cafés only from zoom 14.
+  l19: ['grocery', 'pharmacy', 'cafe'],
   l23: ['child_care'],
   l24: ['permit'],
 };

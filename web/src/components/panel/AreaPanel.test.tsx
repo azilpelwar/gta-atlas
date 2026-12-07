@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiMock } from '@/test/api-mock';
@@ -82,5 +82,56 @@ describe('AreaPanel', () => {
     expect([...(openSections(META, safety, {}, ['dev_apps']) ?? [])]).toEqual(['safety', 'homes']);
     expect(openSections(META, undefined, {}, ['dev_apps'])).toBeNull();
     expect([...(openSections(META, safety, {}, ['unknown']) ?? [])]).toEqual(['safety']);
+  });
+
+  it('names the schools and child care centres in the Schools section, private schools marked as rings (D-182)', async () => {
+    apiMock.area.mockResolvedValue(AREA);
+    const schools = META.layers.find((l) => l.metric === 'eqao_avg')!;
+    renderWith(<AreaPanel {...props} active={schools} />);
+    const list = await screen.findByRole('heading', { name: 'Schools in and near this area' });
+    const items = within(list.parentElement!).getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent('Riverdale Junior Public School');
+    expect(items[0]).toHaveTextContent('Toronto DSB');
+    expect(items[0]).toHaveTextContent('EQAO 67%');
+    expect(items[0]!.querySelector('[data-kind]')).toHaveAttribute('data-kind', 'public');
+    expect(items[1]).toHaveTextContent('Riverdale Montessori');
+    expect(items[1]).toHaveTextContent('Private');
+    expect(items[1]!.querySelector('[data-kind]')).toHaveAttribute('data-kind', 'private');
+    expect(within(items[1]!).getByRole('link', { name: 'Website for fees' })).toHaveAttribute('href', 'https://example.ca/');
+    const care = screen.getByRole('heading', { name: 'Child care centres within 1 km' });
+    expect(care.parentElement).toHaveTextContent('Riverdale Child Care Centre');
+    expect(care.parentElement).toHaveTextContent('49 licensed spaces');
+    expect(care.parentElement).toHaveTextContent('The 2 closest of 14.');
+    // Schools layer: the school list comes first.
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(headings.indexOf('Schools in and near this area')).toBeLessThan(headings.indexOf('Child care centres within 1 km'));
+  });
+
+  it('puts the child care list first when the Child care layer is on (D-182)', async () => {
+    apiMock.area.mockResolvedValue(AREA);
+    const care = META.layers.find((l) => l.metric === 'childcare_count_1km')!;
+    renderWith(<AreaPanel {...props} active={care} />);
+    await screen.findByRole('heading', { name: 'Child care centres within 1 km' });
+    const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+    expect(headings.indexOf('Child care centres within 1 km')).toBeLessThan(headings.indexOf('Schools in and near this area'));
+  });
+
+  it('shows five rows, then all of them behind "Show all" (D-182)', async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ name: `Centre ${i + 1}`, address: null, spaces: null, distance_m: 100 * (i + 1) }));
+    apiMock.area.mockResolvedValue({ ...AREA, nearby_child_care: many });
+    const care = META.layers.find((l) => l.metric === 'childcare_count_1km')!;
+    renderWith(<AreaPanel {...props} active={care} />);
+    const h = await screen.findByRole('heading', { name: 'Child care centres within 1 km' });
+    expect(within(h.parentElement!).getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.click(within(h.parentElement!).getByRole('button', { name: 'Show all 8 centres' }));
+    expect(within(h.parentElement!).getAllByRole('listitem')).toHaveLength(8);
+  });
+
+  it('leaves out a missing board or level without a stray separator (D-182)', async () => {
+    apiMock.area.mockResolvedValue({ ...AREA, nearby_schools: [{ name: 'No Board School', kind: 'public', level: '', board: null, eqao: null, website: null, distance_m: 100 }] });
+    renderWith(<AreaPanel {...props} active={META.layers.find((l) => l.metric === 'eqao_avg')!} />);
+    const h = await screen.findByRole('heading', { name: 'Schools in and near this area' });
+    const row = within(h.parentElement!).getByRole('listitem');
+    expect(row.querySelector('p')).toHaveTextContent(/^EQAO not available$/);
   });
 });

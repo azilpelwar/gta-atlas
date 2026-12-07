@@ -18,7 +18,7 @@ describe('GET /areas/:id', () => {
     expect(res.statusCode).toBe(200);
     const a = res.json();
     expect(Object.keys(a).sort()).toEqual(
-      ['bbox', 'breakdowns', 'centroid', 'children', 'city', 'district', 'id', 'low_confidence_reason', 'metrics', 'name', 'nearby_permits', 'parent', 'population', 'slug', 'tract', 'unit', 'updated', 'version'].sort(),
+      ['bbox', 'breakdowns', 'centroid', 'children', 'city', 'district', 'id', 'low_confidence_reason', 'metrics', 'name', 'nearby_child_care', 'nearby_permits', 'nearby_schools', 'parent', 'population', 'slug', 'tract', 'unit', 'updated', 'version'].sort(),
     );
     expect(a).toMatchObject({ id: 'tor_nbhd_070', unit: 'tor_nbhd', name: 'South Riverdale', slug: 'south-riverdale', city: 'toronto', parent: null, version: 'v20261206', updated: '2026-12-06' });
     expect(a.children).toEqual(['ct_5350015.00', 'ct_5350016.00']);
@@ -162,3 +162,69 @@ describe('GET /areas/:id nearby permits across a city line', () => {
     }
   });
 });
+
+describe('GET /areas/:id named schools and child care (D-182)', () => {
+  const sorted = (xs: number[]) => [...xs].sort((a, b) => a - b);
+
+  it('lists child care centres within 1 km of the centre, closest first, never more than the count', async () => {
+    const res = await app.inject({ method: 'GET', url: '/areas/tor_nbhd_070' });
+    expect(res.statusCode).toBe(200);
+    const rec = res.json();
+    expect(Array.isArray(rec.nearby_child_care)).toBe(true);
+    for (const c of rec.nearby_child_care) {
+      expect(Object.keys(c).sort()).toEqual(['address', 'distance_m', 'name', 'spaces']);
+      expect(typeof c.name).toBe('string');
+      expect(c.distance_m).toBeLessThanOrEqual(1000);
+      expect(c.spaces === null || Number.isInteger(c.spaces)).toBe(true);
+    }
+    const d = rec.nearby_child_care.map((c: { distance_m: number }) => c.distance_m);
+    expect(d).toEqual(sorted(d));
+    expect(rec.nearby_child_care.length).toBeLessThanOrEqual(Math.min(10, rec.metrics.childcare_count_1km?.value ?? 10));
+  });
+
+  it('names an area\'s child care centres in every city that has a source', async () => {
+    const { pool } = await import('../src/db/pool.js');
+    const { rows } = await pool.query<{ id: string }>(
+      `SELECT a.id FROM areas a JOIN data_versions v ON v.version = a.version AND v.status = 'live'
+        WHERE a.unit <> 'peel_div' AND EXISTS (SELECT 1 FROM pois p WHERE p.version = a.version AND p.type = 'child_care'
+          AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000)) ORDER BY a.city <> 'toronto' DESC, a.id LIMIT 1`);
+    expect(rows.length).toBe(1);
+    const rec = (await app.inject({ method: 'GET', url: `/areas/${rows[0]!.id}` })).json();
+    expect(rec.nearby_child_care.length).toBeGreaterThan(0);
+  });
+
+  it('lists public and private schools in or near the area, closest first, each with its own fields', async () => {
+    const { pool } = await import('../src/db/pool.js');
+    const { rows } = await pool.query<{ id: string }>(
+      `SELECT a.id FROM areas a JOIN data_versions v ON v.version = a.version AND v.status = 'live'
+        WHERE a.unit <> 'peel_div'
+          AND EXISTS (SELECT 1 FROM pois p WHERE p.version = a.version AND p.type = 'private_school' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000))
+          AND EXISTS (SELECT 1 FROM pois p WHERE p.version = a.version AND p.type = 'school' AND ST_DWithin(p.geom::geography, a.centroid::geography, 1000))
+        ORDER BY a.id LIMIT 1`);
+    expect(rows.length).toBe(1);
+    const rec = (await app.inject({ method: 'GET', url: `/areas/${rows[0]!.id}` })).json();
+    const list = rec.nearby_schools as { name: string; kind: string; level: string; board: string | null; eqao: number | null; website: string | null; distance_m: number }[];
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.length).toBeLessThanOrEqual(12);
+    expect(list.map((s) => s.distance_m)).toEqual(sorted(list.map((s) => s.distance_m)));
+    const pub = list.find((s) => s.kind === 'public')!;
+    const priv = list.find((s) => s.kind === 'private')!;
+    expect(Object.keys(pub).sort()).toEqual(['board', 'distance_m', 'eqao', 'kind', 'level', 'name', 'website']);
+    expect(pub.board).toEqual(expect.any(String));
+    expect(pub.website).toBeNull();
+    expect(pub.level).toMatch(/^(elem|sec)/);
+    expect(priv.board).toBeNull();
+    expect(priv.eqao).toBeNull();
+  });
+
+  it('gives Peel police divisions no named lists', async () => {
+    const { pool } = await import('../src/db/pool.js');
+    const { rows } = await pool.query<{ id: string }>(
+      `SELECT a.id FROM areas a JOIN data_versions v ON v.version = a.version AND v.status = 'live' WHERE a.unit = 'peel_div' ORDER BY a.id LIMIT 1`);
+    expect(rows.length).toBe(1);
+    const rec = (await app.inject({ method: 'GET', url: `/areas/${rows[0]!.id}` })).json();
+    expect(rec.nearby_child_care).toEqual([]);
+    expect(rec.nearby_schools).toEqual([]);
+  });
+});
+

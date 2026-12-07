@@ -7,6 +7,7 @@ export const apiMock = {
   compare: vi.fn(),
   search: vi.fn(),
   nearby: vi.fn(),
+  place: vi.fn(),
   table: vi.fn(),
   report: vi.fn(),
 };

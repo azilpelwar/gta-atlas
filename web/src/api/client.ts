@@ -1,5 +1,5 @@
 /** The only place that calls fetch (harness ui rule). Base path /api, proxied to the API in dev and Docker. */
-import type { ApiErrorBody, AreaRecord, CompareResponse, Meta, NearbyResponse, ReportRequest, ReportResponse, SearchResponse, TableRow } from './types';
+import type { ApiErrorBody, AreaRecord, CompareResponse, Meta, NearbyResponse, PlaceDetail, ReportRequest, ReportResponse, SearchResponse, TableRow } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -40,6 +40,7 @@ export const api = {
   search: (q: string, signal?: AbortSignal) => request<SearchResponse>(`/search?q=${encodeURIComponent(q)}`, { signal }),
   nearby: (lat: number, lng: number, signal?: AbortSignal) => request<NearbyResponse>(`/nearby?lat=${lat}&lng=${lng}`, { signal }),
   /** Static file next to the tiles (served by nginx, not the API). */
+  place: (id: string, signal?: AbortSignal) => request<PlaceDetail>(`/places/${encodeURIComponent(id)}`, { signal }),
   table: async (url: string, signal?: AbortSignal): Promise<TableRow[]> => {
     const res = await fetch(url, { signal });
     if (!res.ok) throw new ApiError(res.status, 'NOT_FOUND', 'Could not load the area list');

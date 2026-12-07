@@ -644,3 +644,50 @@ condition that they never break his other containers or take the server down. Th
 `oom_score_adj` 1000, `nice`/`ionice` idle, serialised by `flock`, from `deploy/atlas.cron`. A killed build leaves the
 live version untouched, because builds are staged and approved. Cost: the full monthly build is slow while its heap
 is partly in swap.
+
+## D-182 Named child care centres and schools: on the map and in the area panel
+**Context.** Ankur asked to see the individual child care centres when the Child care layer is on, and the names of
+schools on the Schools layer. The pipeline already stored every centre and school with its name and location (`pois`,
+types `child_care`, `school`, `private_school`), and the points tiles already carried `name`; the map drew unnamed dots
+from zoom 12 and the area record held only counts.
+**Decision.** No pipeline or migration change. Map: every point of the active layer names itself in a tooltip on hover,
+and on tap for touch screens ("Name · Child care centre", "Name · Private school", "Name · Publicly funded school");
+from zoom 14 a symbol layer writes the names beside the points in the basemap's own font (skipped when the basemap has
+no glyphs; permits are never labelled). Public schools stay filled dots and private schools hollow rings (D-180).
+API: `GET /areas/:id` gains `nearby_child_care` (up to 10 centres within 1 km of the area centre, the set that
+`childcare_count_1km` counts, closest first, with licensed spaces where Toronto publishes them) and `nearby_schools`
+(up to 12 public and private schools inside the area or within 1 km of its centre, closest first, with board and EQAO
+for public schools and the website for private ones). Panel: both lists sit in the Schools section, five rows then
+"Show all"; the active layer's list comes first, and the same dot or ring marks each school.
+**Trade-off.** Distances are from the area centre, not from an address (the address pin still gives its own nearest
+schools). The lists are capped, so a dense area shows "The 10 closest of N" for child care. Map labels can collide at
+zoom 14 in dense areas; MapLibre drops overlapping labels, and the tooltip still names every point. While the pointer is on a point, the area
+hover outline gives way to the point's tooltip. Permit tooltips say "Building permit" without the permit number.
+
+## D-183 Details for every map point: short on hover, full on click
+**Context.** After D-182 Ankur asked for the same on every point layer (groceries, hospitals, transit and the rest):
+a detail on hover and more on click, where the source has it. Tiles carry only id, type, name, level and EQAO.
+**Decision.** Hover adds what the tile already has: the kind ("Subway station"), and for schools the level and EQAO.
+A click (or tap) on a point, or on a development application, opens a details card on the map instead of selecting
+the area under it; Escape or the close button closes it, and switching layers closes it. The card reads a new
+`GET /places/:id`, which serves only the map's point types and only whitelisted attributes under stable keys that the
+client labels in English or French (grade results, licensed spaces, hospital type, permit units, application status,
+...). OpenStreetMap places (groceries, libraries, community centres) now keep address, opening hours, website,
+operator and wheelchair access from their OSM tags; phone numbers and e-mails are not stored. Websites are kept only
+as plain http(s) URLs, in the pipeline, the API and the browser.
+**Trade-off.** One small request per click (cached 5 minutes). OSM details are only as complete as OSM: many shops
+have no hours. A clicked point is not highlighted on the map. To select the area under a point, click beside it.
+Parks are areas, not points, so they have no card yet.
+
+## D-184 Places already loaded join the map: pharmacies, clinics, cafés, parks
+**Context.** Ankur asked to show the places the pipeline already loads but the map did not draw, with the same hover
+and click details (D-183), and no new sources.
+**Decision.** Hospitals layer: Ministry of Health community health centres and OpenStreetMap clinics as smaller dots
+beside the hospitals. Everyday amenities layer (it counts these places): grocery stores, pharmacies, and cafés and
+restaurants; cafés only from zoom 14, as smaller dots and without name labels, because there are hundreds. Parks
+layer: one dot per park at a point inside it, named with its size in hectares. Each has a card through
+`GET /places/:id`; cafés also show their type (café, restaurant, fast food) and cuisine from OSM. Tiles gain `ha`
+(parks) and `sub` for cafés and health centres. No migration.
+**Trade-off.** A park's dot sits at one interior point, not the whole shape, so a large park shows one dot. Schools,
+transit and parks inside the amenities count are not repeated on that layer, which has its own layers for them.
+

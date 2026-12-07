@@ -61,6 +61,104 @@ test.describe('Map screen', () => {
     await screenshot(page, 'nearby-private-schools');
   });
 
+  test('Child care layer names each centre on hover, opens its details on click, and the panel lists them (D-182, D-183)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&c=-79.4300,43.7250,14.00&layer=l23');
+    await waitForMap(page);
+    // Screen position of a rendered child care point.
+    const at = await page.waitForFunction(() => {
+      type F = { properties: { type?: string; name?: string }; geometry: { coordinates: [number, number] } };
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; queryRenderedFeatures: (o: object) => F[]; project: (c: [number, number]) => { x: number; y: number }; getCanvas: () => HTMLCanvasElement } }).__atlasMap;
+      if (!m?.getLayer('pts-halo')) return null;
+      const f = m.queryRenderedFeatures({ layers: ['pts-halo'] }).find((x) => x.properties.type === 'child_care');
+      if (!f) return null;
+      const p = m.project(f.geometry.coordinates);
+      const r = m.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y, name: f.properties.name ?? '' };
+    }, undefined, { timeout: 20_000 }).then((h) => h.jsonValue() as Promise<{ x: number; y: number; name: string }>);
+    await page.mouse.move(at.x, at.y);
+    await expect(page.getByRole('tooltip')).toHaveText(`${at.name} · Child care centre`);
+    await screenshot(page, 'childcare-hover');
+    // Clicking the point opens its details card (D-183), not the area.
+    await page.mouse.click(at.x, at.y);
+    const card = page.getByRole('region', { name: at.name });
+    await expect(card).toBeVisible();
+    await expect(card.getByText('Licensed spaces')).toBeVisible();
+    await expectNoA11yViolations(page);
+    await screenshot(page, 'childcare-card');
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    // The area panel names the centres within 1 km, first in the open section.
+    await page.getByRole('combobox').fill('annex');
+    await page.getByRole('option', { name: /^Annex/ }).first().click();
+    const panel = page.getByRole('complementary');
+    const list = panel.getByRole('heading', { name: 'Child care centres within 1 km' });
+    await expect(list).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Schools in and near this area' })).toBeVisible();
+    await list.scrollIntoViewIfNeeded();
+    await screenshot(page, 'childcare-panel');
+  });
+
+  test('Grocery layer: clicking a store shows its address and hours from OpenStreetMap (D-183)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&c=-79.4827,43.7290,14.00&layer=l16');
+    await waitForMap(page);
+    const at = await page.waitForFunction(() => {
+      type F = { properties: { type?: string; name?: string }; geometry: { coordinates: [number, number] } };
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; queryRenderedFeatures: (o: object) => F[]; project: (c: [number, number]) => { x: number; y: number }; getCanvas: () => HTMLCanvasElement } }).__atlasMap;
+      if (!m?.getLayer('pts-halo')) return null;
+      const f = m.queryRenderedFeatures({ layers: ['pts-halo'] }).find((x) => / Market 1$/.test(x.properties.name ?? ''));
+      if (!f) return null;
+      const p = m.project(f.geometry.coordinates);
+      const r = m.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y, name: f.properties.name ?? '' };
+    }, undefined, { timeout: 20_000 }).then((h) => h.jsonValue() as Promise<{ x: number; y: number; name: string }>);
+    await page.mouse.click(at.x, at.y);
+    const card = page.getByRole('region', { name: at.name });
+    await expect(card.getByText('100 Fixture Street')).toBeVisible();
+    await expect(card.getByText('Mo-Su 08:00-22:00')).toBeVisible();
+    await screenshot(page, 'grocery-card');
+    await card.getByRole('button', { name: 'Close place details' }).click();
+    await expect(card).toBeHidden();
+  });
+
+  test('Parks layer: each park names itself with its size, and its card shows the size (D-184)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&c=-79.4720,43.7434,14.00&layer=l17');
+    await waitForMap(page);
+    const at = await page.waitForFunction(() => {
+      type F = { properties: { type?: string; name?: string }; geometry: { coordinates: [number, number] } };
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; queryRenderedFeatures: (o: object) => F[]; project: (c: [number, number]) => { x: number; y: number }; getCanvas: () => HTMLCanvasElement } }).__atlasMap;
+      if (!m?.getLayer('pts-halo')) return null;
+      const f = m.queryRenderedFeatures({ layers: ['pts-halo'] }).find((x) => x.properties.type === 'park');
+      if (!f) return null;
+      const p = m.project(f.geometry.coordinates);
+      const r = m.getCanvas().getBoundingClientRect();
+      return { x: r.left + p.x, y: r.top + p.y, name: f.properties.name ?? '' };
+    }, undefined, { timeout: 20_000 }).then((h) => h.jsonValue() as Promise<{ x: number; y: number; name: string }>);
+    await page.mouse.move(at.x, at.y);
+    await expect(page.getByRole('tooltip')).toHaveText(new RegExp(`^${at.name} · Park · [\\d.]+ ha$`));
+    await page.mouse.click(at.x, at.y);
+    const card = page.getByRole('region', { name: at.name });
+    await expect(card.getByText('Size')).toBeVisible();
+    await expectNoA11yViolations(page);
+    await screenshot(page, 'park-card');
+  });
+
+  test('Everyday amenities layer draws pharmacies, and cafés from zoom 14 (D-184)', async ({ page }) => {
+    await skipWelcome(page);
+    await page.goto('/?v=1&c=-79.4300,43.6532,14.50&layer=l19');
+    await waitForMap(page);
+    await page.waitForFunction(() => {
+      type F = { properties: { type?: string } };
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; queryRenderedFeatures: (o: object) => F[] } }).__atlasMap;
+      if (!m?.getLayer('pts-cafe') || !m.getLayer('pts-halo')) return false;
+      const types = new Set([...m.queryRenderedFeatures({ layers: ['pts-halo', 'pts-cafe'] })].map((f) => f.properties.type));
+      return types.has('cafe') && types.has('pharmacy');
+    }, undefined, { timeout: 20_000 });
+    await screenshot(page, 'amenities');
+  });
+
   test('failure path: geocoder down shows a notice and the map still works', async ({ page }) => {
     await skipWelcome(page);
     await page.goto('/');

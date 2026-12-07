@@ -156,6 +156,13 @@ Full panel data for one area.
                    "items": [ { "label": "0 to 4", "value": 5.1, "count": 1420 } ] }
   },
   "nearby_permits": [ { "address": "100 Example St", "units": 120, "year": 2024, "distance_m": 450 } ],
+  "nearby_child_care": [ { "name": "Riverdale Child Care Centre", "address": null, "spaces": 49, "distance_m": 310 } ],
+  "nearby_schools": [
+    { "name": "Riverdale Junior Public School", "kind": "public", "level": "elementary", "board": "Toronto DSB",
+      "eqao": 66.7, "website": null, "distance_m": 220 },
+    { "name": "Riverdale Montessori", "kind": "private", "level": "elementary", "board": null,
+      "eqao": null, "website": "https://example.ca/", "distance_m": 540 }
+  ],
   "updated": "2026-12-06",
   "version": "v20261206"
 }
@@ -175,6 +182,16 @@ permits within 1 km of the area centre, issued in the period given by `metrics.m
 area's own city's permit files, each permit number once. It is empty when the city has no permit source
 (`major_permits_1km.value` is null). `major_permits_1km` counts the permits in that same set with 10 or more new homes.
 
+`nearby_child_care` (up to 10, closest to the area centre first) names the licensed child care centres that
+`metrics.childcare_count_1km` counts: every centre within 1 km of the area centre. `spaces` is the licensed capacity
+where the source publishes it (City of Toronto file only), else null; `address` comes from Ontario's file (outside
+Toronto), else null. The count metric can be larger than the list. Empty for Peel police divisions (D-182).
+
+`nearby_schools` (up to 12, closest to the area centre first) names the schools inside the area or within 1 km of its
+centre: `kind: "public"` for publicly funded elementary and secondary schools (public, Catholic and French boards;
+`board` and `eqao`, the EQAO average, which is null when hidden or not available) and `kind: "private"` for schools on
+Ontario's private school list (`website`, where fees are posted; no EQAO, D-180). Empty for Peel police divisions (D-182).
+
 ---
 
 ## GET /areas?ids=a,b,c
@@ -187,6 +204,45 @@ Compare data: the same records as `GET /areas/:id`, in the order requested.
 200: `{ "areas": [ { …area record… } ], "mixed_cities": false }`
 
 `mixed_cities: true` tells the client to hide percentiles and show the cross-city banner (FR-13, E-17).
+
+---
+
+## GET /places/:id
+
+One map point's details, for the card that opens when a point is clicked (D-183). No auth. `Cache-Control:
+public, max-age=300`.
+
+- `id`: the point's id from the points or overlays tiles, `<source>:<source id>` (letters, digits, spaces and
+  `. _ : -`, at most 170 characters). Malformed → 400 `VALIDATION_ERROR`.
+- Only types the map draws are served: `school`, `private_school`, `child_care`, `hospital`, `library`,
+  `community_centre`, `grocery`, `station`, `permit`, `dev_app`, `pharmacy`, `cafe`, `clinic`, `health_centre`,
+  `park` (D-184). Any other id, or an unknown one → 404 `NOT_FOUND`.
+
+200:
+
+```json
+{
+  "id": "osm:n1", "type": "grocery", "name": "Annex Market 1", "lat": 43.67, "lng": -79.4, "source": "osm",
+  "address": "100 Fixture Street", "website": null, "opening_hours": "Mo-Su 08:00-22:00",
+  "facts": { "wheelchair": "yes" }
+}
+```
+
+`address`, `website` and `opening_hours` are null when the source has none; `website` is only ever a plain http(s)
+URL. `facts` holds only the values the source publishes for that point (a missing value is left out, never 0 or ""):
+
+| type | facts keys |
+|---|---|
+| `school` | `level`, `board`, `board_type` (`public`, `catholic`, …), `eqao` (%, only when published), `eqao_year`, `g3_reading`, `g3_writing`, `g3_math`, `g6_reading`, `g6_writing`, `g6_math`, `g9_math`, `osslt` (% numbers), `board_lookup_url` |
+| `private_school` | `level`, `program`, `offers_ossd` (boolean); `address` ends with the postal code; `website` is where fees are posted |
+| `child_care` | `spaces` (City of Toronto file only) |
+| `hospital`, `health_centre` | `kind` (Ministry of Health service type) |
+| `park` | `area_ha` (hectares, one decimal) |
+| `cafe` | `category` (`cafe`, `restaurant`, `fast_food`), `cuisine`, plus the OpenStreetMap keys below |
+| `station` | `mode` (`subway`, `lrt`, `go`, `transitway`), `frequent` (boolean) |
+| `permit` | `units` (new homes), `year` |
+| `dev_app` | `application_type` (`rezoning`, `site_plan`, `condominium`, `subdivision`, `part_lot` or the source's own text), `status`, `submitted`, `description`; `website` is the application's page |
+| `library`, `community_centre`, `grocery`, `pharmacy`, `clinic` | `operator`, `wheelchair` (`yes`, `no`, `limited`) from OpenStreetMap |
 
 ---
 

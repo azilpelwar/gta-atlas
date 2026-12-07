@@ -27,6 +27,15 @@ No login anywhere (SPEC.md §1). The map screen is full-bleed (D-117); content p
   under the top bar says which areas are drawn ("Showing districts · zoom in for neighbourhoods"). Below zoom 10 the
   map shows districts ranked across the GTA; clicking one zooms in (D-176). The area panel keeps a fixed section
   order and opens only the active layer's and on overlays' sections; the others show one headline figure.
+- **Named points (D-182):** from zoom 12 the active layer's points (schools, child care centres, hospitals, ...) name
+  themselves on hover or tap; from zoom 14 names are drawn beside them. Public schools are filled dots, private
+  schools hollow rings. The panel's Schools section lists the schools in or near the area and the child care centres
+  within 1 km by name (five, then "Show all"), the active layer's list first.
+- **More points (D-184):** Hospitals also shows clinics and community health centres (smaller dots); Everyday
+  amenities shows grocery stores, pharmacies and, from zoom 14, cafés and restaurants; Parks shows one dot per park.
+- **Place card (D-183):** clicking a point (or a development application) opens a card on the map: kind, name, then
+  the facts from `GET /places/:id`, address, hours, website and source. States: name at once with a skeleton while
+  loading; "Couldn't load more details" on error; Escape or the close button closes it.
 - **URL params (`v=1`):** `c=lng,lat,zoom`, `layer`, `ov` (comma list), `p` (chip:weight list), `a` (selected
   area), `cmp` (comma list), `pin=lat,lng`. Unknown params are ignored with a toast (E-26). No address ever goes in
   the URL; L13 never appears in any param (AC-14).

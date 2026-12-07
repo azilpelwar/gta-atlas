@@ -24,6 +24,38 @@ services:
       proxy:
         aliases: [atlas-web]
 
+  # Data pipeline jobs (deploy/atlas.cron). Never started by `up` (profile), only by `docker compose run --rm pipeline`.
+  # Hard limits so a build can never take the server or the other containers down (D-179): at most 4 GB of RAM plus
+  # 7 GB of swap, one CPU, and the kernel's OOM killer picks this container first. A killed build leaves the live data
+  # version untouched, because every build is staged beside it and only goes live on approve.
+  pipeline:
+    image: ${ATLAS_IMAGE_PREFIX:-gta-atlas}-app:${ATLAS_TAG:-local}
+    profiles: [pipeline]
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
+      DATA_DIR: /data
+      RAW_DIR: /raw
+      PIPELINE_MODE: live
+      PIPELINE_CONTACT_EMAIL: ${PIPELINE_CONTACT_EMAIL:-}
+      GEOCODER: ${GEOCODER:-photon}
+      GEOCODER_URL: ${GEOCODER_URL:-https://photon.komoot.io/api}
+      MAILER: ${MAILER:-console}
+      SMTP_URL: ${SMTP_URL:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # The full build peaks near 8 GB of heap (ISED broadband files); the excess goes to swap inside the cap below.
+      NODE_OPTIONS: --max-old-space-size=8192
+    volumes:
+      - atlas-data:/data
+      - atlas-raw:/raw
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: ${PIPELINE_MEM_LIMIT:-4g}
+    memswap_limit: ${PIPELINE_MEMSWAP_LIMIT:-11g}
+    cpus: ${PIPELINE_CPUS:-1}
+    oom_score_adj: 1000
+
 networks:
   proxy:
     external: true

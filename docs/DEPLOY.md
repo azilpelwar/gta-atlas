@@ -155,11 +155,63 @@ line from step 6.
 
 ## Data refresh and backups
 
-`config/schedule.cron` has the refresh, digest and backup lines, written for `/opt/gta-atlas`. They work unchanged
-with this setup. Set the server's time zone to Toronto first (`timedatectl set-timezone America/Toronto`), because
-the cron times are local. Hold off on the monthly full build for now. A full live build currently needs about 8 GB
-of Node heap, and this server has 7.5 GB of RAM with no swap, shared with Immich and Paperless. Copy
-`/var/backups/gta-atlas` off the server, for example with Hetzner's backup option or `rsync` to your Mac.
+Real data comes from the pipeline, which runs from cron on the server. Until the first live build, the site shows
+the bundled sample data.
+
+**Safeguards (D-179).** The server has 7.5 GB of RAM shared with Immich and Paperless, and a full live build peaks
+near 8 GB of Node heap. Every pipeline job therefore runs in the `pipeline` service of `docker-compose.prod.yml`, never
+in the live `app` container:
+
+| Guard | Setting | Effect |
+|---|---|---|
+| RAM cap | `mem_limit: 4g` | The build can never take more than 4 GB of RAM; the rest of its heap goes to swap |
+| RAM + swap cap | `memswap_limit: 11g` | Past 11 GB the kernel kills the build container, not anything else |
+| OOM priority | `oom_score_adj: 1000` | If the whole server runs short, the build is killed first |
+| CPU | `cpus: 1`, `nice 15`, `ionice idle` | Other containers always win CPU and disk |
+| One at a time | `flock -n` | A job still running makes the next one skip, never stack |
+| Live data | staged build + approve | A failed or killed build leaves the live version as it was (D-127, D-172) |
+
+Override the caps in `.env` with `PIPELINE_MEM_LIMIT`, `PIPELINE_MEMSWAP_LIMIT` and `PIPELINE_CPUS` if needed.
+
+**1. Swap.** The caps need swap to exist. An 8 GB swapfile on the disk, with a low `vm.swappiness` so the other apps
+stay in RAM unless memory actually runs short:
+
+```bash
+fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+echo 'vm.swappiness=10' > /etc/sysctl.d/90-swap.conf && sysctl --system >/dev/null
+swapon --show && free -h      # Swap: 8.0Gi
+```
+
+`docker info 2>&1 | grep -i 'swap limit'` must print nothing. A "No swap limit support" warning means the swap cap is
+ignored; Ubuntu 24.04 supports it by default.
+
+**2. First build by hand**, at a quiet time, watching `free -h` and `docker stats` in a second terminal. Expect it to
+be slow, because part of its heap lives in swap.
+
+```bash
+cd /opt/gta-atlas
+nice -n 15 ionice -c3 docker compose run --rm pipeline node dist/pipeline/run.js build --mode live
+docker compose run --rm pipeline node dist/pipeline/run.js versions          # note the new version
+docker compose run --rm pipeline node dist/pipeline/run.js approve <version>
+```
+
+If it was killed (`docker compose run` exits with 137, or `dmesg | grep -i oom`), nothing users see changed. Then the
+fix is to make the broadband loader stream its files instead of reading them whole.
+
+**3. Schedule.** `deploy/atlas.cron` keeps the spec's cadence, all at night, Toronto time: backup nightly 02:30,
+small weekly build Monday 03:00, full monthly build on the 2nd at 03:30, digest and release watch at 07:00.
+
+```bash
+timedatectl set-timezone America/Toronto
+crontab -l 2>/dev/null | cat - /opt/gta-atlas/deploy/atlas.cron | crontab -
+crontab -l | grep gta-atlas     # five lines
+```
+
+Logs go to `/var/log/gta-atlas.log`, and `docker compose run --rm pipeline node dist/pipeline/run.js report` shows why
+any source failed. Copy `/var/backups/gta-atlas` off the server, for example with Hetzner's backup option or `rsync`
+to your Mac. Use `deploy/atlas.cron` on this server instead of `config/schedule.cron`, which runs jobs in the
+uncapped `app` service.
 
 ## Docker UI: Portainer CE
 

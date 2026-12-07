@@ -617,3 +617,12 @@ server's loopback only. Watchtower was not used because it is no longer maintain
 **Trade-off.** Up to 5 minutes plus the image build between merge and live, and no staging step: a merge to main is a
 production release, so `main` needs branch protection. GitHub holds no server credentials. The server holds a
 read-only deploy key and a `read:packages` token. Images are pulled by SHA tag, not by digest.
+Pipeline jobs run on the same server (Ankur's choice over streaming the ISED loader or building on his Mac), on the
+condition that they never break his other containers or take the server down. They run at night in a separate
+`pipeline` compose service capped at 4 GB RAM + 7 GB swap (an 8 GB swapfile, `vm.swappiness=10`), one CPU,
+`oom_score_adj` 1000, `nice`/`ionice` idle, serialised by `flock`, from `deploy/atlas.cron`. A killed build leaves the
+live version untouched, because builds are staged and approved. Cost: the full monthly build is slow while its heap
+is partly in swap.
+The monthly full live build runs on the same server with an 8 GB swapfile (`vm.swappiness=10`), at `nice 10`
+and an 8 GB Node heap (Ankur's choice over streaming the ISED loader or building on his Mac): no code change, but the
+build is slow and can slow Immich and Paperless while it runs.

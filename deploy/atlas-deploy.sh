@@ -62,7 +62,7 @@ start() {
   git -c advice.detachedHead=false checkout --quiet --detach "$1" \
     && set_tag "$1" \
     && docker compose pull --quiet app web \
-    && docker compose up -d --no-build --remove-orphans --wait --wait-timeout "$WAIT_SECONDS" \
+    && docker compose up -d --no-build --wait --wait-timeout "$WAIT_SECONDS" \
     && healthy
 }
 

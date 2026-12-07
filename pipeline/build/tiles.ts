@@ -219,10 +219,10 @@ export async function buildTiles(db: Q, v: string, cfg: PipelineConfig, outDir: 
     `CREATE UNLOGGED TABLE stg.tl_points AS
      SELECT row_number() OVER (ORDER BY p.id)::int AS fid, p.id, p.type, p.name,
             CASE WHEN p.type = 'school' THEN (p.attrs->'eqao'->>'value')::float8 END AS eqao,
-            CASE WHEN p.type = 'school' THEN p.attrs->>'level' WHEN p.type = 'station' THEN p.attrs->>'mode' END AS sub,
+            CASE WHEN p.type IN ('school','private_school') THEN p.attrs->>'level' WHEN p.type = 'station' THEN p.attrs->>'mode' END AS sub,
             ST_Transform(p.geom, 3857) AS geom
        FROM pois p
-      WHERE p.version = $1 AND (p.type IN ('school','hospital','child_care','library','community_centre','grocery','permit')
+      WHERE p.version = $1 AND (p.type IN ('school','private_school','hospital','child_care','library','community_centre','grocery','permit')
          OR (p.type = 'station' AND p.attrs->>'mode' IN ('subway','lrt','go','transitway')))`,
     [v],
   );

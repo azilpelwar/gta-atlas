@@ -5,6 +5,10 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Private schools (D-180): Ontario's Private School Location List joined to its contact list (`on_private_schools`,
+  POI type `private_school`, all four cities). The Schools layer draws them as hollow rings with a "Private school"
+  hover label. `GET /nearby` gains `private_schools` (up to 3 within 3 km: level, program, OSSD credits, website);
+  additive, no migration. Ontario publishes no fees, so the panel links each school's website for fees.
 - Ethnic or cultural origins in the People panel for Mississauga, Brampton, Durham and every census tract, not
   only Toronto neighbourhoods (D-175): Mississauga City census columns `EO_*` and 100 StatCan tract origins. No
   migration, no endpoint change; the `ethnic_origins` breakdown unit now says people can report more than one.

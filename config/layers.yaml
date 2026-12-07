@@ -51,8 +51,8 @@ layers:
     tooltip_label: EQAO average
     precision: 0
     units: { toronto: [tor_nbhd, ct], mississauga: [mis_area, ct], brampton: [ct_area], durham: [ct_area] }
-    caveat: "Test results are one measure of a school. Small schools may have hidden results. Data year shown."
-    sources: [ont_schools]
+    caveat: "Test results are one measure of a school. Small schools may have hidden results. Data year shown. Hollow rings are private schools: they have no EQAO results, and Ontario does not publish their fees."
+    sources: [ont_schools, on_private_schools]
   - id: l04
     name: Transit access
     icon: transit

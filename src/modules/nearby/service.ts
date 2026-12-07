@@ -5,6 +5,11 @@ import { DEFAULT_COVERAGE, getLive } from '../meta/live.js';
 interface Place { id: string; name: string; distance_m: number; lat: number; lng: number }
 interface School { id: string; name: string; board: string; board_type: string; distance_m: number; lat: number; lng: number;
   eqao: { value: number | null; year: string; status: string }; board_lookup_url: string | null }
+interface PrivateSchool { id: string; name: string; level: string; program: string; ossd: string | null; website: string | null;
+  distance_m: number; lat: number; lng: number }
+
+/** Private schools listed within this distance of the point (D-180). */
+const PRIVATE_SCHOOL_RADIUS_M = 3000;
 
 // Each board's own address lookup (FR-11). Owner-editable; see docs/DECISIONS.md D-122.
 const BOARD_LOOKUP: [RegExp, string][] = [
@@ -42,7 +47,7 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
   const pt = `ST_SetSRID(ST_MakePoint($2, $3), 4326)`;
   const params = [v, lng, lat];
 
-  const [areaRes, ctRes, schoolRes, singles, flood, noise, internet, devApps] = await Promise.all([
+  const [areaRes, ctRes, schoolRes, singles, flood, noise, internet, devApps, privateRes] = await Promise.all([
     db.query<{ id: string; name: string; unit: string; city: string }>(
       `SELECT id, name, unit, city FROM areas WHERE version = $1 AND unit IN ('tor_nbhd','mis_area','ct_area') AND ST_Contains(geom, ${pt}) ORDER BY id LIMIT 1`, params),
     db.query<{ id: string; name: string }>(
@@ -80,6 +85,13 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
     // Phase 2 P2-5: active City of Toronto development applications within 1 km.
     db.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM pois WHERE version = $1 AND type = 'dev_app' AND ST_DWithin(geom::geography, ${pt}::geography, 1000)`, params),
+    // D-180: the three closest private schools within 3 km (Ontario's private school list; no EQAO, no fees published).
+    db.query<PrivateSchool>(
+      `SELECT id, name, coalesce(attrs->>'level', '') AS level, coalesce(attrs->>'program', '') AS program,
+              nullif(attrs->>'ossd', '') AS ossd, nullif(attrs->>'website', '') AS website,
+              round(ST_Distance(geom::geography, ${pt}::geography))::int AS distance_m, ST_Y(geom) AS lat, ST_X(geom) AS lng
+         FROM pois WHERE version = $1 AND type = 'private_school' AND ST_DWithin(geom::geography, ${pt}::geography, $4)
+        ORDER BY geom <-> ${pt}, id LIMIT 3`, [...params, PRIVATE_SCHOOL_RADIUS_M]),
   ]);
 
   const area = areaRes.rows[0] ?? null;
@@ -129,6 +141,11 @@ export async function nearby(db: Queryable, lat: number, lng: number) {
       elementary: schoolRes.rows.filter((s) => s.level.startsWith('elem')).map(toSchool),
       secondary: schoolRes.rows.filter((s) => s.level.startsWith('sec')).map(toSchool),
     },
+    // Sorted by distance; website is the school's own site, where fees are posted (Ontario publishes none).
+    private_schools: privateRes.rows
+      .map((p) => ({ id: p.id, name: p.name, level: p.level, program: p.program, offers_ossd: p.ossd === null ? null : p.ossd === 'yes',
+        website: p.website, distance_m: p.distance_m, lat: round5(p.lat), lng: round5(p.lng) }))
+      .sort((a, b) => a.distance_m - b.distance_m || a.id.localeCompare(b.id)),
     ...single,
     flood: { status: floodStatus, label: FLOOD_LABEL[floodStatus] },
     noise: { airport_zone: n.airport, highway_m: n.highway_m, rail_m: n.rail_m,

@@ -69,6 +69,15 @@ const geometrySchema = z.object({
   coordinates: z.array(z.unknown()).min(1),
 });
 
+/** UTF-8, else Windows-1252 (some Ontario CSVs, e.g. private school contacts, are not UTF-8). */
+export function decodeText(buf: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('windows-1252').decode(buf);
+  }
+}
+
 export function readCsv(text: string): Record<string, string>[] {
   // Line endings are normalised first: the City of Toronto's datastore dumps end the header with CRLF and every
   // other row with LF, and csv-parse takes the delimiter from the first line (so the file read as one row).
@@ -135,11 +144,11 @@ function withPointColumns(rows: Record<string, string>[]): Record<string, string
 }
 
 /** Some publishers ship a table as XLSX only (e.g. Ontario school data): read its first sheet as CSV-like rows. */
-async function readTable(file: string): Promise<Record<string, string>[]> {
+export async function readTable(file: string): Promise<Record<string, string>[]> {
   const buf = await readFile(file);
   const head = buf.subarray(0, 64).toString('utf8').trimStart();
   if (head.startsWith('{')) return pointRows(JSON.parse(buf.toString('utf8')) as unknown);
-  if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return withPointColumns(readCsv(buf.toString('utf8')));
+  if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return withPointColumns(readCsv(decodeText(buf)));
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf as unknown as ArrayBuffer);

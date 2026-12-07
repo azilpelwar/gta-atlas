@@ -759,6 +759,28 @@ sources:
     fixture: fixtures/ont_schools.csv
     live: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=school-information-and-student-demographics
 
+  - id: on_private_schools
+    name: Private School Location List and private school contact information
+    publisher: Government of Ontario (Ministry of Education)
+    licence: Open Government Licence – Ontario
+    page: https://data.ontario.ca/dataset/private-school-location-list
+    format: csv
+    role: pois
+    poi_type: private_school
+    refresh: quarterly
+    # Private schools are not funded by the province: no EQAO results, and Ontario publishes no tuition or fees.
+    # Sites come from the location list (with coordinates); each school's website comes from the contact list
+    # (https://data.ontario.ca/dataset/private-school-contact-information), joined by School Number. Online-only
+    # and summer-only schools are left out (pipeline/sources/private-schools.ts, D-180).
+    private_schools:
+      contacts: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=private-school-contact-information
+      contacts_match: "^private school contact information$"
+    fields: { id: id, name: name, lat: lat, lng: lng, level: level, program: program, ossd: ossd, address: address, city: city, postal_code: postal_code, website: website }
+    min_rows: 30
+    max_change: 0.3
+    fixture: fixtures/on_private_schools.csv
+    live: discover:ckan:https://data.ontario.ca/api/3/action/package_show?id=private-school-location-list
+
   - id: ont_hospitals
     name: Ministry of Health Service Provider Locations (hospitals)
     publisher: Government of Ontario (Ministry of Health)

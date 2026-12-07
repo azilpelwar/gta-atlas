@@ -10,7 +10,8 @@ import { acquire, discoverCkan, download, lastGood, markGood, retrying, type Fet
 import { assertOk, realSleep, type AttemptRecord, type FailureKind, type RetryPolicy } from './retry.js';
 import { writeFetchReport, type FetchReportEntry } from './report.js';
 import { checkQuality } from './quality.js';
-import { parseSource, readCsv, type Parsed } from './sources/parse.js';
+import { parseSource, readCsv, readTable, type Parsed } from './sources/parse.js';
+import { privateSchoolRows, privateSchoolsCsv } from './sources/private-schools.js';
 import { broadbandBlocksCsv } from './sources/broadband.js';
 import { stationsCsv, stationsFromGtfs, type StationRow } from './sources/gtfs.js';
 import { overpassQuery } from './sources/overpass.js';
@@ -193,6 +194,27 @@ function geocodedXlsxFetcher(source: SourceConfig, spec: NonNullable<SourceConfi
 }
 
 /**
+ * Ontario private schools (D-180): the site list (with coordinates) joined to the contact list (website, OSSD
+ * credits) by School Number, kept inside the GTA box, written as one CSV (pipeline/sources/private-schools.ts).
+ */
+function privateSchoolsFetcher(source: SourceConfig, spec: NonNullable<SourceConfig['private_schools']>, ctx: FetchContext) {
+  const resolve = (live: string, match?: string) =>
+    live.startsWith('discover:ckan:') ? discoverCkan(live, ctx, source.id, match ? new RegExp(match, 'i') : undefined) : Promise.resolve(live);
+  return async (dest: string): Promise<string> => {
+    const url = await resolve(source.live!, spec.ckan_match);
+    const contactsUrl = await resolve(spec.contacts, spec.contacts_match);
+    const ext = (u: string) => (/\.xlsx($|\?)/i.test(u) ? 'xlsx' : 'csv');
+    const locFile = `${dest}.locations.${ext(url)}`;
+    const contactFile = `${dest}.contacts.${ext(contactsUrl)}`;
+    await download(url, locFile, ctx, source.id);
+    await download(contactsUrl, contactFile, ctx, source.id);
+    const rows = privateSchoolRows(await readTable(locFile), await readTable(contactFile), { min_lat: 43.3, max_lat: 44.6, min_lng: -80.3, max_lng: -78.4 });
+    await writeFile(dest, privateSchoolsCsv(rows));
+    return url;
+  };
+}
+
+/**
  * CSV without coordinates (e.g. Toronto building permits, which carry only an address point id): fetch the CSV,
  * fetch the reference points, and write the CSV back with `lat`/`lng` columns. Rows whose key has no point keep
  * empty coordinates and are dropped by validation.
@@ -284,6 +306,8 @@ async function acquireAndParse(source: SourceConfig, cfg: PipelineConfig, ctx: F
       ? joinPointsFetcher(source.live, source.join_points, ctx)
       : ctx.mode === 'live' && source.geocode_xlsx && source.live
       ? geocodedXlsxFetcher(source, source.geocode_xlsx, ctx)
+      : ctx.mode === 'live' && source.private_schools && source.live
+      ? privateSchoolsFetcher(source, source.private_schools, ctx)
       : ctx.mode === 'live' && source.arcgis_paged && source.live
       ? arcgisPagedFetcher(source.live, ctx)
       : ctx.mode === 'live' && source.live === 'overpass'

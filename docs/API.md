@@ -244,6 +244,9 @@ Everything near a point, plus the area containing it.
                       "board_lookup_url": "https://…" } ],
     "secondary": []
   },
+  "private_schools": [ { "id": "on_private_schools:880655-M2J4G8-211", "name": "Example Private School",
+                         "level": "elementary and secondary", "program": "Site based only", "offers_ossd": true,
+                         "website": "https://www.example-school.ca/", "distance_m": 970, "lat": 43.77, "lng": -79.33 } ],
   "hospital": { "id": "hosp_1", "name": "Example Hospital", "distance_m": 2100, "lat": 43.65, "lng": -79.35 },
   "grocery": null, "park": null, "library": null, "community_centre": null, "child_care": null,
   "rapid_transit": { "id": "stn_1", "name": "Example Station", "distance_m": 900, "lat": 43.66, "lng": -79.35 },
@@ -259,6 +262,10 @@ Everything near a point, plus the area containing it.
 - `flood.status`: `inside`, `near_edge` (within 30 m of the edge), `outside`, or `not_available` (no flood map
   covers the point; never reported as `outside`, AC-17).
 - 3 nearest elementary and 2 nearest secondary schools across all four boards (FR-11).
+- `private_schools`: up to 3 private schools within 3 km, closest first (D-180), from Ontario's private school lists.
+  They have no EQAO results. `level` is `elementary`, `secondary` or `elementary and secondary`. `website` is the
+  school's own site (an `https://` or `http://` URL) or `null`; Ontario publishes no fees, so this is where fees are.
+  `offers_ossd` is `null` when the school has no contact record. Empty list when none is within 3 km.
 - `dev_apps_1km`: active development applications within 1 km (D-137, D-160): Toronto, Mississauga (site plans)
   and Brampton; `null` where the city publishes none (Durham).
 - `ct`: the census tract at the point (`ct_…` in Mississauga, `ct_area_…` in Brampton and Durham).

@@ -38,6 +38,31 @@ describe('GET /nearby', () => {
     expect(b.noise).toHaveProperty('airport_zone');
   });
 
+  it('lists up to 3 private schools within 3 km, closest first, with no EQAO and an https website or null (D-180)', async () => {
+    const b = (await near('lat=43.70&lng=-79.33')).json();
+    expect(b.private_schools.length).toBeGreaterThan(0);
+    expect(b.private_schools.length).toBeLessThanOrEqual(3);
+    const d = b.private_schools.map((s: { distance_m: number }) => s.distance_m);
+    expect([...d].sort((x, y) => x - y)).toEqual(d);
+    for (const s of b.private_schools) {
+      expect(s).toEqual({
+        id: expect.stringMatching(/^on_private_schools:/), name: expect.any(String), level: expect.stringMatching(/^(elementary|secondary|elementary and secondary)$/),
+        program: expect.any(String), offers_ossd: expect.any(Boolean), website: s.website === null ? null : expect.stringMatching(/^https:\/\//),
+        distance_m: expect.any(Number), lat: expect.any(Number), lng: expect.any(Number),
+      });
+      expect(s.distance_m).toBeLessThanOrEqual(3000);
+      expect(s).not.toHaveProperty('eqao');
+    }
+    // Private schools never enter the public school lists.
+    const publicIds = [...b.schools.elementary, ...b.schools.secondary].map((s: { id: string }) => s.id);
+    expect(publicIds.some((id: string) => id.startsWith('on_private_schools:'))).toBe(false);
+  });
+
+  it('returns an empty private school list where none is within 3 km', async () => {
+    const b = (await near('lat=44.4&lng=-78.7')).json();
+    expect(b.private_schools).toEqual([]);
+  });
+
   it('shows a suppressed school result as null, never 0 (E-07)', async () => {
     const b = (await near('lat=43.70&lng=-79.33')).json();
     const all = [...b.schools.elementary, ...b.schools.secondary];

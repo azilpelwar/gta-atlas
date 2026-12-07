@@ -3,7 +3,7 @@
 This server is shared with other containers (Immich, Paperless and others) behind **Nginx Proxy Manager** (NPM). Atlas
 publishes **no host ports**. Its web container joins NPM's Docker network, and NPM serves `atlas.zilpelwar.com` with
 HTTPS. New commits on `main` deploy themselves: the server checks every 5 minutes and **pulls**. Nothing on GitHub
-can log in to the server (D-179).
+can log in to the server (D-181).
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ line from step 6.
 Real data comes from the pipeline, which runs from cron on the server. Until the first live build, the site shows
 the bundled sample data.
 
-**Safeguards (D-179).** The server has 7.5 GB of RAM shared with Immich and Paperless, and a full live build peaks
+**Safeguards (D-181).** The server has 7.5 GB of RAM shared with Immich and Paperless, and a full live build peaks
 near 8 GB of Node heap. Every pipeline job therefore runs in the `pipeline` service of `docker-compose.prod.yml`, never
 in the live `app` container:
 

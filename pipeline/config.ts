@@ -93,6 +93,9 @@ export const sourceSchema = z
     // live is an XLSX of addresses (Ontario licensed child care): keep active sites in these municipalities and
     // geocode them (pipeline/sources/geocoded.ts, D-159). ckan_match picks the monthly table by resource name.
     geocode_xlsx: z.object({ municipalities: z.array(z.string()).min(1), ckan_match: z.string().optional() }).optional(),
+    // live is Ontario's private school site list (XLSX): join the contact list (`contacts`, CSV or XLSX) by School
+    // Number for each school's website (pipeline/sources/private-schools.ts, D-180). *_match pick resources by name.
+    private_schools: z.object({ contacts: z.string(), contacts_match: z.string().optional(), ckan_match: z.string().optional() }).optional(),
     // keep only rows whose listed columns hold a number above 0 (e.g. permits that create homes).
     positive: z.array(z.string()).optional(),
     // live: gtfs — the GTFS feeds turned into rapid stations and frequent stops (pipeline/sources/gtfs.ts).

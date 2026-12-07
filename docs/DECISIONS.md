@@ -601,7 +601,28 @@ added (D-122).
 does not check `page:` links.
 
 
-## D-179 Production deploy: pull-based on a shared server, straight from main
+## D-180 Private schools from Ontario's lists; fees by link, not by number
+**Context.** The Schools layer and the address panel showed publicly funded schools only. Ankur asked for private
+schools too, with fee ranges where available. The project uses official government data only.
+**Decision.** New source `on_private_schools` (POI type `private_school`): Ontario's Private School Location List
+(XLSX, with latitude and longitude, refreshed quarterly) joined by School Number to the Private school contact
+information table (website, OSSD credits). Only sites inside the GTA box are kept; online-only schools (the coordinate
+is an office) and summer-only schools are left out. A site's id is School Number + postal code + street number, so a
+school with several campuses keeps each one. Websites are kept only as plain http(s) addresses (no credentials,
+ports, emails or IPs), and the UI checks the scheme again before making a link. On the map, private schools are
+hollow rings on the Schools layer with a "Private school" hover label; the `/nearby` response gains
+`private_schools` (up to 3 within 3 km) and the panel lists them under their own heading with no EQAO line. Private
+schools never enter the EQAO average (that metric reads `type = 'school'` only). CKAN discovery now also treats
+`…_fr84.csv` as French, because this package names its French CSV that way.
+**Fees.** No government source publishes private school tuition or fees (checked data.ontario.ca: the location list,
+the contact list and "Public and private schools in Ontario", which is under review and has no fee field). The only
+figures are each school's own website or survey averages (Cardus), which are not per school. Ankur chose (2026-12-06)
+to link each school's website for fees rather than scrape fee numbers.
+**Trade-off.** Ontario's list is what schools declare in their Notice of Intention; the Ministry does not inspect or
+endorse private elementary schools, and the panel says so only implicitly ("no EQAO results"). Some schools list no
+website, and some websites will move: the link says "Website for fees" and "No website listed" when there is none.
+
+## D-181 Production deploy: pull-based on a shared server, straight from main
 **Context.** Atlas runs on Ankur's Hetzner server beside other containers behind Nginx Proxy Manager. Port 3000 is
 taken there, and Ankur asked for new commits on `main` to deploy themselves. SPEC.md §16 CI/CD 3–4 describes a staging
 deploy on merge and a manual SSH promotion to production. It is not known whether the server's firewall lets GitHub
@@ -623,6 +644,3 @@ condition that they never break his other containers or take the server down. Th
 `oom_score_adj` 1000, `nice`/`ionice` idle, serialised by `flock`, from `deploy/atlas.cron`. A killed build leaves the
 live version untouched, because builds are staged and approved. Cost: the full monthly build is slow while its heap
 is partly in swap.
-The monthly full live build runs on the same server with an 8 GB swapfile (`vm.swappiness=10`), at `nice 10`
-and an 8 GB Node heap (Ankur's choice over streaming the ISED loader or building on his Mac): no code change, but the
-build is slow and can slow Immich and Paperless while it runs.

@@ -1,4 +1,4 @@
-# GTA Atlas jobs for the shared production server (docs/DEPLOY.md, D-179). Install with:
+# GTA Atlas jobs for the shared production server (docs/DEPLOY.md, D-181). Install with:
 #   crontab -l 2>/dev/null | cat - /opt/gta-atlas/deploy/atlas.cron | crontab -
 # Times are server local time: set it with `timedatectl set-timezone America/Toronto`.
 # Same cadence as config/schedule.cron (SPEC.md §10), all at night. Every pipeline job runs in the capped `pipeline`

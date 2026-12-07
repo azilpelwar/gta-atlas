@@ -1,4 +1,4 @@
-# Production override for a shared server behind Nginx Proxy Manager (docs/DEPLOY.md, D-179).
+# Production override for a shared server behind Nginx Proxy Manager (docs/DEPLOY.md, D-181).
 # Loaded through COMPOSE_FILE in the server's .env (deploy/env.production.example), so a plain `docker compose ...`
 # in the checkout, the cron lines in config/schedule.cron and deploy/atlas-deploy.sh all use it.
 # Needs Docker Compose 2.24 or newer for `!reset`.
@@ -25,7 +25,7 @@ services:
         aliases: [atlas-web]
 
   # Data pipeline jobs (deploy/atlas.cron). Never started by `up` (profile), only by `docker compose run --rm pipeline`.
-  # Hard limits so a build can never take the server or the other containers down (D-179): at most 4 GB of RAM plus
+  # Hard limits so a build can never take the server or the other containers down (D-181): at most 4 GB of RAM plus
   # 7 GB of swap, one CPU, and the kernel's OOM killer picks this container first. A killed build leaves the live data
   # version untouched, because every build is staged beside it and only goes live on approve.
   pipeline:

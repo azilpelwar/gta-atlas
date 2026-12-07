@@ -41,6 +41,26 @@ test.describe('Map screen', () => {
     await expect(page).not.toHaveURL(/queen/i); // no address in the URL
   });
 
+  test('Schools layer draws private schools as rings, and the pin panel lists them with a website for fees (D-180)', async ({ page }) => {
+    await skipWelcome(page);
+    // Zoomed into Toronto with the Schools layer: points draw from zoom 12.
+    await page.goto('/?v=1&c=-79.4300,43.7250,14.00&layer=l03');
+    await waitForMap(page);
+    await page.waitForFunction(() => {
+      const m = (window as unknown as { __atlasMap?: { getLayer: (id: string) => unknown; querySourceFeatures: (s: string, o: object) => { properties: { type?: string } }[] } }).__atlasMap;
+      return !!m?.getLayer('pts-private') && m.querySourceFeatures('points', { sourceLayer: 'points' }).some((f) => f.properties.type === 'private_school');
+    }, undefined, { timeout: 20_000 });
+    await screenshot(page, 'schools-private');
+    await page.getByRole('combobox').fill('100 queen st e');
+    await page.getByRole('option', { name: /100 Queen St E/ }).click();
+    const heading = page.getByRole('heading', { name: 'Private schools within 3 km' });
+    await expect(heading).toBeVisible();
+    await expect(page.getByText(/Ontario does not publish fees/)).toBeVisible();
+    await expectNoA11yViolations(page);
+    await heading.scrollIntoViewIfNeeded();
+    await screenshot(page, 'nearby-private-schools');
+  });
+
   test('failure path: geocoder down shows a notice and the map still works', async ({ page }) => {
     await skipWelcome(page);
     await page.goto('/');

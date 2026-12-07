@@ -9,6 +9,7 @@ import type { LayerMeta, Meta } from '@/api/types';
 import type { ThemeName } from '@/design/tokens';
 import { MAP_NEUTRAL } from '@/design/tokens';
 import { CLICKABLE, dataLayers, districtUntil, hatchImage, interactionLayers, overlayLayers } from '@/lib/map-style';
+import { t } from '@/lib/i18n';
 
 let protocolAdded = false;
 function ensureProtocol() {
@@ -135,6 +136,15 @@ export function MapView(props: MapViewProps) {
         setPointTip({ label: String(dev.properties.label ?? ''), x: e.point.x, y: e.point.y });
         return;
       }
+      // Private schools (hollow rings, D-180) name themselves on hover so they are never mistaken for public ones.
+      const priv = map.getLayer('pts-private') ? map.queryRenderedFeatures(e.point, { layers: ['pts-private'] })[0] : undefined;
+      if (priv) {
+        if (hoverRef.current) setHover(null);
+        propsRef.current.onHover(null);
+        map.getCanvas().style.cursor = 'default';
+        setPointTip({ label: `${String(priv.properties.name ?? '')} · ${t('Private school', 'École privée')}`, x: e.point.x, y: e.point.y });
+        return;
+      }
       setPointTip(null);
       const layers = hitLayers.filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
@@ -209,8 +219,16 @@ export function MapView(props: MapViewProps) {
     }
     const pointTypes = POINT_TYPES[active === 'match' ? 'match' : active.id];
     if (pointTypes) {
-      add({ id: 'pts-halo', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['in', ['get', 'type'], ['literal', pointTypes]],
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7], 'circle-color': theme === 'dark' ? '#e5e7eb' : '#1f2937', 'circle-stroke-color': theme === 'dark' ? '#0f1115' : '#ffffff', 'circle-stroke-width': 1.5 } } as LayerSpecification);
+      const ink = theme === 'dark' ? '#e5e7eb' : '#1f2937';
+      const paper = theme === 'dark' ? '#0f1115' : '#ffffff';
+      add({ id: 'pts-halo', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12,
+        filter: ['all', ['in', ['get', 'type'], ['literal', pointTypes]], ['!=', ['get', 'type'], 'private_school']],
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7], 'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1.5 } } as LayerSpecification);
+      // Private schools: a hollow ring (same ink, no new colour), so filled dots stay the public schools with EQAO.
+      if (pointTypes.includes('private_school')) {
+        add({ id: 'pts-private', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['==', ['get', 'type'], 'private_school'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 6], 'circle-color': paper, 'circle-stroke-color': ink, 'circle-stroke-width': 2 } } as LayerSpecification);
+      }
     }
   }, [styleReady, props.meta, props.theme, props.active, props.priorities, props.overlays, props.selectedId, props.compareIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -252,7 +270,7 @@ export function MapView(props: MapViewProps) {
 
 /** Point types drawn on top of each layer (zoom 12+). */
 const POINT_TYPES: Record<string, string[]> = {
-  l03: ['school'],
+  l03: ['school', 'private_school'],
   l04: ['station'],
   l15: ['hospital'],
   l16: ['grocery'],

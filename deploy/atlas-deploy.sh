@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GTA Atlas pull-based deploy for one server (docs/DEPLOY.md, D-179).
+# GTA Atlas pull-based deploy for one server (docs/DEPLOY.md, D-181).
 #
 # Installed as /usr/local/bin/atlas-deploy (a copy, so a checkout never rewrites the script while it runs) and
 # started every 5 minutes by deploy/systemd/atlas-deploy.timer. Nothing connects in to the server: it reads the

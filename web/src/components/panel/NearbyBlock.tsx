@@ -1,4 +1,4 @@
-import type { NearbyResponse, Place, School } from '@/api/types';
+import type { NearbyResponse, Place, PrivateSchool, School } from '@/api/types';
 import { Alert, Icon, SkeletonRows, Button } from '@/components/ui';
 import { useNearby } from '@/hooks/api';
 import { fmtDistance, fmtNumber } from '@/lib/format';
@@ -23,6 +23,36 @@ function SchoolRow({ s }: { s: School }) {
             {' · '}
             <a href={s.board_lookup_url} target="_blank" rel="noreferrer" className="text-ds-accent-text hover:underline">{S.nearby.boardNote}</a>
           </>
+        )}
+      </p>
+    </li>
+  );
+}
+
+const LEVEL_LABEL: Record<string, string> = {
+  elementary: t('Elementary', 'Élémentaire'),
+  secondary: t('Secondary', 'Secondaire'),
+  'elementary and secondary': t('Elementary and secondary', 'Élémentaire et secondaire'),
+};
+
+/** Only a plain http(s) URL becomes a link (the API already normalises it; this guards the browser too). */
+const safeUrl = (u: string | null): string | null => (u && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
+
+function PrivateSchoolRow({ s }: { s: PrivateSchool }) {
+  const url = safeUrl(s.website);
+  return (
+    <li className="py-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-[14px] text-ds-text">{s.name}</span>
+        <span className="shrink-0 text-[13px] tabular-nums text-ds-muted">{fmtDistance(s.distance_m)}</span>
+      </div>
+      <p className="mt-0.5 text-[12px] text-ds-muted">
+        {LEVEL_LABEL[s.level] ?? s.level}
+        {' · '}
+        {url ? (
+          <a href={url} target="_blank" rel="noreferrer noopener" className="text-ds-accent-text hover:underline">{t('Website for fees', 'Site web pour les frais')}</a>
+        ) : (
+          t('No website listed', 'Aucun site web indiqué')
         )}
       </p>
     </li>
@@ -69,6 +99,18 @@ export function NearbyBlock({ pin }: { pin: { lat: number; lng: number } }) {
       <div>
         <h4 className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">{S.nearby.secondary}</h4>
         <ul className="divide-y divide-ds-border">{d.schools.secondary.map((s) => <SchoolRow key={s.id} s={s} />)}</ul>
+      </div>
+      <div>
+        <h4 className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">{t('Private schools within 3 km', 'Écoles privées à moins de 3 km')}</h4>
+        {d.private_schools?.length ? (
+          <ul className="divide-y divide-ds-border">{d.private_schools.map((s) => <PrivateSchoolRow key={s.id} s={s} />)}</ul>
+        ) : (
+          <p className="py-2 text-[14px] text-ds-muted">{t('None nearby', 'Aucune à proximité')}</p>
+        )}
+        <p className="mt-1 text-[12px] text-ds-muted">
+          {t('Private schools charge tuition and have no EQAO results. Ontario does not publish fees: check each school\'s website.',
+            'Les écoles privées demandent des frais de scolarité et n\'ont pas de résultats OQRE. L\'Ontario ne publie pas les frais : consultez le site de chaque école.')}
+        </p>
       </div>
       <div>
         <h4 className="text-[12px] font-medium uppercase tracking-wider text-ds-muted">{t('Closest places', 'Lieux les plus proches')}</h4>

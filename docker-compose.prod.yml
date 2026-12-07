@@ -4,6 +4,9 @@
 # Needs Docker Compose 2.24 or newer for `!reset`.
 services:
   db:
+    # postgis/postgis publishes amd64 only; the server is arm64. imresamu/postgis is the same PostGIS build, published
+    # for amd64 and arm64 by a docker-postgis maintainer (D-187). Override with DB_IMAGE in .env if needed.
+    image: ${DB_IMAGE:-imresamu/postgis:16-3.4}
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
 

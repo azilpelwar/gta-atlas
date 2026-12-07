@@ -717,3 +717,12 @@ sets `pull_policy: missing`, so production only ever runs published images.
 says which commit is live (`docker compose images` or the image label does). A future production dependency with a
 native build would need its deps stage moved back to the target platform; the Dockerfile says so.
 
+## D-187 Multi-arch PostGIS image in production
+**Context.** After D-186 the app and web images ran on the arm64 server, but `db` failed: `postgis/postgis:16-3.4`
+is published for amd64 only.
+**Decision.** `docker-compose.prod.yml` sets `db` to `imresamu/postgis:16-3.4` (overridable with `DB_IMAGE`): the
+same Postgres 16 + PostGIS 3.4 build, published for amd64 and arm64 by a docker-postgis maintainer. Dev, CI and tests
+keep `postgis/postgis:16-3.4` from the base compose file.
+**Trade-off.** Production pulls the database image from a maintainer's repository rather than the official one;
+versions match, so a later switch back is a one-line change once the official image ships arm64.
+

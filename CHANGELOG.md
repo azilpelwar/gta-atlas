@@ -5,6 +5,8 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Changed
+- Production database image (D-187): `imresamu/postgis:16-3.4` (amd64 + arm64) instead of the amd64-only
+  `postgis/postgis:16-3.4`; override with `DB_IMAGE`.
 - Images (D-186): `app` and `web` are published for linux/amd64 and linux/arm64 (the production server is
   arm64), and main builds also move a `main` tag, the server's default `ATLAS_TAG`. The production compose override
   never builds from source.

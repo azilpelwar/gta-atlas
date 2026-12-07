@@ -87,6 +87,16 @@ describe('GET /places/:id (D-183)', () => {
     expect(dev.json().facts.application_type).toEqual(expect.any(String));
   });
 
+  it('returns parks with their size, and pharmacies, cafés and clinics (D-184)', async () => {
+    const park = (await get(await idOf('park'))).json();
+    expect(park.type).toBe('park');
+    expect(park.facts.area_ha).toBeGreaterThan(0);
+    expect((await get(await idOf('pharmacy'))).json()).toMatchObject({ type: 'pharmacy', source: 'osm' });
+    const cafe = (await get(await idOf('cafe'))).json();
+    expect(['cafe', 'restaurant', 'fast_food']).toContain(cafe.facts.category);
+    expect((await get(await idOf('clinic'))).statusCode).toBe(200);
+  });
+
   it('never returns a website that is not a plain http(s) link', async () => {
     const id = await idOf('library');
     const before = await pool.query<{ attrs: unknown }>(`SELECT attrs FROM pois WHERE id = $1`, [id]);
@@ -102,7 +112,7 @@ describe('GET /places/:id (D-183)', () => {
     const res = await get('osm:n999999999');
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('NOT_FOUND');
-    expect((await get(await idOf('pharmacy'))).statusCode).toBe(404);
+    expect((await get(await idOf('onramp'))).statusCode).toBe(404);
     expect((await get(await idOf('broadband'))).statusCode).toBe(404);
   });
 

@@ -32,6 +32,9 @@ const FACT_LABEL: Record<string, [string, string]> = {
   status: ['Status', 'Statut'],
   submitted: ['Submitted', 'Déposée'],
   description: ['Description', 'Description'],
+  area_ha: ['Size', 'Superficie'],
+  category: ['Type', 'Type'],
+  cuisine: ['Cuisine', 'Cuisine'],
   operator: ['Operated by', 'Exploité par'],
   wheelchair: ['Wheelchair access', 'Accès en fauteuil roulant'],
 };
@@ -53,6 +56,9 @@ const VALUE_LABEL: Record<string, [string, string]> = {
   condominium: ['Condominium', 'Condominium'],
   subdivision: ['Subdivision', 'Lotissement'],
   part_lot: ['Part lot control', 'Contrôle des parties de lot'],
+  cafe: ['Café', 'Café'],
+  restaurant: ['Restaurant', 'Restaurant'],
+  fast_food: ['Fast food', 'Restauration rapide'],
   yes: ['Yes', 'Oui'],
   no: ['No', 'Non'],
   limited: ['Limited', 'Limité'],
@@ -60,7 +66,7 @@ const VALUE_LABEL: Record<string, [string, string]> = {
 
 function factValue(key: string, v: string | number | boolean): string {
   if (typeof v === 'boolean') return v ? t('Yes', 'Oui') : t('No', 'Non');
-  if (typeof v === 'number') return PERCENT.has(key) ? `${fmtNumber(v, 0)}%` : key === 'year' ? String(v) : fmtNumber(v);
+  if (typeof v === 'number') return PERCENT.has(key) ? `${fmtNumber(v, 0)}%` : key === 'year' ? String(v) : key === 'area_ha' ? `${fmtNumber(v, v >= 10 ? 0 : 1)} ha` : fmtNumber(v);
   const l = VALUE_LABEL[v.toLowerCase()];
   return l ? t(...l) : v;
 }
@@ -129,7 +135,7 @@ export function PlaceCard({ sel, meta, onClose }: { sel: PlaceSelection; meta: M
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   const name = q.data?.name || (sel.type === 'permit' ? '' : sel.name);
-  const kind = pointKind(q.data?.type ?? sel.type, q.data?.facts.mode ?? sel.sub);
+  const kind = pointKind(q.data?.type ?? sel.type, q.data?.facts.mode ?? q.data?.facts.category ?? q.data?.facts.kind ?? sel.sub);
   const source = q.data?.source ?? '';
   const sourceName = meta.sources.find((s) => s.id === source)?.name ?? source;
   return (

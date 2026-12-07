@@ -14,6 +14,16 @@ export const POINT_KIND: Record<string, [string, string]> = {
   station: ['Station', 'Station'],
   permit: ['Building permit', 'Permis de construire'],
   dev_app: ['Development application', "Demande d'aménagement"],
+  pharmacy: ['Pharmacy', 'Pharmacie'],
+  cafe: ['Café or restaurant', 'Café ou restaurant'],
+  clinic: ['Clinic', 'Clinique'],
+  health_centre: ['Community health centre', 'Centre de santé communautaire'],
+  park: ['Park', 'Parc'],
+};
+const CAFE: Record<string, [string, string]> = {
+  cafe: ['Café', 'Café'],
+  restaurant: ['Restaurant', 'Restaurant'],
+  fast_food: ['Fast food', 'Restauration rapide'],
 };
 
 const MODE: Record<string, [string, string]> = {
@@ -32,6 +42,9 @@ const LEVEL: Record<string, [string, string]> = {
 export function pointKind(type: string, sub?: unknown): string | null {
   const mode = typeof sub === 'string' ? MODE[sub] : undefined;
   if (type === 'station' && mode) return t(mode[0], mode[1]);
+  const cafe = typeof sub === 'string' ? CAFE[sub] : undefined;
+  if (type === 'cafe' && cafe) return t(cafe[0], cafe[1]);
+  if (type === 'health_centre' && typeof sub === 'string' && sub.trim()) return sub.trim();
   const k = POINT_KIND[type];
   return k ? t(k[0], k[1]) : null;
 }
@@ -47,6 +60,7 @@ export function pointLabel(p: Record<string, unknown>): string | null {
   const level = typeof p.sub === 'string' ? LEVEL[p.sub] : undefined;
   if ((type === 'school' || type === 'private_school') && level) extra.push(t(level[0], level[1]));
   if (type === 'school' && typeof p.eqao === 'number' && Number.isFinite(p.eqao)) extra.push(`EQAO ${Math.round(p.eqao)}%`);
+  if (type === 'park' && typeof p.ha === 'number' && p.ha > 0) extra.push(`${p.ha >= 10 ? Math.round(p.ha) : Math.round(p.ha * 10) / 10} ha`);
   return [name, kind, ...extra].filter(Boolean).join(' · ');
 }
 
@@ -55,11 +69,11 @@ export const POINT_LABEL_MINZOOM = 14;
 
 /**
  * A symbol layer that writes each point's name beside it, for the active layer's point types (permits excluded: their
- * "name" is a permit number). Uses the basemap's own font; null when the style has no glyphs (blank basemap).
+ * "name" is a permit number; cafés too: too many to label). Uses the basemap's own font; null when the style has no glyphs (blank basemap).
  */
 export function pointLabelLayer(style: StyleSpecification, pointTypes: string[], theme: ThemeName): LayerSpecification | null {
   if (!style.glyphs) return null;
-  const types = pointTypes.filter((x) => x !== 'permit');
+  const types = pointTypes.filter((x) => x !== 'permit' && x !== 'cafe');
   if (!types.length) return null;
   const font = style.layers
     .map((l) => (l.type === 'symbol' ? (l.layout as Record<string, unknown> | undefined)?.['text-font'] : undefined))

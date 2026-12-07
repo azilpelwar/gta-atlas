@@ -679,3 +679,15 @@ as plain http(s) URLs, in the pipeline, the API and the browser.
 have no hours. A clicked point is not highlighted on the map. To select the area under a point, click beside it.
 Parks are areas, not points, so they have no card yet.
 
+## D-184 Places already loaded join the map: pharmacies, clinics, cafés, parks
+**Context.** Ankur asked to show the places the pipeline already loads but the map did not draw, with the same hover
+and click details (D-183), and no new sources.
+**Decision.** Hospitals layer: Ministry of Health community health centres and OpenStreetMap clinics as smaller dots
+beside the hospitals. Everyday amenities layer (it counts these places): grocery stores, pharmacies, and cafés and
+restaurants; cafés only from zoom 14, as smaller dots and without name labels, because there are hundreds. Parks
+layer: one dot per park at a point inside it, named with its size in hectares. Each has a card through
+`GET /places/:id`; cafés also show their type (café, restaurant, fast food) and cuisine from OSM. Tiles gain `ha`
+(parks) and `sub` for cafés and health centres. No migration.
+**Trade-off.** A park's dot sits at one interior point, not the whole shape, so a large park shows one dot. Schools,
+transit and parks inside the amenities count are not repeated on that layer, which has its own layers for them.
+

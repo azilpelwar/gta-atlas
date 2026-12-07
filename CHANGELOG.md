@@ -5,6 +5,9 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- Places already loaded join the map (D-184): community health centres and clinics on the Hospitals layer, grocery
+  stores, pharmacies and cafés/restaurants (zoom 14+) on Everyday amenities, and parks (with size) on Parks, each with
+  hover text and a details card. `GET /places/:id` serves these types too; tiles gain `ha`. No migration.
 - Details for every map point (D-183): hover adds the kind (and level and EQAO for schools); a click opens a details
   card with what the source publishes (grade results, licensed spaces, hospital type, permit units, application
   status, OSM address, hours and website). New endpoint `GET /places/:id` (additive). The OSM loader keeps address,

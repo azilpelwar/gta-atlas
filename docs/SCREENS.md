@@ -31,6 +31,8 @@ No login anywhere (SPEC.md §1). The map screen is full-bleed (D-117); content p
   themselves on hover or tap; from zoom 14 names are drawn beside them. Public schools are filled dots, private
   schools hollow rings. The panel's Schools section lists the schools in or near the area and the child care centres
   within 1 km by name (five, then "Show all"), the active layer's list first.
+- **More points (D-184):** Hospitals also shows clinics and community health centres (smaller dots); Everyday
+  amenities shows grocery stores, pharmacies and, from zoom 14, cafés and restaurants; Parks shows one dot per park.
 - **Place card (D-183):** clicking a point (or a development application) opens a card on the map: kind, name, then
   the facts from `GET /places/:id`, address, hours, website and source. States: name at once with a skeleton while
   loading; "Couldn't load more details" on error; Escape or the close button closes it.

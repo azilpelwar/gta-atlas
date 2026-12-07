@@ -7,6 +7,10 @@ describe('osmDetails (D-183)', () => {
       .toEqual({ address: '12 Main St', opening_hours: 'Mo-Su 08:00-22:00', website: 'https://shop.example/', operator: 'Loblaw', wheelchair: 'yes' });
   });
 
+  it('keeps cuisine as readable text', () => {
+    expect(osmDetails({ cuisine: 'coffee_shop;italian' }).cuisine).toBe('coffee shop, italian');
+  });
+
   it('drops unsafe or unknown values', () => {
     expect(osmDetails({ website: 'javascript:alert(1)', wheelchair: 'maybe', opening_hours: '  ' })).toEqual({});
     expect(osmDetails({ 'contact:website': 'http://x.example/a' }).website).toBe('http://x.example/a');

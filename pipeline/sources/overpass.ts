@@ -24,6 +24,7 @@ export function osmDetails(tags: Record<string, string>): Record<string, string>
   if (/^https?:\/\/[^\s"'<>@]+$/i.test(web)) out.website = web;
   if (clip(tags.operator, 120)) out.operator = clip(tags.operator, 120);
   if (tags.wheelchair && /^(yes|no|limited)$/.test(tags.wheelchair)) out.wheelchair = tags.wheelchair;
+  if (clip(tags.cuisine, 80)) out.cuisine = clip(tags.cuisine, 80).replace(/;/g, ', ').replace(/_/g, ' ');
   return out;
 }
 
@@ -79,7 +80,7 @@ export async function parseOverpass(file: string): Promise<{ pois: PoiRow[]; ove
       invalid++;
       continue;
     }
-    pois.push({ type, id, name: tags.name ?? tags.brand ?? (type === 'onramp' ? 'Highway on-ramp' : type), lng, lat, attrs: osmDetails(tags) });
+    pois.push({ type, id, name: tags.name ?? tags.brand ?? (type === 'onramp' ? 'Highway on-ramp' : type), lng, lat, attrs: { ...osmDetails(tags), ...(type === 'cafe' && tags.amenity ? { category: tags.amenity } : {}) } });
   }
   return { pois, overlays, parks, invalid };
 }

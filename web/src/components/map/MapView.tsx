@@ -127,7 +127,7 @@ export function MapView(props: MapViewProps) {
     const hitLayers = CLICKABLE.map((u) => `hit-${u}`);
     /** The named point under the pointer, if any (private ring first: it is drawn on top), with its hover text. */
     const pointFeatureAt = (p: maplibregl.PointLike): { f: MapGeoJSONFeature; label: string } | null => {
-      const layers = ['pts-private', 'pts-halo'].filter((l) => map.getLayer(l));
+      const layers = ['pts-private', 'pts-halo', 'pts-cafe'].filter((l) => map.getLayer(l));
       const f = layers.length ? map.queryRenderedFeatures(p, { layers })[0] : undefined;
       const label = f ? pointLabel(f.properties as Record<string, unknown>) : null;
       return f && label ? { f, label } : null;
@@ -251,8 +251,15 @@ export function MapView(props: MapViewProps) {
       const ink = theme === 'dark' ? '#e5e7eb' : '#1f2937';
       const paper = theme === 'dark' ? '#0f1115' : '#ffffff';
       add({ id: 'pts-halo', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12,
-        filter: ['all', ['in', ['get', 'type'], ['literal', pointTypes]], ['!=', ['get', 'type'], 'private_school']],
-        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 7], 'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1.5 } } as LayerSpecification);
+        filter: ['all', ['in', ['get', 'type'], ['literal', pointTypes]], ['!', ['in', ['get', 'type'], ['literal', ['private_school', 'cafe']]]]],
+        // Clinics and health centres are smaller than the hospitals they sit beside (D-184).
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, ['match', ['get', 'type'], ['clinic', 'health_centre'], 2, 3], 16, ['match', ['get', 'type'], ['clinic', 'health_centre'], 5, 7]],
+          'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1.5 } } as LayerSpecification);
+      // Cafés and restaurants are many: smaller dots, from zoom 14 only (D-184).
+      if (pointTypes.includes('cafe')) {
+        add({ id: 'pts-cafe', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 14, filter: ['==', ['get', 'type'], 'cafe'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 16, 4.5], 'circle-color': ink, 'circle-stroke-color': paper, 'circle-stroke-width': 1 } } as LayerSpecification);
+      }
       // Private schools: a hollow ring (same ink, no new colour), so filled dots stay the public schools with EQAO.
       if (pointTypes.includes('private_school')) {
         add({ id: 'pts-private', type: 'circle', source: 'points', 'source-layer': 'points', minzoom: 12, filter: ['==', ['get', 'type'], 'private_school'],
@@ -305,9 +312,12 @@ export function MapView(props: MapViewProps) {
 const POINT_TYPES: Record<string, string[]> = {
   l03: ['school', 'private_school'],
   l04: ['station'],
-  l15: ['hospital'],
+  l15: ['hospital', 'health_centre', 'clinic'],
   l16: ['grocery'],
+  l17: ['park'],
   l18: ['library'],
+  // Everyday amenities (D-184): the places L19 counts that have no layer of their own; cafés only from zoom 14.
+  l19: ['grocery', 'pharmacy', 'cafe'],
   l23: ['child_care'],
   l24: ['permit'],
 };

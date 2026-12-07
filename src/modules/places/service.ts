@@ -8,7 +8,8 @@ import { getLive } from '../meta/live.js';
 import { boardLookupUrl } from '../nearby/service.js';
 
 /** Point types drawn on the map (layer points and the development applications overlay). */
-export const PLACE_TYPES = ['school', 'private_school', 'child_care', 'hospital', 'library', 'community_centre', 'grocery', 'station', 'permit', 'dev_app'] as const;
+export const PLACE_TYPES = ['school', 'private_school', 'child_care', 'hospital', 'library', 'community_centre', 'grocery', 'station', 'permit', 'dev_app',
+  'pharmacy', 'cafe', 'clinic', 'health_centre', 'park'] as const;
 
 export type Fact = string | number | boolean | null;
 
@@ -74,8 +75,14 @@ function factsOf(type: Place['type'], a: Record<string, unknown>): Record<string
       put('spaces', int(a.spaces));
       break;
     case 'hospital':
+    case 'health_centre':
       put('kind', str(a.kind, 120));
       break;
+    case 'park': {
+      const ha = typeof a.ha === 'number' ? a.ha : Number(str(a.ha));
+      put('area_ha', Number.isFinite(ha) && ha > 0 ? Math.round(ha * 10) / 10 : null);
+      break;
+    }
     case 'station':
       put('mode', str(a.mode, 40));
       put('frequent', a.frequent === true || a.frequent === 'true' || a.frequent === '1' || a.frequent === 1 ? true : a.frequent === undefined ? null : false);
@@ -91,6 +98,10 @@ function factsOf(type: Place['type'], a: Record<string, unknown>): Record<string
       put('description', str(a.description, 600));
       break;
     default:
+      if (type === 'cafe') {
+        put('category', typeof a.category === 'string' && /^(cafe|restaurant|fast_food)$/.test(a.category) ? a.category : null);
+        put('cuisine', str(a.cuisine, 80));
+      }
       put('operator', str(a.operator, 120));
       put('wheelchair', typeof a.wheelchair === 'string' && /^(yes|no|limited)$/.test(a.wheelchair) ? a.wheelchair : null);
   }

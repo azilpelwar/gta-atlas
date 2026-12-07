@@ -215,7 +215,8 @@ public, max-age=300`.
 - `id`: the point's id from the points or overlays tiles, `<source>:<source id>` (letters, digits, spaces and
   `. _ : -`, at most 170 characters). Malformed → 400 `VALIDATION_ERROR`.
 - Only types the map draws are served: `school`, `private_school`, `child_care`, `hospital`, `library`,
-  `community_centre`, `grocery`, `station`, `permit`, `dev_app`. Any other id, or an unknown one → 404 `NOT_FOUND`.
+  `community_centre`, `grocery`, `station`, `permit`, `dev_app`, `pharmacy`, `cafe`, `clinic`, `health_centre`,
+  `park` (D-184). Any other id, or an unknown one → 404 `NOT_FOUND`.
 
 200:
 
@@ -235,11 +236,13 @@ URL. `facts` holds only the values the source publishes for that point (a missin
 | `school` | `level`, `board`, `board_type` (`public`, `catholic`, …), `eqao` (%, only when published), `eqao_year`, `g3_reading`, `g3_writing`, `g3_math`, `g6_reading`, `g6_writing`, `g6_math`, `g9_math`, `osslt` (% numbers), `board_lookup_url` |
 | `private_school` | `level`, `program`, `offers_ossd` (boolean); `address` ends with the postal code; `website` is where fees are posted |
 | `child_care` | `spaces` (City of Toronto file only) |
-| `hospital` | `kind` (Ministry of Health service type) |
+| `hospital`, `health_centre` | `kind` (Ministry of Health service type) |
+| `park` | `area_ha` (hectares, one decimal) |
+| `cafe` | `category` (`cafe`, `restaurant`, `fast_food`), `cuisine`, plus the OpenStreetMap keys below |
 | `station` | `mode` (`subway`, `lrt`, `go`, `transitway`), `frequent` (boolean) |
 | `permit` | `units` (new homes), `year` |
 | `dev_app` | `application_type` (`rezoning`, `site_plan`, `condominium`, `subdivision`, `part_lot` or the source's own text), `status`, `submitted`, `description`; `website` is the application's page |
-| `library`, `community_centre`, `grocery` | `operator`, `wheelchair` (`yes`, `no`, `limited`) from OpenStreetMap |
+| `library`, `community_centre`, `grocery`, `pharmacy`, `clinic` | `operator`, `wheelchair` (`yes`, `no`, `limited`) from OpenStreetMap |
 
 ---
 

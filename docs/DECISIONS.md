@@ -729,3 +729,20 @@ amd64 and arm64 as `gta-atlas-db` (SHA tag, plus `main` on main). `docker-compos
 **Trade-off.** PGDG ships the current PostGIS 3.x (3.5 or newer), not 3.4 as in dev; PostGIS 3 minor versions are
 compatible for the functions used here. A base-image or PostGIS update arrives with the next main build; after one,
 `ALTER EXTENSION postgis UPDATE;` brings an existing database's extension to the new library version.
+
+## D-188 Server without a checkout; nightly image check; repo-tracked cron
+**Context.** Ankur deployed by copying files to `/root/gta-atlas` (where his other apps live), with no git checkout
+and no deploy key, and `ATLAS_TAG=main` (D-186). He wants updates to happen by themselves with a light check that
+skips when nothing is new, and every cron or script change to live in the repo, not only on the server.
+**Decision.** `deploy/update.sh` records the image each Atlas container runs, runs `docker compose pull` (registry
+check; layers only when a tag moved), and exits with "no new version; skipped" when nothing changed. Otherwise it
+restarts with `--wait`, checks `/api/health` through the web container, and on failure re-tags the previous images
+and restarts again. `deploy/atlas.cron` runs it at 05:00 under the pipeline lock, uses `/root/gta-atlas`, and backs up
+weekly (Sunday 02:30, kept 28 days; the disk has about 13 GB free). It is a marked block that
+`deploy/install-cron.sh` replaces in root's crontab, also removing the earlier unmarked lines, so reinstalling is
+safe. `deploy/push.sh` (run on the Mac) copies the compose files, scripts and cron to the server. The git-based
+`atlas-deploy` script and its systemd timer (D-181, D-185) are removed.
+**Trade-off.** A merge goes live by 05:00 the next day unless `update.sh` is run by hand. A broken `main` is retried
+each night until fixed (each time rolled back). Repo changes to the server's files need `deploy/push.sh`; nothing
+copies them automatically.
+

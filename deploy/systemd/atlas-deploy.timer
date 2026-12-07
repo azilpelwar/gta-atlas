@@ -1,10 +1,12 @@
 [Unit]
-Description=GTA Atlas: check for a new main build every 5 minutes
+Description=GTA Atlas: check once a day for a new main build (deploy at once with `atlas-deploy now`)
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
-RandomizedDelaySec=30s
+# Server local time (America/Toronto). After the night-time data jobs in deploy/atlas.cron.
+OnCalendar=*-*-* 05:00:00
+RandomizedDelaySec=10min
+# If the server was off at 05:00, check once at the next boot.
+Persistent=true
 
 [Install]
 WantedBy=timers.target

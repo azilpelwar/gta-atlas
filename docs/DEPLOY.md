@@ -1,6 +1,6 @@
 # Deploying GTA Atlas to atlas.zilpelwar.com
 
-Atlas runs on Ankur's Hetzner server (arm64, Ubuntu 24.04) beside other containers (Immich, Paperless and others),
+Atlas runs on Ankur's Hetzner server (arm64, Ubuntu 24.04) beside other self-hosted apps,
 behind **Nginx Proxy Manager** (NPM) and Cloudflare. It publishes **no host ports**: its web container joins NPM's
 Docker network as `atlas-web`. The server has **no git checkout**: a handful of files from this repo are copied to
 `/root/gta-atlas` with `deploy/push.sh`, and the images come from GHCR. Every night at 05:00 `deploy/update.sh` pulls
@@ -107,7 +107,7 @@ It shares the pipeline jobs' lock, so it never restarts Atlas in the middle of a
 Real data comes from the pipeline, which runs from cron on the server. Until the first live build, the site shows
 the bundled sample data.
 
-**Safeguards (D-181).** The server has 7.5 GB of RAM shared with Immich and Paperless, and a full live build peaks
+**Safeguards (D-181).** The server has 7.5 GB of RAM shared with other apps, and a full live build peaks
 near 8 GB of Node heap. Every pipeline job therefore runs in the `pipeline` service of `docker-compose.prod.yml`, never
 in the live `app` container:
 
@@ -185,9 +185,9 @@ the repo and `deploy/push.sh` rather than Portainer's stack editor, so the repo 
 - **What the server holds:** a `read:packages` token. GitHub holds no key to the server.
 - **Image tags are commit SHAs** but GHCR tags can be overwritten by anyone with package write access (only this
   repo's workflows). Pinning by digest would close that; not done yet.
-- **Ports published by your other containers** (2283, 3000, 5000, 8000, 8099, and NPM's admin on 81) listen on
+- **Ports published by other containers on the host** listen on
   every interface. Docker inserts its own firewall rules, so `ufw` does not block them. Only a Hetzner Cloud Firewall
-  does. On your Mac, `nc -vz -w3 <server-ip> 81` shows whether NPM's admin is reachable from the internet. A Hetzner
+  does. On your Mac, `nc -vz -w3 <server-ip> <port>` shows whether a port is reachable from the internet. A Hetzner
   Cloud Firewall that allows only 22, 80 and 443 inbound closes all of them, and you can still reach the admin
   pages through an SSH tunnel as for Portainer.
 - `.github/workflows/deploy.yml` (manual SSH promotion) is not used on this server: don't run it or add `PROD_*`

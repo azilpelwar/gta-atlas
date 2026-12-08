@@ -47,7 +47,7 @@ function Menu() {
           <div className="border-t border-ds-border px-2 py-1 md:hidden"><LangSwitch /></div>
           <p className="border-t border-ds-border px-4 py-2.5 text-[13px] text-ds-muted">
             {S.footer.madeBy}{' '}
-            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text hover:underline">{AUTHOR_NAME}</a>
+            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text underline underline-offset-2">{AUTHOR_NAME}</a>
           </p>
         </nav>
       )}

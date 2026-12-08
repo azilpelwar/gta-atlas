@@ -28,7 +28,7 @@ function AboutFooter({ meta, loading }: { meta: Meta | undefined; loading: boole
       {date ? <p>{fmt(a.dataUpdated, { date })}</p> : loading ? <Skeleton className="h-4 w-48" /> : null}
       <p>
         {a.madeBy}{' '}
-        <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text hover:underline">{AUTHOR_NAME}</a>
+        <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text underline underline-offset-2">{AUTHOR_NAME}</a>
       </p>
     </div>
   );

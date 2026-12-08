@@ -33,7 +33,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <p>
             {S.app.name}: {S.app.tagline}. {S.nav.notAdvice}{' '}
             {S.footer.madeBy}{' '}
-            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text hover:underline">{AUTHOR_NAME}</a>.
+            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text underline underline-offset-2">{AUTHOR_NAME}</a>.
           </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
             {(['about', 'methodology', 'sources', 'privacy', 'disclaimer', 'accessibility'] as const).map((k) => (

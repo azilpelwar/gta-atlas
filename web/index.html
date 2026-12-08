@@ -3,14 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>GTA Atlas: compare Toronto and Mississauga neighbourhoods</title>
-    <meta name="description" content="A free map that compares Toronto and Mississauga neighbourhoods on schools, safety, transit, costs and more, using public government data." />
+    <title>GTA Atlas: compare GTA neighbourhoods</title>
+    <meta name="description" content="A free map that compares neighbourhoods in Toronto, Mississauga, Brampton and Durham Region on schools, safety, transit, costs, parks and people, using public government data." />
+    <!-- Link previews and crawlers read these without running JavaScript. Absolute URLs: the production site, the
+         same default the pipeline uses for the area pages (pipeline/build.ts siteUrl), which share og.png. -->
+    <link rel="canonical" href="https://atlas.zilpelwar.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GTA Atlas" />
+    <meta property="og:title" content="GTA Atlas: compare GTA neighbourhoods" />
+    <meta property="og:description" content="A free map that compares neighbourhoods in Toronto, Mississauga, Brampton and Durham Region on schools, safety, transit, costs, parks and people, using public government data." />
+    <meta property="og:url" content="https://atlas.zilpelwar.com/" />
+    <meta property="og:image" content="https://atlas.zilpelwar.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GTA Atlas: a map comparing neighbourhoods in Toronto, Mississauga, Brampton and Durham Region" />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:locale:alternate" content="fr_CA" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Kept on one line, byte-identical to the area pages' copy (pipeline/build/pages.ts), so one CSP hash covers both. -->
     <script>(function(){var t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})();</script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Shown only without JavaScript (and read by crawlers that do not run it); the app needs JavaScript and WebGL. -->
+    <noscript>
+      <main>
+        <h1>GTA Atlas: compare GTA neighbourhoods</h1>
+        <p>A free map that compares neighbourhoods in Toronto, Mississauga, Brampton and Durham Region on schools, safety, transit, costs, parks and people, using public government data.</p>
+        <p>Every number shows its source and year. No accounts, no ads, no tracking cookies.</p>
+        <p>The map needs JavaScript. Each neighbourhood also has its own page listed in the <a href="/sitemap.xml">sitemap</a>.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

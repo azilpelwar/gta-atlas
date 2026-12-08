@@ -5,6 +5,7 @@ import { BrandMark, Button, Icon, ThemeToggle } from '@/components/ui';
 import { S } from '@/lib/strings';
 import { SearchBox } from './SearchBox';
 import { LangSwitch } from '@/components/LangSwitch';
+import { AUTHOR_NAME, AUTHOR_URL } from '@/lib/site';
 
 export const SITE_LINKS = [
   { to: '/areas', label: S.footer.areas },
@@ -44,6 +45,10 @@ function Menu() {
             </Link>
           ))}
           <div className="border-t border-ds-border px-2 py-1 md:hidden"><LangSwitch /></div>
+          <p className="border-t border-ds-border px-4 py-2.5 text-[13px] text-ds-muted">
+            {S.footer.madeBy}{' '}
+            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text underline underline-offset-2">{AUTHOR_NAME}</a>
+          </p>
         </nav>
       )}
     </div>

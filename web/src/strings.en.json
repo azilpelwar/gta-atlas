@@ -136,7 +136,8 @@
     "privacy": "Privacy",
     "disclaimer": "Disclaimer",
     "accessibility": "Accessibility",
-    "areas": "All areas"
+    "areas": "All areas",
+    "madeBy": "Made by"
   },
   "pages": {
     "about": {
@@ -145,9 +146,10 @@
       "body": [
         "GTA Atlas puts public government data about neighbourhoods in Toronto, Mississauga, Brampton and Durham Region on one map: schools, safety, transit, costs, parks, people and homes.",
         "There is no single \"best neighbourhood\" score. You choose what matters to you, and the map shows how each area compares within its own city.",
-        "The site has no accounts, no ads and no tracking cookies. It is a personal, non-commercial project, and every number links to its source.",
-        "York Region and Halton Region will follow once their census tract boundaries can be loaded."
-      ]
+        "The site has no accounts, no ads and no tracking cookies. It is a personal, non-commercial project, and every number links to its source."
+      ],
+      "dataUpdated": "Data updated {date}.",
+      "madeBy": "Made by"
     },
     "privacy": {
       "title": "Privacy",

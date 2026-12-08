@@ -80,6 +80,15 @@ policy (E-32), census 2026 transition, data refresh schedule. Static copy plus t
 ## About, Privacy, Disclaimer, Accessibility
 
 Static copy from `web/src/strings.en.json`. Privacy links the geocoder's privacy terms.
+About also calls `GET /meta` for "Data updated <date>" (the live version's `built_at`, Toronto time, in the page
+language; a skeleton line while loading, omitted on error) and credits "Made by Ankur Zilpelwar" linking to
+zilpelwar.com. The content-page footer and the map menu carry the same credit (D-189).
+
+## Map page HTML before JavaScript (D-189)
+
+`web/index.html` carries the title, description, canonical URL, Open Graph and Twitter card tags (preview image
+`/og.png`, 1200×630, shared with the pre-rendered area pages) and a `<noscript>` summary, so link previews and
+crawlers that do not run JavaScript see real content.
 
 ## Language (Phase 2, D-138)
 

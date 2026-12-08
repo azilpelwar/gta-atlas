@@ -746,3 +746,20 @@ safe. `deploy/push.sh` (run on the Mac) copies the compose files, scripts and cr
 each night until fixed (each time rolled back). Repo changes to the server's files need `deploy/push.sh`; nothing
 copies them automatically.
 
+## D-189 Launch polish: About credit and data date, map page meta tags
+**Context.** Change request before the public launch: drop the York/Halton "will follow" line from About, show when
+the data was last updated, credit the author with a link to zilpelwar.com (About and footer), and give the map page
+server-rendered title, description and Open Graph tags with a preview image.
+**Decision.** About reads the live version from `GET /meta` and shows its `built_at` as "Data updated <date>"
+(Toronto time, `Intl` long date in the page language). `built_at` is the live version's own timestamp, the same date
+Methodology shows; the version goes live only after approval, so the date always belongs to the approved, live data.
+No API change. The credit sits on About, in the content-page footer and at the bottom of the map menu (the map
+page has no footer). The map page is a static SPA shell served by nginx, so the tags go into `web/index.html`; they
+are in the HTML nginx sends, before any JavaScript runs. URLs are absolute to `https://atlas.zilpelwar.com`, the same
+default the pipeline uses for the area pages' tags. `web/public/og.png` (1200×630, design-system colours, abstract
+hex mosaic, no real data) fixes the area pages' `og:image`, which pointed at a file that did not exist. A
+`<noscript>` block gives non-JS visitors and crawlers a heading, the description and the sitemap link.
+**Trade-off.** The map page's tags are the same for every URL (shared links with `?a=` get the generic preview;
+area pages have their own). The tags are English only, since the language is chosen in the browser. A self-hosted
+copy on another domain must edit the absolute URLs in `web/index.html`.
+

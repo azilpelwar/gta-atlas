@@ -5,6 +5,11 @@ All notable changes to this project are documented here (Keep a Changelog format
 ## [Unreleased]
 
 ### Changed
+- Launch polish (D-189): About drops the York/Halton "will follow" line, shows "Data updated <date>" from the live
+  data version and credits "Made by Ankur Zilpelwar" (link to zilpelwar.com), in English and French; the
+  content-page footer and the map menu carry the same credit. The map page's HTML now has a title, description,
+  canonical URL, Open Graph and Twitter card tags and a no-JavaScript summary; new preview image `/og.png`, also
+  used by the area pages. No migration, no endpoint change.
 - Deploy (D-188): the server runs from copied files in `/root/gta-atlas` (no checkout). `deploy/update.sh` (cron
   05:00) pulls the `main` images, skips when unchanged, restarts and health-checks otherwise, rolling back on failure.
   `deploy/atlas.cron` uses `/root/gta-atlas`, backs up weekly (kept 28 days) and is installed by the idempotent

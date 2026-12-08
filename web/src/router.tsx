@@ -66,6 +66,12 @@ function MetaPage({ render }: { render: (meta: Meta | undefined, error: Error | 
   return <>{render(m.data, m.error, () => void m.refetch())}</>;
 }
 
+/** About shows the live data version's date, so it reads /meta; the page itself never waits for it. */
+function AboutPage() {
+  const m = useMeta();
+  return <StaticPage page="about" meta={m.data} metaLoading={m.isPending} />;
+}
+
 export const router = createBrowserRouter([
   {
     element: <Outlet />,
@@ -74,7 +80,7 @@ export const router = createBrowserRouter([
       { path: '/areas', element: <WithMeta>{(meta) => <AreasList meta={meta} />}</WithMeta> },
       { path: '/sources', element: <MetaPage render={(m, e, r) => <Sources meta={m} error={e} retry={r} />} /> },
       { path: '/methodology', element: <MetaPage render={(m) => <Methodology meta={m} />} /> },
-      { path: '/about', element: <StaticPage page="about" /> },
+      { path: '/about', element: <AboutPage /> },
       { path: '/privacy', element: <StaticPage page="privacy" /> },
       { path: '/disclaimer', element: <StaticPage page="disclaimer" /> },
       { path: '/accessibility', element: <StaticPage page="accessibility" /> },

@@ -136,7 +136,8 @@
     "privacy": "Confidentialité",
     "disclaimer": "Avertissement",
     "accessibility": "Accessibilité",
-    "areas": "Tous les secteurs"
+    "areas": "Tous les secteurs",
+    "madeBy": "Créé par"
   },
   "pages": {
     "about": {
@@ -145,9 +146,10 @@
       "body": [
         "GTA Atlas réunit sur une seule carte des données publiques sur les quartiers de Toronto, Mississauga, Brampton et de la région de Durham : écoles, sécurité, transport en commun, coûts, parcs, population et logements.",
         "Il n'existe pas de note unique du « meilleur quartier ». Vous choisissez ce qui compte pour vous, et la carte montre comment chaque secteur se compare au sein de sa propre ville.",
-        "Le site n'a ni comptes, ni publicités, ni témoins de suivi. C'est un projet personnel et non commercial, et chaque chiffre renvoie à sa source.",
-        "La région de York et la région de Halton suivront dès que leurs limites de secteurs de recensement pourront être chargées."
-      ]
+        "Le site n'a ni comptes, ni publicités, ni témoins de suivi. C'est un projet personnel et non commercial, et chaque chiffre renvoie à sa source."
+      ],
+      "dataUpdated": "Données mises à jour le {date}.",
+      "madeBy": "Créé par"
     },
     "privacy": {
       "title": "Confidentialité",

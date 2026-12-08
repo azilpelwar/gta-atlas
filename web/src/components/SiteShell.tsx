@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { AppShell, type NavItem } from '@/components/ui';
 import { S } from '@/lib/strings';
 import { LangSwitch } from '@/components/LangSwitch';
+import { AUTHOR_NAME, AUTHOR_URL } from '@/lib/site';
 
 const NAV: NavItem[] = [
   { to: '/', label: S.nav.map, icon: 'map' },
@@ -29,7 +30,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       {children}
       <footer className="border-t border-ds-border bg-ds-card">
         <div className="mx-auto flex max-w-ds flex-wrap items-center justify-between gap-4 px-6 py-6 text-[13px] text-ds-muted">
-          <p>{S.app.name}: {S.app.tagline}. {S.nav.notAdvice}</p>
+          <p>
+            {S.app.name}: {S.app.tagline}. {S.nav.notAdvice}{' '}
+            {S.footer.madeBy}{' '}
+            <a href={AUTHOR_URL} target="_blank" rel="noreferrer" className="text-ds-accent-text hover:underline">{AUTHOR_NAME}</a>.
+          </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
             {(['about', 'methodology', 'sources', 'privacy', 'disclaimer', 'accessibility'] as const).map((k) => (
               <Link key={k} to={`/${k}`} className="hover:text-ds-text hover:underline">{S.footer[k]}</Link>

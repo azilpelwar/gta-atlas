@@ -27,6 +27,10 @@ COPY config ./config
 # The spec-check publication gate (D-172) reads the panel sections the web app shows.
 COPY web/src/lib/sections.ts ./web/src/lib/sections.ts
 COPY fixtures ./fixtures
+# Pick up Debian security fixes newer than the base image, and drop the npm CLI the base image ships: the app and the
+# pipeline run with plain `node`, and npm's bundled packages are what the weekly image scan flags.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 RUN mkdir -p /data /raw && chown -R node:node /data /raw
 USER node
 EXPOSE 3000

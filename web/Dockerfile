@@ -14,6 +14,8 @@ RUN npm run build
 RUN node -e "const fs=require('fs'),c=require('crypto');const h=fs.readFileSync('dist/index.html','utf8');const m=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)];if(m.length!==1){console.error('expected exactly one inline script, found '+m.length);process.exit(1)}process.stdout.write('sha256-'+c.createHash('sha256').update(m[0][1]).digest('base64'))" > /web/csp-hash
 
 FROM nginx:alpine
+# Pick up Alpine security fixes newer than the base image (busybox, openssl, libxml2 in the weekly scan).
+RUN apk upgrade --no-cache
 ENV BASEMAP_ORIGIN=https://tiles.openfreemap.org
 ENV REAL_IP_FROM=127.0.0.1/32
 COPY nginx.conf /etc/nginx/templates/default.conf.template

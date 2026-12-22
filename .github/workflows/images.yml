@@ -1,5 +1,7 @@
 # SPEC.md §16 CI/CD 3: on merge to main, build app and web images, tag with the commit SHA, push to GHCR, and deploy
-# to staging when the staging secrets exist (STAGING_HOST, STAGING_USER, STAGING_SSH_KEY; preflight P-5).
+# to staging when the repository variable STAGING_ENABLED is `true` (it also needs the secrets STAGING_HOST,
+# STAGING_USER and STAGING_SSH_KEY; preflight P-5). The db image is built only when docker/db changed; run this
+# workflow by hand to rebuild all three, for example to pick up a Postgres patch release.
 name: Images
 on:
   push:
@@ -10,15 +12,50 @@ permissions:
   packages: write
 env:
   PREFIX: ghcr.io/${{ github.repository }}
+# One run at a time per branch, in order, so an older build never moves the `main` tag back. Queued, not cancelled:
+# every merge keeps its own commit-SHA tag for rollback.
+concurrency:
+  group: images-${{ github.ref }}
+  queue: max
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      images: ${{ steps.plan.outputs.images }}
+    steps:
+      - name: Build the db image too?
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Compare docker/db with the last successful run on main, not the previous commit, so a failed db build is
+          # retried by the next merge. If anything can't be read, build it.
+          db_tree() { gh api "repos/$REPO/contents/docker?ref=$1" --jq '.[] | select(.name == "db") | .sha'; }
+          db=true
+          if [ "$EVENT" = push ]; then
+            last=$(gh api "repos/$REPO/actions/workflows/images.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') || last=
+            if [ -n "$last" ] && old=$(db_tree "$last") && new=$(db_tree "$SHA") && [ -n "$new" ] && [ "$old" = "$new" ]; then
+              db=false
+            fi
+          fi
+          images='{"name":"app","context":"."},{"name":"web","context":"web"}'
+          if [ "$db" = true ]; then images="$images,{\"name\":\"db\",\"context\":\"docker/db\"}"; fi
+          echo "Build db image: $db" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "images=[$images]" >> "$GITHUB_OUTPUT"
   build:
+    needs: plan
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        include:
-          - { name: app, context: . }
-          - { name: web, context: web }
-          - { name: db, context: docker/db }
+        include: ${{ fromJSON(needs.plan.outputs.images) }}
     steps:
       - uses: actions/checkout@v7
       # The production server is arm64 (Hetzner); laptops and CI are amd64. Publish both (D-186).
@@ -43,6 +80,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
   staging:
     needs: build
+    if: vars.STAGING_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: staging
     steps:

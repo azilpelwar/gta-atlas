@@ -1,4 +1,5 @@
 # SPEC.md §16 CI/CD 2: every pull request runs the definition of done (make check, e2e included) and a secret scan.
+# A merge to main runs them again only when `gate` can't prove that the pull request already tested the same files.
 name: CI
 on:
   pull_request:
@@ -6,8 +7,59 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A new push to a pull request cancels the run for its previous push. Each push to main has its own group, so a later
+# merge never cancels the checks or the secret scan of an earlier one.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
+  gate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip: ${{ steps.decide.outputs.skip }}
+    steps:
+      - name: Did the merged pull request already test these exact files?
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Anything missing, unexpected or refused by the API ends in run_checks.
+          run_checks() { echo "Running the checks: $1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          api() { gh api -X GET "repos/$REPO/$1" "${@:2}"; }
+
+          head=$(api "commits/$SHA/pulls" --jq "[.[] | select(.merged_at != null and .merge_commit_sha == \"$SHA\")][0].head.sha // empty") \
+            || run_checks "could not look up the pull request."
+          [ -n "$head" ] || run_checks "this commit is not a merged pull request."
+
+          # The newest CI run for that commit must have passed; one that is still going does not count.
+          result=$(api actions/workflows/ci.yml/runs -f head_sha="$head" -f event=pull_request \
+            --jq '.workflow_runs | sort_by(.created_at) | last | .conclusion // empty') || run_checks "could not look up the CI run."
+          [ "$result" = success ] || run_checks "CI had not passed on $head (${result:-no finished run})."
+
+          merged_tree=$(api "git/commits/$SHA" --jq .tree.sha) || run_checks "could not read the merge commit."
+          head_tree=$(api "git/commits/$head" --jq .tree.sha) || run_checks "could not read $head."
+          [ -n "$merged_tree" ] && [ "$merged_tree" = "$head_tree" ] || run_checks "the merge differs from $head."
+
+          # Pull request CI tests the branch merged into main as it was then. That equals the branch itself only if the
+          # branch already contained main, so check that too.
+          behind=$(api "compare/$BEFORE...$head" --jq .behind_by) || run_checks "could not compare $head with main."
+          [ "$behind" = 0 ] || run_checks "the branch was behind main."
+
+          echo "Skipping the checks: CI passed on $head, which has the same files." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "skip=true" >> "$GITHUB_OUTPUT"
   check:
+    needs: gate
+    # On pull requests `gate` is skipped, and if it fails its output is empty: both run the checks.
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,12 +80,14 @@ jobs:
           SKIP_E2E: '0'
           DATABASE_URL: postgres://app:app@127.0.0.1:55432/app_test
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: failure()
         with:
           name: screenshots
           path: .harness/screenshots/
           if-no-files-found: ignore
   secrets:
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     # gitleaks-action lists the PR's commits through the API, which needs pull-requests: read.
     permissions:

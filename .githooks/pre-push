@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Runs the checks before every push (everything except the browser tests, which CI runs on the pull request).
+# Installed by `npm ci` / `npm install` through the "prepare" script in package.json.
+# Starts Docker if it is off. If Docker or the test database can't start, runs the checks that need no database.
+set -uo pipefail
+
+# Nothing to check when the push is empty or only deletes branches or tags.
+new_commits=false
+while read -r _ local_sha _ _; do
+  [[ "$local_sha" =~ ^0+$ ]] || new_commits=true
+done
+$new_commits || exit 0
+
+# Git sets GIT_DIR and friends for hooks; don't pass them on to the tools below.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+
+say() { echo "pre-push: $*" >&2; }
+
+for dir in . web; do
+  if [ ! -d "$dir/node_modules" ]; then
+    say "installing packages in $dir"
+    npm ci --prefix "$dir" --no-audit --no-fund >&2 || { say "npm ci failed in $dir"; exit 1; }
+  fi
+done
+
+docker_up() { docker info >/dev/null 2>&1; }
+start_docker() {
+  command -v docker >/dev/null || return 1
+  docker_up && return 0
+  say "Docker is off; starting it"
+  # In the background and cut off from this terminal, so the push doesn't wait for the daemon to exit.
+  if [ "$(uname)" = Darwin ]; then open -ga Docker >/dev/null 2>&1
+  elif [ "$(id -u)" = 0 ]; then nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null &
+  else nohup sudo -n dockerd >/tmp/dockerd.log 2>&1 </dev/null &
+  fi
+  for _ in $(seq 15); do sleep 1; docker_up && return 0; done
+  return 1
+}
+
+reason=""
+if ! start_docker; then reason="Docker could not start within 15 s"
+elif ! make db >&2; then reason="the test database could not start"
+fi
+
+if [ -z "$reason" ]; then
+  SKIP_E2E=1 make check >&2 || { say "checks failed; push stopped"; exit 1; }
+  say "checks passed. Browser tests did not run here: run \`make check\` before opening a pull request."
+  exit 0
+fi
+
+say "$reason. Running only the checks that need no database."
+failed=()
+npm run -s lint >&2                      || failed+=("lint")
+npm run -s typecheck >&2                 || failed+=("typecheck")
+npm --prefix web run -s lint >&2         || failed+=("web lint")
+npm --prefix web run -s typecheck >&2    || failed+=("web typecheck")
+npm --prefix web test --silent >&2       || failed+=("web tests")
+if [ ${#failed[@]} -gt 0 ]; then
+  say "failed: ${failed[*]}; push stopped"
+  exit 1
+fi
+say "these checks passed. NOT RUN: API and pipeline tests, browser tests ($reason). CI runs them on the pull request."
